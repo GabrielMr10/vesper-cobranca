@@ -1,14 +1,19 @@
-"""P1 endurecida: um mutante só conta como vermelho por falha de ASSERÇÃO na execução do teste."""
+"""P1 endurecida: um mutante só conta como vermelho por falha de ASSERÇÃO na execução do teste,
+e cada falha tem de trazer o sintoma esperado daquele mutante (não um erro qualquer embrulhado)."""
 
 import json
 
 import pytest
 
-from provas.rodar_provas import classificar_vermelho
+from provas.rodar_provas import MUTANTES, classificar_vermelho
+
+SINTOMAS = ("assert 0 == 2",)
 
 
-def _falha(fase="call", tipo="AssertionError", assercao=True, nodeid="tests/x.py::test_a"):
-    return {"nodeid": nodeid, "fase": fase, "tipo": tipo, "assercao": assercao}
+def _falha(
+    fase="call", tipo="AssertionError", assercao=True, nodeid="tests/x.py::test_a", mensagem="assert 0 == 2"
+):
+    return {"nodeid": nodeid, "fase": fase, "tipo": tipo, "assercao": assercao, "mensagem": mensagem}
 
 
 @pytest.mark.parametrize(
@@ -27,10 +32,14 @@ def _falha(fase="call", tipo="AssertionError", assercao=True, nodeid="tests/x.py
         (1, [_falha(fase="coleta", tipo="erro_de_coleta", assercao=False)], False),
         (1, [_falha(tipo="RuntimeError", assercao=False)], False),
         (1, [_falha(), _falha(tipo="IntegrityError", assercao=False)], False),  # uma ruim basta
+        # asserção sem o sintoma esperado: ex. a CLI saiu com 1 (banco fora do ar), não com 0
+        (1, [_falha(mensagem="assert 1 == 2")], False),
+        (1, [_falha(), _falha(mensagem="assert 1 == 2")], False),
+        (1, [_falha(mensagem="AssertionError: assert 0 == 2\n  +  where 0 = f()")], True),
     ],
 )
 def test_classificar_vermelho(codigo, falhas, valido):
-    problema = classificar_vermelho(codigo, falhas)
+    problema = classificar_vermelho(codigo, falhas, SINTOMAS)
     if valido:
         assert problema is None
     else:
@@ -38,7 +47,9 @@ def test_classificar_vermelho(codigo, falhas, valido):
 
 
 def test_problema_diz_o_tipo_e_a_fase():
-    problema = classificar_vermelho(1, [_falha(fase="setup", tipo="OperationalError", assercao=False)])
+    problema = classificar_vermelho(
+        1, [_falha(fase="setup", tipo="OperationalError", assercao=False)], SINTOMAS
+    )
     assert problema is not None
     assert "setup" in problema and "OperationalError" in problema
 
@@ -103,3 +114,68 @@ def test_coletor_sem_destino_nao_grava_nada(pytester, monkeypatch):
     pytester.makepyfile(test_alvo="def test_a():\n    assert False\n")
     resultado = pytester.runpytest("-p", "provas.coletor_de_falhas", "-p", "no:cacheprovider")
     resultado.assert_outcomes(failed=1)
+
+
+def test_qualquer_um_dos_sintomas_vale_e_sem_sintoma_nada_vale():
+    sintomas = ("assert 0 == 2", "assert 2 == 0")
+    assert classificar_vermelho(1, [_falha(mensagem="assert 2 == 0")], sintomas) is None
+    problema = classificar_vermelho(1, [_falha(mensagem="assert 1 == 0")], sintomas)
+    assert problema is not None and "sintoma" in problema
+    assert classificar_vermelho(1, [_falha()], ()) is not None
+
+
+def test_todo_mutante_declara_o_sintoma_esperado():
+    assert MUTANTES
+    for nome, mutante in MUTANTES.items():
+        assert mutante.sintomas, nome
+        assert all(sintoma.strip() for sintoma in mutante.sintomas), nome
+
+
+def test_coletor_registra_a_mensagem_da_falha(pytester, tmp_path, monkeypatch):
+    destino = tmp_path / "falhas.jsonl"
+    monkeypatch.setenv("PROVA_FALHAS", str(destino))
+    pytester.makepyfile(test_alvo="def test_a():\n    assert 0 == 2\n")
+    pytester.runpytest("-p", "provas.coletor_de_falhas", "-p", "no:cacheprovider")
+    registros = [json.loads(linha) for linha in destino.read_text(encoding="utf-8").splitlines()]
+    assert len(registros) == 1
+    assert "assert 0 == 2" in registros[0]["mensagem"]
+
+
+def test_erro_de_ambiente_numa_thread_embrulhado_em_assercao_nao_vale(pytester, tmp_path, monkeypatch):
+    """O teste de concorrência guarda o erro de cada execução e faz `assert erros == {}`: um erro de
+    ambiente (banco fora do ar) vira AssertionError na fase call. Só o sintoma do mutante vale."""
+    destino = tmp_path / "falhas.jsonl"
+    monkeypatch.setenv("PROVA_FALHAS", str(destino))
+    pytester.makepyfile(
+        test_alvo="""
+        import threading
+
+        def _executar(erro):
+            erros = {}
+
+            def trabalho():
+                try:
+                    raise erro
+                except BaseException as capturado:
+                    erros[1] = capturado
+
+            thread = threading.Thread(target=trabalho)
+            thread.start()
+            thread.join()
+            assert erros == {}, f"execuções terminaram com erro: {erros!r}"
+
+        def test_ambiente():
+            _executar(ConnectionError("conexão recusada"))
+
+        def test_dominio():
+            _executar(RuntimeError("(psycopg.errors.UniqueViolation) duplicate key"))
+        """
+    )
+    pytester.runpytest("-p", "provas.coletor_de_falhas", "-p", "no:cacheprovider")
+    registros = {
+        json.loads(linha)["nodeid"].split("::")[1]: json.loads(linha)
+        for linha in destino.read_text(encoding="utf-8").splitlines()
+    }
+    assert registros["test_ambiente"]["assercao"] is True  # o coletor sozinho não distingue
+    assert classificar_vermelho(1, [registros["test_ambiente"]], ("UniqueViolation",)) is not None
+    assert classificar_vermelho(1, [registros["test_dominio"]], ("UniqueViolation",)) is None
