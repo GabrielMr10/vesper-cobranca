@@ -3,7 +3,7 @@ MUTANTE ca4-sem-restricao-unica: sem a UNIQUE (migração + modelo) e INSERT sim
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
 (código de saída 1)
-falhas de asserção: 1 (de 1 falhas)
+falhas de asserção com o sintoma esperado ['Left contains 4 more items']: 1 (de 1 falhas)
 F                                                                        [100%]
 ================================== FAILURES ===================================
 ______________________ test_rodar_duas_vezes_nao_duplica ______________________
@@ -16,5 +16,5 @@ E     Left contains 4 more items, first extra item: ('pay_2', 'D-3', 'email', da
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
-1 failed in 0.44s
+1 failed in 0.88s
 

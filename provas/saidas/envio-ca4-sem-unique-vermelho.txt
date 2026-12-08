@@ -3,7 +3,7 @@ MUTANTE envio-ca4-sem-unique: sem uq_envios_lembrete (migração e modelo) e INS
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada
 (código de saída 1)
-falhas de asserção: 50 (de 50 falhas)
+falhas de asserção com o sintoma esperado ["': 2} != {'https://sandbox.asaas.com/i/pay_"]: 50 (de 50 falhas)
 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                       [100%]
 ================================== FAILURES ===================================
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[0] ____________
@@ -14,8 +14,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[1] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -25,8 +25,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[2] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -36,8 +36,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[3] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -47,8 +47,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[4] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -58,8 +58,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[5] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -69,8 +69,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[6] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -80,8 +80,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[7] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -91,8 +91,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[8] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -102,8 +102,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[9] ____________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -113,8 +113,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[10] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -124,8 +124,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[11] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -135,8 +135,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[12] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -146,8 +146,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[13] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -157,8 +157,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[14] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -168,8 +168,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[15] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -179,8 +179,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[16] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -190,8 +190,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[17] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -201,8 +201,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[18] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -212,8 +212,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[19] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -223,8 +223,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[20] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -234,8 +234,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[21] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -245,8 +245,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[22] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -256,8 +256,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[23] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -267,8 +267,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[24] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -278,8 +278,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[25] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -289,8 +289,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[26] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -300,8 +300,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[27] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -311,8 +311,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[28] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -322,8 +322,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[29] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -333,8 +333,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[30] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -344,8 +344,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[31] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -355,8 +355,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[32] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -366,8 +366,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[33] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -377,8 +377,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[34] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -388,8 +388,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[35] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -399,8 +399,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[36] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -410,8 +410,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[37] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -421,8 +421,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[38] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -432,8 +432,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[39] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -443,8 +443,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[40] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -454,8 +454,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[41] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -465,8 +465,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[42] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -476,8 +476,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[43] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -487,8 +487,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[44] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -498,8 +498,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[45] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -509,8 +509,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[46] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -520,8 +520,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[47] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -531,8 +531,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[48] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -542,8 +542,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[49] ___________
 tests\integracao\test_concorrencia_envio.py:66: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -553,8 +553,8 @@ E
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
-E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
+E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[0]
@@ -607,11 +607,11 @@ FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultan
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[47]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[48]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[49]
-50 failed in 8.65s
+50 failed in 11.12s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio.py::test_reexecucao_nao_reenvia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.37s
+1 passed in 0.55s
 

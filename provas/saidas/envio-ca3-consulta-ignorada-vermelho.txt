@@ -3,7 +3,7 @@ MUTANTE envio-ca3-consulta-ignorada: o envio consulta o Asaas mas não aplica po
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/integracao/test_envio.py::test_pagou_depois_do_planejar_nao_recebe
 (código de saída 1)
-falhas de asserção: 1 (de 1 falhas)
+falhas de asserção com o sintoma esperado ['Left contains one more item: MensagemWhatsApp(']: 1 (de 1 falhas)
 F                                                                        [100%]
 ================================== FAILURES ===================================
 __________________ test_pagou_depois_do_planejar_nao_recebe ___________________
@@ -17,5 +17,5 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.checagem:checagem.py:52 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_pagou_depois_do_planejar_nao_recebe
-1 failed in 0.50s
+1 failed in 0.78s
 

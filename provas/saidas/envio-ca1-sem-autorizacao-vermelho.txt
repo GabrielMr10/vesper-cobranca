@@ -1,9 +1,9 @@
-MUTANTE envio-ca1-sem-autorizacao: a orquestração não chama portao_autorizacao (cliente não autorizado recebe)
+MUTANTE envio-ca1-sem-autorizacao: o envio não confere autorização e opt-out, nem no portão nem na reserva (não autorizado recebe)
 
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/integracao/test_envio.py::test_cliente_nao_autorizado_nao_recebe
 (código de saída 1)
-falhas de asserção: 1 (de 1 falhas)
+falhas de asserção com o sintoma esperado ['Left contains one more item: MensagemWhatsApp(']: 1 (de 1 falhas)
 F                                                                        [100%]
 ================================== FAILURES ===================================
 ___________________ test_cliente_nao_autorizado_nao_recebe ____________________
@@ -15,11 +15,11 @@ E     Left contains one more item: MensagemWhatsApp(modelo='vesper_vencimento_ho
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_cliente_nao_autorizado_nao_recebe
-1 failed in 0.45s
+1 failed in 0.82s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_portoes.py::test_portao_autorizacao
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 0.03s
+4 passed in 0.07s
 
