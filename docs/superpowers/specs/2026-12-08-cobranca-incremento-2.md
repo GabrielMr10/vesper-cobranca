@@ -1,8 +1,8 @@
 # Spec — Vesper Cobrança, Incremento 2: "enviar os lembretes do dia por WhatsApp" (ENVIO FALSO)
 
 Junta o prompt do dono, as 9 recomendações aprovadas, os três acréscimos e os adendos, todos de
-2026-12-08. Em caso de conflito, vale a seção "Decisões de alinhamento". Os pontos em
-"Pendências para o dono" ainda esperam resposta na revisão do plano.
+2026-12-08. Em caso de conflito, vale a seção "Decisões de alinhamento". As pendências P-A e
+P-B foram respondidas pelo dono na aprovação do plano (seção "Pendências respondidas").
 
 ## Objetivo
 O Incremento 1 (em `main`) planeja os lembretes do dia em `lembretes_planejados`. Este incremento
@@ -74,7 +74,7 @@ Meta. O e-mail fica para um incremento próprio.
    Utilidade, idioma `pt_BR`), e o mesmo texto fica no código para montar a pré-visualização.
    `[contato]` continua como marcador, a ser preenchido ao criar os modelos na Meta.
 
-   O texto de cada modelo está abaixo. As quebras de linha seguem a leitura da Pendência P-A.
+   O texto de cada modelo está abaixo. As quebras de linha seguem a leitura da P-A, aprovada.
 
    **vesper_lembrete_vencimento**
    ```text
@@ -116,8 +116,8 @@ Se algo disso parecer necessário, **parar e perguntar**.
    dá código 2 e nada é consultado nem enviado. Se a janela fechar no meio da execução, o que
    sobrar sai com motivo `fora_da_janela` e código 1, porque o lembrete de hoje se perde.
 4. **Link: lista exata de hosts, ligada ao ambiente.** Com a API do sandbox, só o host de fatura do
-   sandbox; o de produção só quando produção existir. O host do sandbox ainda é hipótese
-   (Pendência P-B).
+   sandbox; o de produção só quando produção existir. O host do sandbox foi **medido**:
+   `sandbox.asaas.com` (P-B).
 5. **Telefone: só celular brasileiro.** DDD válido + 9 + 8 dígitos, com ou sem `55`/`+55` e
    pontuação, normalizado para `+55DD9XXXXXXXX`. Fixo, número estrangeiro ou DDD inexistente
    saem como `telefone_invalido`.
@@ -155,7 +155,7 @@ Se algo disso parecer necessário, **parar e perguntar**.
 | Ponto | Fonte oficial | Situação |
 |---|---|---|
 | Host do `invoiceUrl` em produção | Exemplos de `invoiceUrl` nas referências "Create new payment" e "Retrieve a single payment" (`https://www.asaas.com/i/080225913252`) e no guia "Redirection after payment" (`https://www.asaas.com/i/IDENTIFIER?autoRedirect=true`) | Só aparece em exemplo; a documentação não diz que é o domínio de produção |
-| Host do `invoiceUrl` no sandbox | Não consta em nenhuma página lida. A página "Sandbox" cita `sandbox.asaas.com` só para criar conta | **Hipótese:** `sandbox.asaas.com` (Pendência P-B) |
+| Host do `invoiceUrl` no sandbox | Não consta em nenhuma página lida. A página "Sandbox" cita `sandbox.asaas.com` só para criar conta | **Medido** em 2026-12-08T16:47:52Z: `https://sandbox.asaas.com/i/...`, com 1 GET só de leitura da cobrança `pay_0_rieelhiy4gi079` pelo `ApiAsaas` (`provas/medir_host_fatura.py` → `provas/saidas/host-fatura-sandbox.txt`) |
 | Parâmetro sem quebra de linha, tab ou mais de 4 espaços seguidos | **Não consta** nas páginas oficiais da Meta lidas (códigos de erro, fundamentos de modelos, componentes). Vem da documentação da Twilio e de relatos de integradores | **Assumida, não confirmada** |
 | Parâmetro vazio proibido; tamanho máximo de parâmetro | Não consta nas páginas oficiais lidas | **Assumida** |
 | Corpo do modelo com até 1024 caracteres | Página de componentes: "Maximum of 1024 characters." | Confirmado (para o corpo do modelo) |
@@ -164,19 +164,20 @@ Se algo disso parecer necessário, **parar e perguntar**.
 | Lembrete de pagamento como Utilidade | O exemplo oficial mais próximo está nas diretrizes de Utilidade ("Reminder: Your monthly payment for {{service}} will be billed on {{date}}…"). Não há menção explícita a "lembrete de pagamento" | A Meta pode reclassificar: declarado |
 | `pt_BR` = português do Brasil | Página de idiomas suportados: "Portuguese (BR) \| `pt_BR`" | Confirmado |
 
-## Pendências para o dono (responder na revisão do plano)
-- **P-A, quebras de linha dos modelos.** Os textos colados vieram quebrados a cada ~70
-  caracteres. Li assim: uma quebra no meio da frase é só a largura da mensagem e foi removida; uma
-  quebra entre frases é intencional e foi mantida. No `vesper_fatura_em_aberto`, juntei
-  "use este link: {{4}}" na mesma linha, como no `vesper_lembrete_vencimento`. Se a intenção era
-  outra, ajuste o texto da seção "Escopo", item 5.
-- **P-B, host do link no sandbox.** A documentação não confirma. Há duas opções:
-  - **(a)** medir com um único GET, só de leitura, da cobrança de teste que ficou no sandbox
-    (`pay_0_rieelhiy4gi079`, a "B" do Incremento 1), rodado pelo programa, sem abrir o `.env`;
-  - **(b)** deixar como hipótese declarada.
-
-  Sem resposta, vale a (b). Se a hipótese estiver errada, nenhum envio passa no sandbox, o que é
-  falha fechada e não causa dano.
+## Pendências respondidas (aprovação do plano, 2026-12-08)
+- **P-A, quebras de linha dos modelos: aprovada como está.** Os textos colados vieram quebrados a
+  cada ~70 caracteres. Uma quebra no meio da frase é só a largura da mensagem e foi removida; uma
+  quebra entre frases é intencional e foi mantida. No `vesper_fatura_em_aberto`,
+  "use este link: {{4}}" fica na mesma linha, como no `vesper_lembrete_vencimento`.
+- **P-B, host do link no sandbox: opção (a), medido antes da Task 1.**
+  - **Como:** um único GET, só de leitura, da cobrança `pay_0_rieelhiy4gi079` (a "B" do
+    Incremento 1), feito pelo `ApiAsaas` com a chave lida do `.env` pelo programa. Sem abrir o
+    `.env` e sem docker compose.
+  - **O que foi gravado:** só o esquema, o host e o 1º segmento do caminho, nunca o link inteiro.
+  - **Resultado:** `https://sandbox.asaas.com/i/...`, igual à hipótese, então o plano não muda.
+  - **Evidência:** `provas/saidas/host-fatura-sandbox.txt`.
+  - **Continua sem medição:** o host de produção (`www.asaas.com`, que aparece só em exemplo na
+    documentação). Ele não é habilitado neste incremento.
 
 ## Critérios de aceite (todos com evidência)
 - **CA1.** Só envia para cliente autorizado e sem opt-out. Todo cliente começa não autorizado, e

@@ -84,13 +84,12 @@ mutmut 3.10 em container; Postgres 17 (Docker local, service no CI); GitHub Acti
    Esperado: aquele envio fica `falhou` (motivo `erro_inesperado:<Tipo>`), os outros seguem, a
    saída é 1 e o telefone não aparece no log. Teste na Task 9.
 
-## Pendências do dono (spec, P-A e P-B)
-- **P-A, quebras de linha dos modelos:** a Task 5 usa o texto da spec. Se o dono ajustar, só a
-  Task 5 muda.
-- **P-B, host do link no sandbox:** sem resposta, `HOSTS_DE_FATURA` usa `sandbox.asaas.com` como
-  hipótese declarada. Se o dono autorizar a medição, a Task 4 ganha um passo: um GET só de
-  leitura da cobrança `pay_0_rieelhiy4gi079` pelo programa, com o resultado em
-  `provas/saidas/host-da-fatura.txt`, mostrando só o host.
+## Pendências do dono: respondidas
+- **P-A, quebras de linha dos modelos:** aprovada como está na spec; a Task 5 usa esse texto.
+- **P-B, host do link no sandbox:** opção (a), **medido** antes da Task 1:
+  `https://sandbox.asaas.com/i/...` (`provas/medir_host_fatura.py` →
+  `provas/saidas/host-fatura-sandbox.txt`). Igual à hipótese: `HOSTS_DE_FATURA`, os testes e os
+  fakes continuam como estão.
 
 ---
 
@@ -237,7 +236,7 @@ Converte para `FUSO_SP` e compara `INICIO <= hora < FIM`.
 
 **Interfaces:**
 - `HOSTS_DE_FATURA: Mapping[str, frozenset[str]] = {URL_SANDBOX: frozenset({"sandbox.asaas.com"})}`.
-  O host do sandbox é **hipótese** (P-B).
+  O host do sandbox foi **medido** (P-B).
 - `def problema_no_link(link: str | None, hosts: frozenset[str]) -> str | None`. Devolve `None`
   quando o link é aceito, `"ausente"` quando é `None` ou vazio, e `"fora_do_permitido"` em
   qualquer outro caso. Regras:
@@ -276,9 +275,8 @@ Converte para `FUSO_SP` e compara `INICIO <= hora < FIM`.
 - [ ] **Step 3:** rodar (FAIL), implementar, rodar a suíte inteira. Os testes do Incremento 1
   que comparam um `CobrancaAsaas` ou uma `Decisao` inteira passam a esperar o `link_fatura` do
   modelo JSON. Atualizar só essa expectativa, sem afrouxar nada (anotar no ledger).
-- [ ] **Step 4 (só se o dono autorizar a P-B, opção a):** o comando de medição está descrito na
-  seção de pendências. Gravar só o host em `provas/saidas/host-da-fatura.txt`; se divergir de
-  `sandbox.asaas.com`, ajustar `HOSTS_DE_FATURA` e o teste.
+- [x] **Step 4 (P-B, opção a): feito antes da Task 1.** O host medido é `sandbox.asaas.com`,
+  igual ao de `HOSTS_DE_FATURA` e ao do fake (`tests/fakes/respostas/cobranca.json`).
 - [ ] **Step 5:** commit `feat: link da fatura validado por https e host do Asaas`.
 
 ### Task 5: Modelos de WhatsApp e parâmetros (puro) e `docs/modelos-whatsapp.md`
@@ -774,7 +772,7 @@ motivo; este prova que quem pagou não recebe.
   - a contagem do CI e os testes deselecionados por nome;
   - P4 declarada (sem teste contra a Meta);
   - os VÃOS: "no máximo uma vez"; regras da Meta assumidas × confirmadas (tabela da spec);
-    domínios do link (P-B); e-mail planejado sem envio; sem histórico de consentimento e
+    domínios do link (sandbox medido; produção só em exemplo da documentação e não habilitado); e-mail planejado sem envio; sem histórico de consentimento e
     revogação apaga a data; no envio real o link não vai para log nem saída; pré-visualização só
     no modo falso; só celular brasileiro; o `enviar` depende do `planejar` do dia; portão que
     barra não é persistido; janela que fecha no meio perde o lembrete do dia; o log
