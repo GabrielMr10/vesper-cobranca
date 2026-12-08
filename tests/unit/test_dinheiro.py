@@ -120,5 +120,6 @@ def test_para_centavos_aceita_o_maior_valor_do_bigint():
     [MAIOR_EM_REAIS + Decimal("0.01"), Decimal("1E+20"), 10**18, Decimal("1E+999999"), Decimal("-1E+999999")],
 )
 def test_para_centavos_recusa_valor_fora_do_limite(enorme):
-    with pytest.raises(ValorInvalido):
+    with pytest.raises(ValorInvalido) as erro:
         para_centavos(enorme)
+    assert str(erro.value) == "valor fora do limite"
