@@ -1,0 +1,532 @@
+"""Envio de ponta a ponta (banco real + Asaas falso + enviador falso): CA1, CA2, CA3, CA4 sequencial,
+CA5, CA6 e CA7. O plano do dia é montado com `planejar` às 12:00 de São Paulo de 2026-03-10."""
+
+import logging
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+import sqlalchemy as sa
+
+from tests.fakes.asaas_fake import FakeAsaas
+from tests.fakes.relogio import RelogioDeFuncao, RelogioFixo
+from vesper_cobranca.asaas.api import ApiAsaas
+from vesper_cobranca.autorizacao import autorizar_whatsapp
+from vesper_cobranca.config import URL_SANDBOX, Segredo
+from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
+from vesper_cobranca.envio.link import HOSTS_DE_FATURA
+from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar
+from vesper_cobranca.envio.orquestracao import (
+    Enviado,
+    ForaDaJanela,
+    NaoEnviado,
+    enviar_lembretes,
+)
+from vesper_cobranca.planejamento import planejar
+from vesper_cobranca.regra import Etapa
+from vesper_cobranca.relogio import FUSO_SP
+
+HOJE = date(2026, 3, 10)
+AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
+HOSTS = HOSTS_DE_FATURA[URL_SANDBOX]
+LINK_DO_MODELO = "https://sandbox.asaas.com/i/exemplo"  # invoiceUrl de tests/fakes/respostas/cobranca.json
+TELEFONE = "11999990000"
+
+
+def _api(fake: FakeAsaas) -> ApiAsaas:
+    return ApiAsaas(URL_SANDBOX, Segredo("chave-de-teste"), transporte=fake.transporte())
+
+
+def _preparar(banco, empresa_id, *cobrancas, autorizar=True, nome="Cliente Teste", telefone=TELEFONE):
+    """Asaas falso com o cliente cus_1 e as cobranças; roda o planejar; autoriza o cliente."""
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome=nome, telefone=telefone)
+    for asaas_id, vencimento in cobrancas or (("pay_1", HOJE),):
+        status = "OVERDUE" if vencimento < HOJE else "PENDING"
+        fake.adicionar_cobranca(asaas_id, "cus_1", vencimento, status=status)
+    planejar(banco, _api(fake), RelogioFixo(AGORA), empresa_id)
+    if autorizar:
+        autorizar_whatsapp(banco, empresa_id, "cus_1", AGORA)
+    return fake
+
+
+def _enviar(banco, fake, enviador, empresa_id, relogio=None):
+    return enviar_lembretes(banco, _api(fake), enviador, relogio or RelogioFixo(AGORA), empresa_id, HOSTS)
+
+
+def _lembrete_id(banco, asaas_id: str, canal: str = "whatsapp") -> int:
+    with banco.connect() as conexao:
+        return conexao.execute(
+            sa.text(
+                "SELECT l.id FROM lembretes_planejados l JOIN cobrancas c ON c.id = l.cobranca_id "
+                "WHERE c.asaas_id = :a AND l.canal = :c"
+            ),
+            {"a": asaas_id, "c": canal},
+        ).scalar_one()
+
+
+def _envios(banco) -> list[tuple]:
+    with banco.connect() as conexao:
+        return [
+            tuple(linha)
+            for linha in conexao.execute(
+                sa.text(
+                    "SELECT c.asaas_id, e.empresa_id, e.canal, e.modelo, e.status, e.motivo, e.id_provedor "
+                    "FROM envios e JOIN lembretes_planejados l ON l.id = e.lembrete_id "
+                    "JOIN cobrancas c ON c.id = l.cobranca_id ORDER BY e.id"
+                )
+            )
+        ]
+
+
+def _consultas_desde(fake: FakeAsaas, inicio: int) -> list[str]:
+    return [
+        r.url.path.rsplit("/", 1)[1]
+        for r in fake.requisicoes[inicio:]
+        if r.url.path.startswith("/v3/payments/")
+    ]
+
+
+def _motivos(relatorio) -> list[tuple]:
+    return [(n.cobranca_asaas_id, n.motivo, n.detalhe) for n in relatorio.nao_enviados]
+
+
+# ---- CA1: autorização e opt-out -----------------------------------------------------------
+
+
+def test_cliente_nao_autorizado_nao_recebe(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, autorizar=False)
+    enviador = EnviadorFalso()
+    antes = len(fake.requisicoes)
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert relatorio.nao_enviados == (
+        NaoEnviado(_lembrete_id(banco, "pay_1"), "pay_1", Etapa.D0, "nao_autorizado", None),
+    )
+    assert relatorio.enviados == ()
+    assert relatorio.houve_falha is False
+    assert _consultas_desde(fake, antes) == []  # barrado antes de consultar
+    assert _envios(banco) == []  # portão não grava em envios
+
+
+def test_optout_whatsapp_nao_recebe_mesmo_autorizado(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    with banco.begin() as conexao:
+        conexao.execute(sa.text("UPDATE clientes SET optout_whatsapp = true"))
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "optout_whatsapp", None)]
+    assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+
+# ---- CA5: modelo e parâmetros ---------------------------------------------------------------
+
+
+def test_autorizado_recebe_modelo_e_parametros_exatos(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    parametros = ("Cliente Teste", "R$ 100,00", "10/03/2026", LINK_DO_MODELO)
+    assert enviador.chamadas == [
+        MensagemWhatsApp("+5511999990000", "vesper_vencimento_hoje", "pt_BR", parametros)
+    ]
+    assert relatorio.enviados == (
+        Enviado(
+            _lembrete_id(banco, "pay_1"),
+            "pay_1",
+            Etapa.D0,
+            "vesper_vencimento_hoje",
+            "falso-1",
+            renderizar(MODELO_POR_ETAPA[Etapa.D0], parametros),
+        ),
+    )
+    assert relatorio.nao_enviados == ()
+    assert relatorio.houve_falha is False
+    assert relatorio.hoje == HOJE
+    assert _envios(banco) == [
+        ("pay_1", vesper_id, "whatsapp", "vesper_vencimento_hoje", "enviado", None, "falso-1")
+    ]
+
+
+@pytest.mark.parametrize(
+    "vencimento, etapa, modelo",
+    [
+        (HOJE + timedelta(days=3), Etapa.D_MENOS_3, "vesper_lembrete_vencimento"),
+        (HOJE - timedelta(days=3), Etapa.D_MAIS_3, "vesper_fatura_em_aberto"),
+    ],
+)
+def test_modelo_por_etapa(banco, vesper_id, vencimento, etapa, modelo):
+    fake = _preparar(banco, vesper_id, ("pay_1", vencimento))
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    [mensagem] = enviador.chamadas
+    assert (mensagem.modelo, mensagem.parametros[2]) == (modelo, f"{vencimento:%d/%m/%Y}")
+    assert [(e.etapa, e.modelo) for e in relatorio.enviados] == [(etapa, modelo)]
+
+
+# ---- CA7: só os lembretes certos ------------------------------------------------------------
+
+
+def test_nao_envia_cancelado_outro_dia_email_nem_outra_empresa(banco, vesper_id, outra_empresa_id):
+    fake = _preparar(banco, vesper_id, ("pay_1", HOJE), ("pay_cancelado", HOJE), ("pay_ontem", HOJE))
+    cancelado, de_ontem = _lembrete_id(banco, "pay_cancelado"), _lembrete_id(banco, "pay_ontem")
+    with banco.begin() as conexao:
+        conexao.execute(
+            sa.text("UPDATE lembretes_planejados SET status = 'cancelado' WHERE id = :l"), {"l": cancelado}
+        )
+        conexao.execute(
+            sa.text("UPDATE lembretes_planejados SET data_planejada = :d WHERE id = :l"),
+            {"d": HOJE - timedelta(days=1), "l": de_ontem},
+        )
+        cliente = conexao.execute(
+            sa.text(
+                "INSERT INTO clientes (empresa_id, asaas_id, nome, telefone, autorizado_whatsapp, "
+                "autorizado_whatsapp_em, atualizado_em) "
+                "VALUES (:e, 'cus_1', 'Cliente da Outra', '11988887777', true, :t, :t) RETURNING id"
+            ),
+            {"e": outra_empresa_id, "t": AGORA},
+        ).scalar_one()
+        cobranca = conexao.execute(
+            sa.text(
+                "INSERT INTO cobrancas (empresa_id, asaas_id, cliente_id, valor_centavos, vencimento, "
+                "status_asaas, status_interno, atualizado_em) "
+                "VALUES (:e, 'pay_1', :c, 5000, :v, 'PENDING', 'em_aberto', :t) RETURNING id"
+            ),
+            {"e": outra_empresa_id, "c": cliente, "v": HOJE, "t": AGORA},
+        ).scalar_one()
+        conexao.execute(
+            sa.text(
+                "INSERT INTO lembretes_planejados (empresa_id, cobranca_id, etapa, canal, data_planejada, "
+                "status, criado_em) VALUES (:e, :c, 'D0', 'whatsapp', :d, 'planejado', :t)"
+            ),
+            {"e": outra_empresa_id, "c": cobranca, "d": HOJE, "t": AGORA},
+        )
+    enviador = EnviadorFalso()
+    antes = len(fake.requisicoes)
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert [m.parametros[0] for m in enviador.chamadas] == ["Cliente Teste"]
+    assert [(e.cobranca_asaas_id, e.etapa) for e in relatorio.enviados] == [("pay_1", Etapa.D0)]
+    assert relatorio.nao_enviados == ()
+    assert _consultas_desde(fake, antes) == ["pay_1"]
+    assert _envios(banco) == [
+        ("pay_1", vesper_id, "whatsapp", "vesper_vencimento_hoje", "enviado", None, "falso-1")
+    ]
+
+
+# ---- CA3: re-checagem no Asaas e portões de dado ------------------------------------------
+
+
+def test_pagou_depois_do_planejar_nao_recebe(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    fake.alterar_cobranca("pay_1", status="RECEIVED")
+    enviador = EnviadorFalso()
+    antes = len(fake.requisicoes)
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "paga_na_checagem", "RECEIVED")]
+    assert relatorio.houve_falha is False
+    assert _consultas_desde(fake, antes) == ["pay_1"]
+    assert [r.method for r in fake.requisicoes[antes:]] == ["GET"]
+    assert _envios(banco) == []
+
+
+def test_falha_na_consulta_nao_envia(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    fake.falhar("cobranca", "timeout", na_chamada=2, cobranca_id="pay_1")  # a 1ª foi do planejar
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert [(n.motivo) for n in relatorio.nao_enviados] == ["falha_na_consulta"]
+    assert relatorio.houve_falha is True
+    assert _envios(banco) == []
+
+
+def test_vencimento_remarcado_da_etapa_mudou(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    fake.alterar_cobranca("pay_1", dueDate="2026-03-11")
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "etapa_mudou", "vencimento=2026-03-11")]
+    assert relatorio.houve_falha is False
+
+
+def test_telefone_invalido_nao_envia_e_conta_falha(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, telefone="1133334444")  # fixo: o planejar inclui o WhatsApp
+    enviador = EnviadorFalso()
+    antes = len(fake.requisicoes)
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "telefone_invalido", None)]
+    assert relatorio.houve_falha is True
+    assert _consultas_desde(fake, antes) == []
+    assert _envios(banco) == []
+
+
+@pytest.mark.parametrize(
+    "invoice_url, detalhe",
+    [
+        (None, "ausente"),
+        (123, "ausente"),
+        ("https://www.asaas.com/i/x", "fora_do_permitido"),
+        ("http://sandbox.asaas.com/i/x", "fora_do_permitido"),
+        ("https://sandbox.asaas.com@evil.com/i/x", "fora_do_permitido"),
+        ("https://sandbox.asaas.com.evil.com/i/x", "fora_do_permitido"),
+    ],
+)
+def test_link_ausente_ou_fora_do_dominio_nao_envia(banco, vesper_id, invoice_url, detalhe):
+    fake = _preparar(banco, vesper_id)
+    fake.alterar_cobranca("pay_1", invoiceUrl=invoice_url)
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "link_invalido", detalhe)]
+    assert relatorio.houve_falha is True
+    assert _envios(banco) == []
+
+
+def test_nome_com_quebra_de_linha_nao_envia(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, nome="Ana\nSouza")
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "parametro_invalido", "{{1}} contém quebra de linha")]
+    assert relatorio.houve_falha is True
+    assert _envios(banco) == []
+
+
+# ---- CA6 e CA4 sequencial: falha do enviador, reexecução, reserva ---------------------------
+
+
+def test_falha_do_enviador_marca_falhou_e_os_outros_seguem(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, ("pay_1", HOJE), ("pay_2", HOJE))
+    fake.alterar_cobranca("pay_1", invoiceUrl="https://sandbox.asaas.com/i/pay_1")
+    enviador = EnviadorFalso(falhar_quando=lambda m: m.parametros[3].endswith("/pay_1"))
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert len(enviador.chamadas) == 2
+    assert [e.cobranca_asaas_id for e in relatorio.enviados] == ["pay_2"]
+    assert _motivos(relatorio) == [("pay_1", "falha_no_envio", "falha_simulada")]
+    assert relatorio.houve_falha is True
+    assert _envios(banco) == [
+        ("pay_1", vesper_id, "whatsapp", "vesper_vencimento_hoje", "falhou", "falha_simulada", None),
+        ("pay_2", vesper_id, "whatsapp", "vesper_vencimento_hoje", "enviado", None, "falso-1"),
+    ]
+
+    antes = len(fake.requisicoes)
+    reexecucao = _enviar(banco, fake, enviador, vesper_id)
+
+    assert len(enviador.chamadas) == 2  # nada é reenviado, nem o que falhou
+    assert reexecucao.enviados == ()
+    assert _motivos(reexecucao) == [
+        ("pay_1", "falhou_antes", "falha_simulada"),
+        ("pay_2", "ja_enviado", None),
+    ]
+    assert reexecucao.houve_falha is False
+    assert _consultas_desde(fake, antes) == []
+
+
+class _EnviadorQueExplode(EnviadorFalso):
+    """Na 1ª chamada, levanta uma exceção qualquer com o telefone na mensagem."""
+
+    def enviar(self, mensagem: MensagemWhatsApp) -> str:
+        if not self.chamadas:
+            self.chamadas.append(mensagem)
+            raise RuntimeError(f"recusado para {mensagem.telefone_e164}")
+        return super().enviar(mensagem)
+
+
+def test_erro_inesperado_do_enviador_marca_falhou_sem_vazar_telefone(banco, vesper_id, caplog):
+    fake = _preparar(banco, vesper_id, ("pay_1", HOJE), ("pay_2", HOJE))
+    enviador = _EnviadorQueExplode()
+
+    with caplog.at_level(logging.DEBUG):
+        relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert _motivos(relatorio) == [("pay_1", "falha_no_envio", "erro_inesperado:RuntimeError")]
+    assert [e.cobranca_asaas_id for e in relatorio.enviados] == ["pay_2"]
+    assert relatorio.houve_falha is True
+    assert [linha[4:6] for linha in _envios(banco)] == [
+        ("falhou", "erro_inesperado:RuntimeError"),
+        ("enviado", None),
+    ]
+    assert TELEFONE not in caplog.text
+    assert TELEFONE not in repr(relatorio)
+
+
+def test_reexecucao_nao_reenvia(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, ("pay_1", HOJE), ("pay_2", HOJE))
+    enviador = EnviadorFalso()
+
+    primeira = _enviar(banco, fake, enviador, vesper_id)
+    segunda = _enviar(banco, fake, enviador, vesper_id)
+
+    assert len(enviador.chamadas) == 2
+    assert len(primeira.enviados) == 2
+    assert segunda.enviados == ()
+    assert _motivos(segunda) == [("pay_1", "ja_enviado", None), ("pay_2", "ja_enviado", None)]
+    assert segunda.houve_falha is False
+    assert len(_envios(banco)) == 2
+
+
+def test_pendente_deixado_por_queda_nao_e_reenviado(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    with banco.begin() as conexao:
+        conexao.execute(
+            sa.text(
+                "INSERT INTO envios (empresa_id, lembrete_id, canal, modelo, status, criado_em, atualizado_em) "
+                "VALUES (:e, :l, 'whatsapp', 'vesper_vencimento_hoje', 'pendente', :t, :t)"
+            ),
+            {"e": vesper_id, "l": _lembrete_id(banco, "pay_1"), "t": AGORA},
+        )
+    enviador = EnviadorFalso()
+    antes = len(fake.requisicoes)
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "pendente_sem_confirmacao", None)]
+    assert relatorio.houve_falha is True
+    assert _consultas_desde(fake, antes) == []
+    assert [linha[4] for linha in _envios(banco)] == ["pendente"]
+
+
+def test_lembrete_cancelado_entre_selecao_e_reserva_nao_e_enviado(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    lembrete = _lembrete_id(banco, "pay_1")
+
+    def planejar_concorrente_cancela(_alvo: str) -> None:
+        with banco.begin() as conexao:
+            conexao.execute(
+                sa.text("UPDATE lembretes_planejados SET status = 'cancelado' WHERE id = :l"), {"l": lembrete}
+            )
+
+    fake.ao_consultar_cobranca = planejar_concorrente_cancela
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "lembrete_mudou_antes_da_reserva", None)]
+    assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+
+def test_reservado_por_outra_execucao_entre_selecao_e_reserva(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    lembrete = _lembrete_id(banco, "pay_1")
+
+    def outra_execucao_reserva(_alvo: str) -> None:
+        with banco.begin() as conexao:
+            conexao.execute(
+                sa.text(
+                    "INSERT INTO envios (empresa_id, lembrete_id, canal, modelo, status, id_provedor, "
+                    "criado_em, atualizado_em) "
+                    "VALUES (:e, :l, 'whatsapp', 'vesper_vencimento_hoje', 'enviado', 'outra-1', :t, :t)"
+                ),
+                {"e": vesper_id, "l": lembrete, "t": AGORA},
+            )
+
+    fake.ao_consultar_cobranca = outra_execucao_reserva
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "reservado_por_outra_execucao", None)]
+    assert relatorio.houve_falha is False
+    assert [linha[6] for linha in _envios(banco)] == ["outra-1"]
+
+
+# ---- CA2: janela --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "instante, hora_sp",
+    [
+        (datetime(2026, 3, 10, 10, 59, tzinfo=timezone.utc), "07:59"),
+        (datetime(2026, 3, 10, 23, 0, tzinfo=timezone.utc), "20:00"),
+    ],
+)
+def test_fora_da_janela_no_inicio_nao_consulta_nem_envia(banco, vesper_id, instante, hora_sp):
+    fake = _preparar(banco, vesper_id)
+    enviador = EnviadorFalso()
+    antes = len(fake.requisicoes)
+
+    with pytest.raises(ForaDaJanela) as erro:
+        _enviar(banco, fake, enviador, vesper_id, RelogioFixo(instante))
+
+    assert erro.value.agora_sp == instante
+    assert erro.value.agora_sp.tzinfo == FUSO_SP
+    assert f"{erro.value.agora_sp:%H:%M}" == hora_sp
+    assert fake.requisicoes[antes:] == []
+    assert enviador.chamadas == []
+    assert _envios(banco) == []
+
+
+def test_janela_que_fecha_no_meio(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, ("pay_1", HOJE), ("pay_2", HOJE))
+    enviador = EnviadorFalso()
+    quase = datetime(2026, 3, 10, 22, 59, tzinfo=timezone.utc)  # 19:59 em SP
+    fechou = datetime(2026, 3, 10, 23, 0, tzinfo=timezone.utc)  # 20:00 em SP
+    relogio = RelogioDeFuncao(lambda: quase if not enviador.chamadas else fechou)
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id, relogio)
+
+    assert [e.cobranca_asaas_id for e in relatorio.enviados] == ["pay_1"]
+    assert _motivos(relatorio) == [("pay_2", "fora_da_janela", None)]
+    assert relatorio.houve_falha is True
+    assert len(enviador.chamadas) == 1
+    assert [linha[0] for linha in _envios(banco)] == ["pay_1"]
+
+
+# ---- Log e relatório sem contato ------------------------------------------------------------
+
+
+def test_relatorio_e_log_sem_telefone(banco, vesper_id, caplog):
+    fake = _preparar(banco, vesper_id, ("pay_1", HOJE), ("pay_2", HOJE))
+    fake.alterar_cobranca("pay_2", status="RECEIVED")
+    enviador = EnviadorFalso()
+
+    with caplog.at_level(logging.DEBUG):
+        relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    pay_1, pay_2 = _lembrete_id(banco, "pay_1"), _lembrete_id(banco, "pay_2")
+    linhas = [
+        r.getMessage()
+        for r in caplog.records
+        if r.getMessage().startswith(("envio_registrado", "envio_nao_realizado"))
+    ]
+    assert linhas == [
+        f"envio_registrado lembrete={pay_1} modelo=vesper_vencimento_hoje id_provedor=falso-1",
+        f"envio_nao_realizado lembrete={pay_2} cobranca=pay_2 motivo=paga_na_checagem detalhe=RECEIVED",
+    ]
+    assert TELEFONE not in caplog.text
+    assert "+55" not in caplog.text
+    assert "sandbox.asaas.com/i/" not in caplog.text  # o link nunca vai para o log
+    assert TELEFONE not in repr(relatorio)
+    assert "+55" not in repr(relatorio)

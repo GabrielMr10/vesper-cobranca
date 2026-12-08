@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import datetime
 
 
@@ -11,3 +12,16 @@ class RelogioFixo:
 
     def agora(self) -> datetime:
         return self.instante
+
+
+class RelogioDeFuncao:
+    """Relógio falso que pergunta a uma função a cada leitura (ex.: a janela que fecha no meio)."""
+
+    def __init__(self, funcao: Callable[[], datetime]) -> None:
+        self._funcao = funcao
+
+    def agora(self) -> datetime:
+        instante = self._funcao()
+        if instante.tzinfo is None:
+            raise ValueError("RelogioDeFuncao exige instante com fuso")
+        return instante
