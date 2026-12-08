@@ -4,8 +4,9 @@ Fluxo (todo acesso ao banco restrito a `empresa_id`; nenhuma conexão aberta dur
 1. Fora da janela 08:00–20:00 de São Paulo => ForaDaJanela, antes de tocar no banco ou no Asaas.
 2. Lê os lembretes `whatsapp`/`planejado` de hoje, com o envio anterior (se houver).
 3. Por lembrete, em ordem: envio anterior (nunca reenviar), autorização e opt-out, telefone,
-   re-checagem no Asaas, link, parâmetros, janela de novo, reserva `pendente` condicional,
-   envio, e `enviado`/`falhou`.
+   re-checagem no Asaas (a cobrança ainda é do mesmo cliente), link, parâmetros, janela de novo,
+   reserva `pendente` condicional (o lembrete ainda `planejado` e o cliente ainda autorizado e
+   sem opt-out, lidos de novo do banco), envio, e `enviado`/`falhou`.
 Barrar num portão não grava em `envios`. Logs e relatório nunca trazem telefone; o link só
 aparece na prévia, que só existe no modo falso. Ver docs/adr/0002-envio-no-maximo-uma-vez.md.
 """
@@ -32,6 +33,7 @@ from vesper_cobranca.envio.portoes import (
     barrado_por_envio_anterior,
     portao_autorizacao,
     portao_checagem,
+    portao_cliente,
     portao_link,
     portao_parametros,
     portao_telefone,
@@ -46,6 +48,7 @@ PENDENTE = "pendente"
 ENVIADO = "enviado"
 FALHOU = "falhou"
 FALHA_NO_ENVIO = "falha_no_envio"
+AUTORIZACAO_MUDOU = "autorizacao_mudou_antes_da_reserva"
 
 
 @dataclass(frozen=True)
@@ -86,6 +89,7 @@ class _LembreteDoDia:
     lembrete_id: int
     etapa: Etapa
     cobranca_asaas_id: str
+    cliente_asaas_id: str
     nome: str
     telefone: str | None
     autorizado: bool
@@ -160,6 +164,7 @@ def _lembretes_do_dia(conexao: Connection, empresa_id: int, hoje: date) -> list[
             lembrete.id,
             lembrete.etapa,
             cobranca.asaas_id,
+            cliente.asaas_id,
             cliente.nome,
             cliente.telefone,
             cliente.autorizado_whatsapp,
@@ -191,12 +196,13 @@ def _lembretes_do_dia(conexao: Connection, empresa_id: int, hoje: date) -> list[
             lembrete_id=linha[0],
             etapa=Etapa(linha[1]),
             cobranca_asaas_id=linha[2],
-            nome=linha[3],
-            telefone=linha[4],
-            autorizado=linha[5],
-            optout_whatsapp=linha[6],
-            envio_status=linha[7],
-            envio_motivo=linha[8],
+            cliente_asaas_id=linha[3],
+            nome=linha[4],
+            telefone=linha[5],
+            autorizado=linha[6],
+            optout_whatsapp=linha[7],
+            envio_status=linha[8],
+            envio_motivo=linha[9],
         )
         for linha in conexao.execute(consulta)
     ]
@@ -230,6 +236,9 @@ def _processar(
         return barrado
     atual = decisao.atual
     assert atual is not None  # checagem sem motivo sempre traz a cobrança consultada
+    barrado = portao_cliente(lembrete.cliente_asaas_id, atual.cliente_asaas_id)
+    if barrado is not None:
+        return barrado
 
     link = atual.link_fatura
     barrado = portao_link(link, hosts_de_fatura)
@@ -272,12 +281,23 @@ def _processar(
 def _reservar(
     engine: Engine, empresa_id: int, lembrete_id: int, modelo: str, hoje: date, agora: datetime
 ) -> int | Barrado:
-    """Reserva condicional: só se o lembrete ainda está `planejado` para hoje e ninguém reservou.
+    """Reserva condicional: só se o lembrete ainda está `planejado` para hoje, o cliente ainda está
+    autorizado e sem opt-out (lido de novo agora, não na leitura do início) e ninguém reservou.
 
     A UNIQUE (lembrete_id) com ON CONFLICT DO NOTHING decide entre execuções simultâneas; o
-    FOR SHARE segura o lembrete contra um `planejar` que o cancele durante a reserva.
+    FOR SHARE segura o lembrete contra um `planejar` que o cancele durante a reserva. A autorização
+    entra por EXISTS, então o FOR SHARE continua só no lembrete (nada de trava em cobrancas, que o
+    `planejar` atualiza na mesma transação em que mexe nos lembretes).
     """
-    lembrete = LembretePlanejado
+    lembrete, cobranca, cliente = LembretePlanejado, Cobranca, Cliente
+    cliente_autorizado = sa.exists().where(
+        cobranca.id == lembrete.cobranca_id,
+        cobranca.empresa_id == lembrete.empresa_id,
+        cliente.id == cobranca.cliente_id,
+        cliente.empresa_id == cobranca.empresa_id,
+        cliente.autorizado_whatsapp.is_(True),
+        cliente.optout_whatsapp.is_(False),
+    )
     origem = (
         sa.select(
             lembrete.empresa_id,
@@ -294,6 +314,7 @@ def _reservar(
             lembrete.canal == Canal.WHATSAPP.value,
             lembrete.status == PLANEJADO,
             lembrete.data_planejada == hoje,
+            cliente_autorizado,
         )
         .with_for_update(read=True)
     )
@@ -310,10 +331,39 @@ def _reservar(
         envio_id = conexao.execute(inserir).scalar_one_or_none()
         if envio_id is not None:
             return envio_id
-        ja_existe = conexao.execute(
-            sa.select(Envio.id).where(Envio.lembrete_id == lembrete_id, Envio.empresa_id == empresa_id)
-        ).first()
-    return RESERVADO_POR_OUTRA if ja_existe is not None else LEMBRETE_MUDOU
+        return _por_que_nao_reservou(conexao, empresa_id, lembrete_id, hoje)
+
+
+def _por_que_nao_reservou(conexao: Connection, empresa_id: int, lembrete_id: int, hoje: date) -> Barrado:
+    """O INSERT condicional não inseriu: outra execução reservou, o lembrete mudou ou a
+    autorização mudou."""
+    ja_existe = conexao.execute(
+        sa.select(Envio.id).where(Envio.lembrete_id == lembrete_id, Envio.empresa_id == empresa_id)
+    ).first()
+    if ja_existe is not None:
+        return RESERVADO_POR_OUTRA
+    lembrete, cobranca, cliente = LembretePlanejado, Cobranca, Cliente
+    autorizacao = conexao.execute(
+        sa.select(cliente.autorizado_whatsapp, cliente.optout_whatsapp)
+        .join(
+            cobranca,
+            sa.and_(cobranca.cliente_id == cliente.id, cobranca.empresa_id == cliente.empresa_id),
+        )
+        .join(
+            lembrete,
+            sa.and_(lembrete.cobranca_id == cobranca.id, lembrete.empresa_id == cobranca.empresa_id),
+        )
+        .where(
+            lembrete.id == lembrete_id,
+            lembrete.empresa_id == empresa_id,
+            lembrete.status == PLANEJADO,
+            lembrete.data_planejada == hoje,
+        )
+    ).first()
+    if autorizacao is None:
+        return LEMBRETE_MUDOU
+    barrado = portao_autorizacao(autorizacao[0], autorizacao[1])
+    return Barrado(AUTORIZACAO_MUDOU, barrado.motivo if barrado is not None else None, False)
 
 
 def _concluir(

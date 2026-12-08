@@ -35,10 +35,15 @@ As forças em jogo:
    recebeu o `id` chama o enviador. Duas execuções simultâneas se serializam no índice único do
    Postgres, sem `SELECT` antes do `INSERT` (check-then-insert) e sem trava na aplicação.
 2. **A reserva é condicional.** O `SELECT` da reserva só devolve linha se o lembrete ainda está
-   `planejado`, é `whatsapp`, é de hoje e é da empresa. Ele usa `FOR SHARE`, que segura o
-   lembrete contra um `planejar` que o cancele no meio da reserva. Se nada foi inserido, há dois
-   casos: existe envio para o lembrete (`reservado_por_outra_execucao`) ou o lembrete mudou
-   (`lembrete_mudou_antes_da_reserva`). Nos dois, o lembrete não é enviado.
+   `planejado`, é `whatsapp`, é de hoje e é da empresa, **e se o cliente ainda está autorizado e
+   sem opt-out**, lido de novo do banco nesse instante (não na leitura do início da execução).
+   Ele usa `FOR SHARE`, que segura o lembrete contra um `planejar` que o cancele no meio da
+   reserva; a autorização entra por `EXISTS`, então a trava fica só no lembrete. Se nada foi
+   inserido, há três casos, e em todos o lembrete não é enviado:
+   - existe envio para o lembrete: `reservado_por_outra_execucao`;
+   - o lembrete mudou: `lembrete_mudou_antes_da_reserva`;
+   - o cliente foi revogado ou pediu opt-out durante a execução:
+     `autorizacao_mudou_antes_da_reserva` (detalhe `nao_autorizado` ou `optout_whatsapp`).
 3. **Depois do envio, a linha vira `enviado` ou `falhou`.** O resultado é `enviado` com o
    `id_provedor`, ou `falhou` com o motivo: o da `FalhaEnviador`, ou `erro_inesperado:<Tipo>`
    para qualquer outra exceção. A mensagem da exceção nunca é gravada nem logada, porque pode
@@ -104,13 +109,17 @@ perda rara, numa queda exatamente entre a reserva e o envio, para tornar a dupli
 ## Consequências
 
 - **`pendente` significa "pode ter saído ou não".** Alguém confere à mão (no provedor, quando ele
-  existir) e decide. Neste incremento não há comando para isso: a linha fica como está e o
-  relatório a mostra a cada execução, com saída 1.
+  existir) e decide. Neste incremento não há comando para isso: a linha fica como está. O
+  relatório a mostra, com saída 1, nas execuções **do mesmo dia** do lembrete; a partir do dia
+  seguinte ela não aparece mais (o `enviar` só lê os lembretes de hoje) e só a tabela `envios`
+  a guarda.
 - **`falhou` não volta.** Para reenviar, seria preciso uma ação manual que ainda não existe.
   Declarado como vão.
-- **A reserva condicional fecha a corrida com o `planejar`.** Um lembrete cancelado entre a seleção
-  e a reserva não é enviado. Um cancelamento que chega **depois** da reserva não impede o envio
-  já reservado: a re-checagem no Asaas, feita imediatamente antes, é a última defesa.
+- **A reserva condicional fecha a corrida com o `planejar` e com a revogação.** Um lembrete
+  cancelado, ou um cliente revogado ou com opt-out, entre a seleção e a reserva não é enviado. Um
+  cancelamento ou uma revogação que chega **depois** da reserva não impede o envio já reservado:
+  a re-checagem no Asaas, feita imediatamente antes, é a última defesa para o pagamento, e para
+  a revogação o intervalo é o da reserva até a chamada ao enviador.
 - **A janela é conferida de novo antes de cada reserva.** Se ela fecha no meio da execução, os
   lembretes restantes ficam com `fora_da_janela` e a saída é 1.
 - **O que pode ser revisto:** a opção C, quando houver enviador real com chave de idempotência, e

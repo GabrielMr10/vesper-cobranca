@@ -14,6 +14,7 @@ from vesper_cobranca.envio.portoes import (
     barrado_por_envio_anterior,
     portao_autorizacao,
     portao_checagem,
+    portao_cliente,
     portao_link,
     portao_parametros,
     portao_telefone,
@@ -157,3 +158,15 @@ def test_constantes():
     assert FORA_DA_JANELA == Barrado("fora_da_janela", None, True)
     assert RESERVADO_POR_OUTRA == Barrado("reservado_por_outra_execucao", None, False)
     assert LEMBRETE_MUDOU == Barrado("lembrete_mudou_antes_da_reserva", None, False)
+
+
+@pytest.mark.parametrize(
+    "do_lembrete, consultado, esperado",
+    [
+        ("cus_1", "cus_1", None),
+        ("cus_1", "cus_2", Barrado("cliente_divergente", None, True)),
+        ("cus_1", "CUS_1", Barrado("cliente_divergente", None, True)),  # id exato, sem normalizar
+    ],
+)
+def test_portao_cliente(do_lembrete, consultado, esperado):
+    assert portao_cliente(do_lembrete, consultado) == esperado

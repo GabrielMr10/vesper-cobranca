@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioDeFuncao, RelogioFixo
 from vesper_cobranca.asaas.api import ApiAsaas
-from vesper_cobranca.autorizacao import autorizar_whatsapp
+from vesper_cobranca.autorizacao import autorizar_whatsapp, revogar_whatsapp
 from vesper_cobranca.config import URL_SANDBOX, Segredo
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
 from vesper_cobranca.envio.link import HOSTS_DE_FATURA
@@ -433,6 +433,52 @@ def test_lembrete_cancelado_entre_selecao_e_reserva_nao_e_enviado(banco, vesper_
     assert enviador.chamadas == []
     assert _motivos(relatorio) == [("pay_1", "lembrete_mudou_antes_da_reserva", None)]
     assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+
+def test_revogado_durante_a_execucao_nao_recebe(banco, vesper_id):
+    """A revogação gravada depois da leitura do início, mas antes da reserva, vale."""
+    fake = _preparar(banco, vesper_id)
+    fake.ao_consultar_cobranca = lambda _alvo: revogar_whatsapp(banco, vesper_id, "cus_1")
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "autorizacao_mudou_antes_da_reserva", "nao_autorizado")]
+    assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+
+def test_optout_durante_a_execucao_nao_recebe(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+
+    def cliente_pede_para_sair(_alvo: str) -> None:
+        with banco.begin() as conexao:
+            conexao.execute(sa.text("UPDATE clientes SET optout_whatsapp = true"))
+
+    fake.ao_consultar_cobranca = cliente_pede_para_sair
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "autorizacao_mudou_antes_da_reserva", "optout_whatsapp")]
+    assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+
+def test_cobranca_de_outro_cliente_no_asaas_nao_envia(banco, vesper_id):
+    """Se a cobrança consultada é de outro cliente, o link dela não vai para o telefone deste."""
+    fake = _preparar(banco, vesper_id)
+    fake.alterar_cobranca("pay_1", customer="cus_2")
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "cliente_divergente", None)]
+    assert relatorio.houve_falha is True
     assert _envios(banco) == []
 
 

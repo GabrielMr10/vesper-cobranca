@@ -54,6 +54,13 @@ def portao_checagem(decisao: Decisao, etapa: Etapa) -> Barrado | None:
     return None
 
 
+def portao_cliente(cliente_do_lembrete: str, cliente_consultado: str) -> Barrado | None:
+    """A cobrança consultada ainda é do cliente do lembrete? Senão, o link dela iria para outro."""
+    if cliente_consultado != cliente_do_lembrete:
+        return Barrado("cliente_divergente", None, True)
+    return None
+
+
 def portao_link(link: str | None, hosts: frozenset[str]) -> Barrado | None:
     problema = problema_no_link(link, hosts)
     if problema is not None:
