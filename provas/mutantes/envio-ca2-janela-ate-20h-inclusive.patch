@@ -1,0 +1,10 @@
+diff --git a/src/vesper_cobranca/envio/janela.py b/src/vesper_cobranca/envio/janela.py
+index a00ea9a..e8ded6d 100644
+--- a/src/vesper_cobranca/envio/janela.py
++++ b/src/vesper_cobranca/envio/janela.py
+@@ -15,4 +15,4 @@ def dentro_da_janela(agora: datetime) -> bool:
+     local = agora.astimezone(FUSO_SP)
+     # time(...) explícito em vez de .time(): o guarda AST do relógio solto proíbe chamadas .time().
+     hora = time(local.hour, local.minute, local.second, local.microsecond)
+-    return INICIO <= hora < FIM
++    return INICIO <= hora <= FIM  # MUTANTE: 20:00 inclusive

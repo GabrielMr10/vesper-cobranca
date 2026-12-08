@@ -1,0 +1,26 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index dd4cc09..0656afc 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -224,7 +224,20 @@ def _processar(
+ 
+     # Rede: nenhuma conexão de banco aberta aqui. Só o canal WhatsApp interessa à regra.
+     cliente = ClienteParaRegra(telefone=telefone, email=None, optout_whatsapp=False, optout_email=True)
+-    decisao = decidir_com_checagem(leitor, lembrete.cobranca_asaas_id, cliente, hoje)
++    # MUTANTE: não consulta o Asaas; decide com os dados do banco (sem o link da fatura)
++    from vesper_cobranca.asaas.modelos import CobrancaAsaas
++    from vesper_cobranca.checagem import Decisao
++    from vesper_cobranca.regra import LembreteDoDia
++
++    decisao = Decisao(
++        lembrete.cobranca_asaas_id,
++        (LembreteDoDia(lembrete.etapa, Canal.WHATSAPP),),
++        None,
++        None,
++        False,
++        CobrancaAsaas(lembrete.cobranca_asaas_id, "", 1, hoje, None, False, None),
++        None,
++    )
+     barrado = portao_checagem(decisao, lembrete.etapa)
+     if barrado is not None:
+         return barrado
