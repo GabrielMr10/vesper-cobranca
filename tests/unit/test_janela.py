@@ -1,6 +1,6 @@
 """CA2: janela de envio 08:00 (inclusive) a 20:00 (exclusive), sempre no horário de São Paulo."""
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone, tzinfo
 
 import pytest
 
@@ -33,6 +33,19 @@ def test_instante_em_outro_fuso_e_convertido():
 def test_instante_sem_fuso_e_recusado():
     with pytest.raises(ValueError) as erro:
         dentro_da_janela(datetime(2026, 3, 10, 12, 0))
+    assert str(erro.value) == "instante sem fuso horário: impossível saber a hora em São Paulo"
+
+
+class _FusoSemDeslocamento(tzinfo):
+    """tzinfo presente, mas sem deslocamento: para o Python, o instante é ingênuo."""
+
+    def utcoffset(self, dt):
+        return None
+
+
+def test_fuso_sem_deslocamento_e_recusado():
+    with pytest.raises(ValueError) as erro:
+        dentro_da_janela(datetime(2026, 3, 10, 12, 0, tzinfo=_FusoSemDeslocamento()))
     assert str(erro.value) == "instante sem fuso horário: impossível saber a hora em São Paulo"
 
 

@@ -4,7 +4,7 @@
 set -eu
 cd /app
 echo "== $(mutmut --version) | $(python --version) | $(uname -sm) =="
-echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py | testes: tests/unit =="
+echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit =="
 codigo=0
 mutmut run > /tmp/mutmut-run.log 2>&1 || codigo=$?
 echo "== mutmut run terminou com código ${codigo} (últimas linhas do log) =="

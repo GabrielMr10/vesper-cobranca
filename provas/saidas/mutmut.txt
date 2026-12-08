@@ -1,18 +1,18 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
-== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py | testes: tests/unit ==
+== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠙ 234/272  🎉 233 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠹ 239/272  🎉 238 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠸ 245/272  🎉 244 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠼ 249/272  🎉 248 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠴ 251/272  🎉 250 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠦ 257/272  🎉 256 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠧ 272/272  🎉 271 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-44.42 mutations/second
+⠹ 491/524  🎉 489 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠸ 494/524  🎉 492 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠼ 498/524  🎉 496 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠴ 501/524  🎉 499 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠦ 505/524  🎉 503 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠧ 510/524  🎉 508 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠇ 524/524  🎉 522 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+29.12 mutations/second
 == Contagem por status ==
-total: 272
-killed: 271
-survived: 1
+total: 524
+killed: 522
+survived: 2
 timeout: 0
 no_tests: 0
 suspicious: 0
@@ -21,6 +21,7 @@ segfault: 0
 check_was_interrupted_by_user: 0
 == Mutantes que NÃO morreram ==
     vesper_cobranca.status.x_mapear_status__mutmut_8: survived
+    vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
 == Diffs ==
 ---- vesper_cobranca.status.x_mapear_status__mutmut_8
 # vesper_cobranca.status.x_mapear_status__mutmut_8: survived
@@ -35,3 +36,14 @@ check_was_interrupted_by_user: 0
      if interno is None:
          exibicao = "<ausente>" if status_asaas is None else repr(status_asaas)
          log.error("status_desconhecido cobranca=%s status=%s", cobranca_id, exibicao)
+---- vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18
+# vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
+--- src/vesper_cobranca/envio/janela.py
++++ src/vesper_cobranca/envio/janela.py
+@@ -4,5 +4,5 @@
+         raise ValueError("instante sem fuso horário: impossível saber a hora em São Paulo")
+     local = agora.astimezone(FUSO_SP)
+     # time(...) explícito em vez de .time(): o guarda AST do relógio solto proíbe chamadas .time().
+-    hora = time(local.hour, local.minute, local.second, local.microsecond)
++    hora = time(local.hour, local.minute, local.second, )
+     return INICIO <= hora < FIM
