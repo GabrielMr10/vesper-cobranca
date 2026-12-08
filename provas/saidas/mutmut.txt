@@ -1,14 +1,15 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
+== Fuso do container: -0300 (os testes trocam para Asia/Tokyo, ver tests/conftest.py) ==
 == Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠙ 500/533  🎉 498 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠹ 507/533  🎉 505 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠸ 510/533  🎉 508 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠼ 513/533  🎉 511 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠴ 519/533  🎉 517 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠦ 520/533  🎉 518 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠧ 533/533  🎉 531 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-29.30 mutations/second
+⠏ Running clean tests
+⠋ Running clean tests
+    done
+⠙ Running forced fail test
+    done
+Running mutation testing
+⠹ 533/533  🎉 531 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+22.11 mutations/second
 == Contagem por status ==
 total: 533
 killed: 531
@@ -47,3 +48,5 @@ check_was_interrupted_by_user: 0
 -    hora = time(local.hour, local.minute, local.second, local.microsecond)
 +    hora = time(local.hour, local.minute, local.second, )
      return INICIO <= hora < FIM
+== Mutante do fuso da máquina (astimezone(FUSO_SP) -> astimezone(None)): tem de morrer ==
+    vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_9: killed

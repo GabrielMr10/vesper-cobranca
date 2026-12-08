@@ -100,12 +100,37 @@ Ajustes na configuração do mutmut (`pyproject.toml`):
 |---|---|---|---|---|---|---|
 | 1ª (testes das Tasks 2–6) | 524 | 521 | 3 | 0 | 0 | 0 |
 | 2ª (com `test_fuso_sem_deslocamento_e_recusado`) | 524 | 522 | 2 | 0 | 0 | 0 |
-| **final** (depois da revisão final: `portao_cliente` em `portoes.py`) | **533** | **531** | **2** | 0 | 0 | 0 |
+| 3ª (depois da revisão final: `portao_cliente` em `portoes.py`; container em UTC) | 533 | 531 | 2 | 0 | 0 | 0 |
+| **final** (container em America/Sao_Paulo; testes trocam para Asia/Tokyo) | **533** | **531** | **2** | 0 | 0 | 0 |
 
 Dos 533, 272 são dos módulos do Incremento 1 (mesmo resultado de antes: 271 mortos e o
 equivalente `status_8`) e 261 são dos módulos do envio. Os 9 mutantes novos vêm de
 `portao_cliente` (o único código novo nos módulos mutados) e morreram todos; o único teste
 unitário que chama esse portão é `test_portoes.py::test_portao_cliente`. "Sem teste" ficou em **0**.
+
+## O mutante que dependia do fuso da máquina
+
+`vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_9`
+
+```diff
+-    local = agora.astimezone(FUSO_SP)
++    local = agora.astimezone(None)
+```
+
+O mutante usa o fuso da máquina no lugar de São Paulo. Os testes só o pegam numa máquina fora de
+São Paulo, e por isso o resultado dependia de onde o mutmut rodava (achado da revisão
+independente do PR #2):
+
+- **Antes do conftest novo (`09229b5`), container em UTC:** morto. Por isso a 3ª rodada contou 531.
+- **Mesmo código, container em `TZ=America/Sao_Paulo`:** **sobreviveu** (medido de novo com
+  `mutmut run` só desse mutante).
+- **Agora:** `tests/conftest.py` troca o fuso do processo para Asia/Tokyo, nem UTC nem São Paulo,
+  onde existe `time.tzset`. O script do mutmut roda o container em `TZ=America/Sao_Paulo`, o pior
+  caso, e imprime o status desse mutante no fim de `mutmut.txt`: `killed`.
+
+A contagem não mudou (533, 531 e 2), mas agora ela não depende do fuso da máquina. No Windows não
+existe `time.tzset`: a suíte local roda no fuso da máquina e não pega esse tipo de bug. O mutmut só
+roda em Linux, e a CI também.
 
 ## O sobrevivente que um teste novo matou
 
