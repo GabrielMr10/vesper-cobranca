@@ -16,5 +16,5 @@ E     Left contains 4 more items, first extra item: ('pay_2', 'D-3', 'email', da
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
-1 failed in 0.88s
+1 failed in 0.54s
 
