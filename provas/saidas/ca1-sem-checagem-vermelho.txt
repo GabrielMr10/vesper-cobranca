@@ -3,6 +3,7 @@ MUTANTE ca1-sem-checagem: planejar usa a decisão do banco e não chama decidir_
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/integracao/test_planejamento.py::test_pagou_entre_sincronizacao_e_checagem_nao_entra_na_lista
 (código de saída 1)
+falhas de asserção: 1 (de 1 falhas)
 F                                                                        [100%]
 ================================== FAILURES ===================================
 ________ test_pagou_entre_sincronizacao_e_checagem_nao_entra_na_lista _________
@@ -15,5 +16,5 @@ E     Left contains 2 more items, first extra item: 'pay_2'
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_pagou_entre_sincronizacao_e_checagem_nao_entra_na_lista
-1 failed in 0.37s
+1 failed in 0.43s
 

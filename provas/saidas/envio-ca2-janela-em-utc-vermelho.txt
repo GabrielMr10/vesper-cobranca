@@ -1,0 +1,53 @@
+MUTANTE envio-ca2-janela-em-utc: a janela compara a hora do instante sem converter para São Paulo
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_janela.py::test_dentro_da_janela
+(código de saída 1)
+falhas de asserção: 4 (de 4 falhas)
+FF.FF..                                                                  [100%]
+================================== FAILURES ===================================
+_________________ test_dentro_da_janela[instante_utc0-False] __________________
+tests\unit\test_janela.py:25: in test_dentro_da_janela
+    assert dentro_da_janela(instante_utc) is esperado
+E   assert True is False
+E    +  where True = dentro_da_janela(datetime.datetime(2026, 3, 10, 10, 59, tzinfo=datetime.timezone.utc))
+_________________ test_dentro_da_janela[instante_utc1-False] __________________
+tests\unit\test_janela.py:25: in test_dentro_da_janela
+    assert dentro_da_janela(instante_utc) is esperado
+E   assert True is False
+E    +  where True = dentro_da_janela(datetime.datetime(2026, 3, 10, 10, 59, 59, 999999, tzinfo=datetime.timezone.utc))
+__________________ test_dentro_da_janela[instante_utc3-True] __________________
+tests\unit\test_janela.py:25: in test_dentro_da_janela
+    assert dentro_da_janela(instante_utc) is esperado
+E   assert False is True
+E    +  where False = dentro_da_janela(datetime.datetime(2026, 3, 10, 22, 59, tzinfo=datetime.timezone.utc))
+__________________ test_dentro_da_janela[instante_utc4-True] __________________
+tests\unit\test_janela.py:25: in test_dentro_da_janela
+    assert dentro_da_janela(instante_utc) is esperado
+E   assert False is True
+E    +  where False = dentro_da_janela(datetime.datetime(2026, 3, 10, 22, 59, 59, 999999, tzinfo=datetime.timezone.utc))
+=========================== short test summary info ===========================
+FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc0-False]
+FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc1-False]
+FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc3-True]
+FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc4-True]
+4 failed, 3 passed in 0.11s
+
+$ pytest tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta
+(código de saída 1)
+falhas de asserção: 2 (de 2 falhas)
+F.F.                                                                     [100%]
+================================== FAILURES ===================================
+______________ test_janela_de_ponta_a_ponta[instante0-2-0-07:59] ______________
+tests\integracao\test_cli_envio.py:101: in test_janela_de_ponta_a_ponta
+    assert codigo == codigo_esperado
+E   assert 0 == 2
+______________ test_janela_de_ponta_a_ponta[instante2-0-1-19:59] ______________
+tests\integracao\test_cli_envio.py:101: in test_janela_de_ponta_a_ponta
+    assert codigo == codigo_esperado
+E   assert 2 == 0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta[instante0-2-0-07:59]
+FAILED tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta[instante2-0-1-19:59]
+2 failed, 2 passed in 1.08s
+

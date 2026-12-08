@@ -3,6 +3,7 @@ MUTANTE ca4-consulta-depois-insere-sem-restricao: SELECT-se-existe + INSERT, e s
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam
 (código de saída 1)
+falhas de asserção: 50 (de 50 falhas)
 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                       [100%]
 ================================== FAILURES ===================================
 _______________ test_duas_execucoes_simultaneas_nao_duplicam[0] _______________
@@ -406,5 +407,5 @@ FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_na
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[47]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[48]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[49]
-50 failed in 3.71s
+50 failed in 6.50s
 

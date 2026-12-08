@@ -1,0 +1,21 @@
+MUTANTE envio-ca3-sem-consulta: o envio não consulta o Asaas: decide com os dados do banco (sem link da fatura)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio.py::test_pagou_depois_do_planejar_nao_recebe
+(código de saída 1)
+falhas de asserção: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_pagou_depois_do_planejar_nao_recebe ___________________
+tests\integracao\test_envio.py:239: in test_pagou_depois_do_planejar_nao_recebe
+    assert _motivos(relatorio) == [("pay_1", "paga_na_checagem", "RECEIVED")]
+E   AssertionError: assert [('pay_1', 'l...', 'ausente')] == [('pay_1', 'p..., 'RECEIVED')]
+E     
+E     At index 0 diff: ('pay_1', 'link_invalido', 'ausente') != ('pay_1', 'paga_na_checagem', 'RECEIVED')
+E     Use -v to get more diff
+------------------------------ Captured log call ------------------------------
+WARNING  vesper_cobranca.envio.orquestracao:orquestracao.py:128 envio_nao_realizado lembrete=2 cobranca=pay_1 motivo=link_invalido detalhe=ausente
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio.py::test_pagou_depois_do_planejar_nao_recebe
+1 failed in 0.42s
+
