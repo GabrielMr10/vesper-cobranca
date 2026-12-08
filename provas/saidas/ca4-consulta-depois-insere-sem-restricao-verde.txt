@@ -1,0 +1,6 @@
+MUTANTE ca4-consulta-depois-insere-sem-restricao DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam
+(código de saída 0)
+..................................................                       [100%]
+50 passed in 7.46s
+

@@ -1,0 +1,11 @@
+MUTANTE ca5-data-em-utc DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/unit/test_relogio.py::test_hoje_em_sao_paulo_na_fronteira_do_fuso
+(código de saída 0)
+....                                                                     [100%]
+4 passed in 0.05s
+
+$ pytest tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta
+(código de saída 0)
+....                                                                     [100%]
+4 passed in 0.89s
+

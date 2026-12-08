@@ -1,0 +1,35 @@
+diff --git a/src/vesper_cobranca/planejamento.py b/src/vesper_cobranca/planejamento.py
+index e1fc1d9..9cb7ecb 100644
+--- a/src/vesper_cobranca/planejamento.py
++++ b/src/vesper_cobranca/planejamento.py
+@@ -94,9 +94,28 @@ def planejar(engine: Engine, leitor: LeitorAsaas, relogio: Relogio, empresa_id:
+         if etapas_de_hoje(cobranca, cliente, hoje):
+             candidatas.append(_Candidata(linha.id, linha.asaas_id, cliente))
+ 
+-    # Rede: nenhuma conexão de banco aberta aqui.
++    # MUTANTE: usa a decisão tomada com os dados do banco; não consulta o Asaas de novo.
++    por_id = {linha.id: linha for linha in linhas}
+     decisoes = [
+-        (candidata.cobranca_id, decidir_com_checagem(leitor, candidata.asaas_id, candidata.cliente, hoje))
++        (
++            candidata.cobranca_id,
++            Decisao(
++                candidata.asaas_id,
++                etapas_de_hoje(
++                    CobrancaParaRegra(
++                        por_id[candidata.cobranca_id].vencimento,
++                        StatusInterno(por_id[candidata.cobranca_id].status_interno),
++                    ),
++                    candidata.cliente,
++                    hoje,
++                ),
++                None,
++                None,
++                False,
++                None,
++                None,
++            ),
++        )
+         for candidata in candidatas
+     ]
+     for _, decisao in decisoes:

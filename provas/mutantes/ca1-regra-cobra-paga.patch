@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/regra.py b/src/vesper_cobranca/regra.py
+index 560dcb9..bd01445 100644
+--- a/src/vesper_cobranca/regra.py
++++ b/src/vesper_cobranca/regra.py
+@@ -53,7 +53,7 @@ def _tem_contato(valor: str | None) -> bool:
+ def etapas_de_hoje(
+     cobranca: CobrancaParaRegra, cliente: ClienteParaRegra, hoje: date
+ ) -> tuple[LembreteDoDia, ...]:
+-    if cobranca.status not in COBRAVEIS:
++    if cobranca.status == StatusInterno.CANCELADA:  # MUTANTE: só exclui cancelada
+         return ()
+     etapa = _ETAPA_POR_DIAS_ATE_HOJE.get((hoje - cobranca.vencimento).days)
+     if etapa is None:
