@@ -1,0 +1,18 @@
+# Postgres local de desenvolvimento e testes.
+# A credencial vesper/vesper vale só para este container local; nunca para produção.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: vesper
+      POSTGRES_PASSWORD: vesper
+      POSTGRES_DB: vesper_teste
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vesper -d vesper_teste"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
