@@ -1,0 +1,33 @@
+#!/bin/sh
+# Roda dentro do container (ver Dockerfile). Imprime versões, contagem por status e cada mutante
+# que não morreu, com o diff, para classificar em provas/saidas/mutmut-justificativas.md.
+set -eu
+cd /app
+echo "== $(mutmut --version) | $(python --version) | $(uname -sm) =="
+echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py | testes: tests/unit =="
+codigo=0
+mutmut run > /tmp/mutmut-run.log 2>&1 || codigo=$?
+echo "== mutmut run terminou com código ${codigo} (últimas linhas do log) =="
+tr '\r' '\n' < /tmp/mutmut-run.log | grep -v '^\s*$' | tail -n 8
+mutmut export-cicd-stats > /dev/null
+echo "== Contagem por status =="
+python - <<'PY'
+import json
+stats = json.load(open("mutants/mutmut-cicd-stats.json"))
+for chave in ("total", "killed", "survived", "timeout", "no_tests", "suspicious", "skipped",
+              "segfault", "caught_by_type_check", "check_was_interrupted_by_user"):
+    if chave in stats:
+        print(f"{chave}: {stats[chave]}")
+PY
+echo "== Mutantes que NÃO morreram =="
+mutmut results > /tmp/nao-mortos.txt 2>&1 || true
+if [ -s /tmp/nao-mortos.txt ]; then
+    cat /tmp/nao-mortos.txt
+    echo "== Diffs =="
+    awk -F: '/:/ {gsub(/^[ \t]+/, "", $1); print $1}' /tmp/nao-mortos.txt | while read -r nome; do
+        echo "---- ${nome}"
+        mutmut show "${nome}" 2>&1 || true
+    done
+else
+    echo "(nenhum)"
+fi

@@ -1,0 +1,11 @@
+# Nunca levar segredos nem artefatos locais para a imagem.
+.env
+.env.*
+!.env.exemplo
+.venv/
+.git/
+.superpowers/
+mutants/
+**/__pycache__/
+.pytest_cache/
+provas/saidas/

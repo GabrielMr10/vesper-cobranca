@@ -33,3 +33,15 @@ addopts = "-p pytester -m 'not sandbox' --strict-markers -ra"
 markers = [
     "sandbox: manual, rede e escrita no sandbox do Asaas",
 ]
+
+[tool.mutmut]
+# mutmut 3.10: `source_paths` (antigo paths_to_mutate) é copiado inteiro; `only_mutate` escolhe os arquivos.
+source_paths = ["src"]
+only_mutate = [
+    "src/vesper_cobranca/regra.py",
+    "src/vesper_cobranca/checagem.py",
+    "src/vesper_cobranca/status.py",
+    "src/vesper_cobranca/dinheiro.py",
+]
+# Só testes unitários: o container não tem Postgres.
+pytest_add_cli_args_test_selection = ["tests/unit"]

@@ -86,3 +86,25 @@ def test_apagada_no_asaas_e_cancelada_sem_alerta(status, caplog):
     resultado = mapear_status(status, apagada=True, cobranca_id="pay_1")
     assert resultado == StatusMapeado(CANCELADA, desconhecido=False)
     assert _registros_de_alerta(caplog) == []
+
+
+@pytest.mark.parametrize(
+    ("status", "mensagem"),
+    [
+        ("PAGO_POR_MARCIANOS", "status_desconhecido cobranca=pay_9 status='PAGO_POR_MARCIANOS'"),
+        (" PENDING", "status_desconhecido cobranca=pay_9 status=' PENDING'"),
+        (None, "status_desconhecido cobranca=pay_9 status=<ausente>"),
+    ],
+)
+def test_mensagem_exata_do_alerta_de_desconhecido(status, mensagem, caplog):
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+    mapear_status(status, apagada=False, cobranca_id="pay_9")
+    assert [r.getMessage() for r in _registros_de_alerta(caplog)] == [mensagem]
+
+
+def test_mensagem_exata_do_aviso_de_conhecido_nao_cobravel(caplog):
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+    mapear_status("CHARGEBACK_REQUESTED", apagada=False, cobranca_id="pay_9")
+    assert [r.getMessage() for r in _registros_de_alerta(caplog)] == [
+        "status_conhecido_nao_cobravel cobranca=pay_9 status=CHARGEBACK_REQUESTED"
+    ]

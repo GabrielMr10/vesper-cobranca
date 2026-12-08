@@ -7,7 +7,7 @@ import pytest
 
 from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
 from vesper_cobranca.asaas.modelos import CobrancaAsaas
-from vesper_cobranca.checagem import Motivo, decidir_com_checagem
+from vesper_cobranca.checagem import Decisao, Motivo, decidir_com_checagem
 from vesper_cobranca.regra import Canal, ClienteParaRegra, Etapa, LembreteDoDia
 from vesper_cobranca.status import StatusInterno, StatusMapeado
 
@@ -192,3 +192,91 @@ def test_optout_continua_valendo_depois_da_checagem():
 def test_erro_inesperado_nao_e_engolido():
     with pytest.raises(ZeroDivisionError):
         decidir_com_checagem(LeitorStub(erro=ZeroDivisionError()), "pay_1", CLIENTE, HOJE)
+
+
+# ---- Decisão completa em cada caminho que não planeja (P2: mutmut) --------------------------
+# O planejamento usa asaas_id (relatório), atual/status_atual (atualiza a cobrança no banco) e
+# detalhe (relatório); por isso a Decisao inteira é conferida, e também a linha de log.
+
+def _caso(resposta=None, erro=None, hoje=HOJE):
+    return LeitorStub(resposta, erro), hoje
+
+
+CASOS_SEM_PLANO = {
+    "nao_encontrada": (
+        _caso(erro=CobrancaNaoEncontrada()),
+        Decisao("pay_1", (), Motivo.NAO_ENCONTRADA, "http_404", True, None, None),
+    ),
+    "falha_na_consulta": (
+        _caso(erro=FalhaAsaas("timeout")),
+        Decisao("pay_1", (), Motivo.FALHA_CONSULTA, "timeout", True, None, None),
+    ),
+    "id_divergente": (
+        _caso(_atual(asaas_id="pay_2")),
+        Decisao("pay_1", (), Motivo.FALHA_CONSULTA, "id_divergente", True, None, None),
+    ),
+    "apagada": (
+        _caso(_atual(apagada=True)),
+        Decisao(
+            "pay_1", (), Motivo.APAGADA, None, False, _atual(apagada=True),
+            StatusMapeado(StatusInterno.CANCELADA, desconhecido=False),
+        ),
+    ),
+    "paga": (
+        _caso(_atual("RECEIVED")),
+        Decisao(
+            "pay_1", (), Motivo.PAGA, "RECEIVED", False, _atual("RECEIVED"),
+            StatusMapeado(StatusInterno.PAGA, desconhecido=False),
+        ),
+    ),
+    "cancelada": (
+        _caso(_atual("REFUNDED")),
+        Decisao(
+            "pay_1", (), Motivo.CANCELADA, "REFUNDED", False, _atual("REFUNDED"),
+            StatusMapeado(StatusInterno.CANCELADA, desconhecido=False),
+        ),
+    ),
+    "bloqueada_conhecida": (
+        _caso(_atual("CHARGEBACK_REQUESTED")),
+        Decisao(
+            "pay_1", (), Motivo.BLOQUEADA, "CHARGEBACK_REQUESTED", False, _atual("CHARGEBACK_REQUESTED"),
+            StatusMapeado(StatusInterno.BLOQUEADA, desconhecido=False),
+        ),
+    ),
+    "bloqueada_desconhecida": (
+        _caso(_atual("STATUS_NOVO")),
+        Decisao(
+            "pay_1", (), Motivo.BLOQUEADA, "STATUS_NOVO", True, _atual("STATUS_NOVO"),
+            StatusMapeado(StatusInterno.BLOQUEADA, desconhecido=True),
+        ),
+    ),
+    "sem_etapa": (
+        _caso(_atual("PENDING", vencimento=V + timedelta(days=1))),
+        Decisao(
+            "pay_1", (), Motivo.SEM_ETAPA_APOS_CHECAGEM, "vencimento=2026-03-14", False,
+            _atual("PENDING", vencimento=V + timedelta(days=1)),
+            StatusMapeado(StatusInterno.EM_ABERTO, desconhecido=False),
+        ),
+    ),
+}
+
+
+@pytest.mark.parametrize("caso", sorted(CASOS_SEM_PLANO))
+def test_decisao_completa_e_log_de_cada_caminho_sem_plano(caso, caplog):
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+    (leitor, hoje), esperada = CASOS_SEM_PLANO[caso]
+
+    decisao = decidir_com_checagem(leitor, "pay_1", CLIENTE, hoje)
+
+    assert decisao == esperada
+    avisos = [r.getMessage() for r in caplog.records if r.name == "vesper_cobranca.checagem"]
+    assert avisos == [
+        f"cobranca_nao_planejada cobranca=pay_1 motivo={esperada.motivo.value} detalhe={esperada.detalhe}"
+    ]
+
+
+def test_status_desconhecido_na_checagem_loga_o_id_da_cobranca(caplog):
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+    decidir_com_checagem(LeitorStub(_atual("STATUS_NOVO")), "pay_1", CLIENTE, HOJE)
+    erros = [r.getMessage() for r in caplog.records if r.name == "vesper_cobranca.status"]
+    assert erros == ["status_desconhecido cobranca=pay_1 status='STATUS_NOVO'"]

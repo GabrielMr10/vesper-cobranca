@@ -1,0 +1,37 @@
+== mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
+== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py | testes: tests/unit ==
+== mutmut run terminou com código 0 (últimas linhas do log) ==
+⠋ 225/266  🎉 224 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠙ 233/266  🎉 232 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠹ 238/266  🎉 237 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠸ 244/266  🎉 243 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠼ 249/266  🎉 248 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠴ 252/266  🎉 251 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠦ 266/266  🎉 265 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+45.94 mutations/second
+== Contagem por status ==
+total: 266
+killed: 265
+survived: 1
+timeout: 0
+no_tests: 0
+suspicious: 0
+skipped: 0
+segfault: 0
+check_was_interrupted_by_user: 0
+== Mutantes que NÃO morreram ==
+    vesper_cobranca.status.x_mapear_status__mutmut_8: survived
+== Diffs ==
+---- vesper_cobranca.status.x_mapear_status__mutmut_8
+# vesper_cobranca.status.x_mapear_status__mutmut_8: survived
+--- src/vesper_cobranca/status.py
++++ src/vesper_cobranca/status.py
+@@ -1,7 +1,7 @@
+ def mapear_status(status_asaas: str | None, *, apagada: bool, cobranca_id: str) -> StatusMapeado:
+     if apagada:
+         return StatusMapeado(StatusInterno.CANCELADA, desconhecido=False)
+-    interno = MAPA_STATUS_ASAAS.get(status_asaas) if status_asaas is not None else None
++    interno = MAPA_STATUS_ASAAS.get(status_asaas) if (status_asaas is not None) or True else None
+     if interno is None:
+         exibicao = "<ausente>" if status_asaas is None else repr(status_asaas)
+         log.error("status_desconhecido cobranca=%s status=%s", cobranca_id, exibicao)

@@ -78,3 +78,30 @@ def test_para_centavos_recusa(ruim):
 )
 def test_formatar_reais(centavos, texto):
     assert formatar_reais(centavos) == texto
+
+
+# Mensagens exatas: viram o motivo do registro rejeitado no relatório (P2: mutmut).
+@pytest.mark.parametrize(
+    ("ruim", "mensagem"),
+    [
+        ("10.00", "tipo de valor não aceito: str"),
+        (10.0, "tipo de valor não aceito: float"),
+        (True, "tipo de valor não aceito: bool"),
+        (Decimal("NaN"), "valor não finito"),
+        (Decimal("Infinity"), "valor não finito"),
+        (Decimal("1.005"), "valor com mais de 2 casas decimais"),
+        (0, "valor deve ser positivo"),
+        (Decimal("-1.00"), "valor deve ser positivo"),
+    ],
+)
+def test_para_centavos_mensagem_exata(ruim, mensagem):
+    with pytest.raises(ValorInvalido) as erro:
+        para_centavos(ruim)
+    assert str(erro.value) == mensagem
+
+
+@pytest.mark.parametrize("constante", ["NaN", "Infinity", "-Infinity"])
+def test_json_sem_float_mensagem_exata_da_constante(constante):
+    with pytest.raises(ValueError) as erro:
+        json_sem_float(f'{{"value": {constante}}}')
+    assert str(erro.value) == f"constante JSON não numérica: {constante}"
