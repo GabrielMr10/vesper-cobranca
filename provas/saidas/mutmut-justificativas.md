@@ -103,8 +103,9 @@ Ajustes na configuração do mutmut (`pyproject.toml`):
 | **final** (depois da revisão final: `portao_cliente` em `portoes.py`) | **533** | **531** | **2** | 0 | 0 | 0 |
 
 Dos 533, 272 são dos módulos do Incremento 1 (mesmo resultado de antes: 271 mortos e o
-equivalente `status_8`) e 261 são dos módulos do envio. Os 9 mutantes novos, todos de
-`portao_cliente`, morreram com `test_portoes.py::test_portao_cliente`. "Sem teste" ficou em **0**.
+equivalente `status_8`) e 261 são dos módulos do envio. Os 9 mutantes novos vêm de
+`portao_cliente` (o único código novo nos módulos mutados) e morreram todos; o único teste
+unitário que chama esse portão é `test_portoes.py::test_portao_cliente`. "Sem teste" ficou em **0**.
 
 ## O sobrevivente que um teste novo matou
 
