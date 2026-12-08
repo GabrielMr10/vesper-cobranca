@@ -10,7 +10,9 @@ Arquivos mutados: `regra.py`, `checagem.py`, `status.py`, `dinheiro.py`. Testes:
 | rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
 |---|---|---|---|---|---|---|
 | 1ª (testes originais) | 266 | 224 | 42 | 0 | 0 | 0 |
-| final (com os testes novos) | 266 | 265 | 1 | 0 | 0 | 0 |
+| 2ª (com os testes novos) | 266 | 265 | 1 | 0 | 0 | 0 |
+| 3ª (após a revisão final: limite do BIGINT em `para_centavos`) | 272 | 268 | 4 | 0 | 0 | 0 |
+| **final** (mensagem do limite fixada em teste) | **272** | **271** | **1** | 0 | 0 | 0 |
 
 "Sem teste" ficou em **0** nas duas rodadas: todo mutante foi exercitado por algum teste.
 
@@ -42,6 +44,15 @@ porque cada campo tem consumidor:
 A prova de que cada teste novo "falha contra o mutante e passa contra o original" é a própria
 rodada final: os 41 mutantes passaram de *survived* a *killed* sem mudança no código de produção,
 e os testes passam na suíte normal.
+
+## Os 3 sobreviventes da 3ª rodada
+
+A revisão final acrescentou a `para_centavos` a recusa de valor fora do BIGINT, com a mensagem
+"valor fora do limite". Os 3 sobreviventes trocavam essa mensagem (por `None`, `XX…XX` ou
+maiúsculas). Morreram quando `test_para_centavos_recusa_valor_fora_do_limite` passou a conferir a
+mensagem exata. Os mutantes da fronteira (`>` por `>=`, o limite ±1, `scaleb`, sem `abs`) já
+morriam com `test_para_centavos_aceita_o_maior_valor_do_bigint` e com os casos `máximo + 0,01`
+e `-1E+999999`.
 
 ## O sobrevivente restante: equivalente (justificado)
 

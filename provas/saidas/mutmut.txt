@@ -1,17 +1,17 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
 == Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py | testes: tests/unit ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠋ 225/266  🎉 224 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠙ 233/266  🎉 232 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠹ 238/266  🎉 237 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠸ 244/266  🎉 243 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠼ 249/266  🎉 248 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠴ 252/266  🎉 251 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠦ 266/266  🎉 265 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-45.94 mutations/second
+⠙ 234/272  🎉 233 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠹ 239/272  🎉 238 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠸ 245/272  🎉 244 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠼ 249/272  🎉 248 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠴ 251/272  🎉 250 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠦ 257/272  🎉 256 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+⠧ 272/272  🎉 271 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
+44.42 mutations/second
 == Contagem por status ==
-total: 266
-killed: 265
+total: 272
+killed: 271
 survived: 1
 timeout: 0
 no_tests: 0
