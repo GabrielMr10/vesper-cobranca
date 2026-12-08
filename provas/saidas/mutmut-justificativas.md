@@ -14,7 +14,7 @@ Arquivos mutados: `regra.py`, `checagem.py`, `status.py`, `dinheiro.py`. Testes:
 | 3ª (após a revisão final: limite do BIGINT em `para_centavos`) | 272 | 268 | 4 | 0 | 0 | 0 |
 | **final** (mensagem do limite fixada em teste) | **272** | **271** | **1** | 0 | 0 | 0 |
 
-"Sem teste" ficou em **0** nas duas rodadas: todo mutante foi exercitado por algum teste.
+"Sem teste" ficou em **0** em todas as rodadas: todo mutante foi exercitado por algum teste.
 
 ## Os 42 sobreviventes da 1ª rodada e o que os matou
 
