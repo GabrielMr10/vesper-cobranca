@@ -3,11 +3,13 @@
 import io
 import logging
 from datetime import date, datetime, timezone
+from pathlib import Path
 
 import httpx
 import pytest
 import sqlalchemy as sa
 
+import vesper_cobranca
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
@@ -296,4 +298,14 @@ def test_erro_inesperado_sai_com_1_sem_vazar_dados(banco, url_banco, capsys, cap
     capturado = capsys.readouterr()
     for texto in (saida.getvalue(), capturado.out, capturado.err, caplog.text):
         assert "ana@example.com" not in texto
-    assert "erro_inesperado tipo=RuntimeError" in caplog.text
+    # Onde (arquivo, linha, função do projeto), sem a mensagem da exceção.
+    api_py = Path(vesper_cobranca.__file__).resolve().parent / "asaas" / "api.py"
+    [linha] = [
+        i
+        for i, texto in enumerate(api_py.read_text(encoding="utf-8").splitlines(), start=1)
+        if "resposta = self._http.get(caminho, params=parametros)" in texto
+    ]
+    assert [r.getMessage() for r in caplog.records if r.name == "vesper_cobranca.cli"] == [
+        f"erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/asaas/api.py linha={linha} "
+        "funcao=ApiAsaas._get"
+    ]

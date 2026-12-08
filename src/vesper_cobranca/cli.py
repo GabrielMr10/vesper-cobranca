@@ -8,7 +8,9 @@ import argparse
 import logging
 import os
 import sys
+import traceback
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import NoReturn, TextIO
 
 import httpx
@@ -29,6 +31,24 @@ CODIGO_FALHA = 1
 CODIGO_USO = 2
 
 log = logging.getLogger(__name__)
+
+_PACOTE = Path(__file__).resolve().parent  # src/vesper_cobranca
+
+
+def local_do_erro(erro: BaseException) -> tuple[str, int, str] | None:
+    """Onde o erro aconteceu no código do projeto: (arquivo relativo, linha, função).
+
+    É o quadro mais profundo do traceback que pertence a `vesper_cobranca`; se o erro nasceu
+    numa biblioteca, é a linha do projeto que a chamou. Não usa a mensagem da exceção, o texto
+    da linha nem variáveis (podem conter dados de clientes). None se nenhum quadro é do projeto.
+    """
+    local: tuple[str, int, str] | None = None
+    for quadro, linha in traceback.walk_tb(erro.__traceback__):
+        arquivo = Path(quadro.f_code.co_filename).resolve()
+        if arquivo.is_relative_to(_PACOTE):
+            relativo = Path(_PACOTE.name) / arquivo.relative_to(_PACOTE)
+            local = (relativo.as_posix(), linha, quadro.f_code.co_qualname)
+    return local
 
 
 class _UsoInvalido(Exception):
@@ -110,7 +130,14 @@ def main(
         return CODIGO_FALHA
     except Exception as erro:  # noqa: BLE001 — última barreira
         # Sem traceback nem str(erro): a mensagem pode conter dados de clientes.
-        log.error("erro_inesperado tipo=%s", type(erro).__name__)
+        arquivo, linha, funcao = local_do_erro(erro) or ("desconhecido", 0, "desconhecido")
+        log.error(
+            "erro_inesperado tipo=%s arquivo=%s linha=%d funcao=%s",
+            type(erro).__name__,
+            arquivo,
+            linha,
+            funcao,
+        )
         print(
             f"Erro inesperado ({type(erro).__name__}): execução interrompida; nada foi enviado",
             file=destino,
@@ -166,13 +193,18 @@ def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
     print("\n".join(linhas), file=saida)
 
 
-def executar() -> None:
-    """Ponto de entrada do console script. Único lugar que lê o .env e configura o logging."""
-    load_dotenv(find_dotenv(usecwd=True))
+def configurar_log() -> None:
+    """Log em stderr, nível INFO, `evento chave=valor`; httpx só a partir de WARNING."""
     logging.basicConfig(
         level=logging.INFO,
         stream=sys.stderr,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def executar() -> None:
+    """Ponto de entrada do console script. Único lugar que lê o .env e configura o logging."""
+    load_dotenv(find_dotenv(usecwd=True))
+    configurar_log()
     sys.exit(main())
