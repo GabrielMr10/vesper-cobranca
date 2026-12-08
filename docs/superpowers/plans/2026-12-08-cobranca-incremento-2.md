@@ -73,7 +73,7 @@ mutmut 3.10 em container; Postgres 17 (Docker local, service no CI); GitHub Acti
    - `invoiceUrl` que não é texto.
 
    Esperado: `link_invalido`, nunca envia e nunca derruba a execução. Testes nas Tasks 4 e 9.
-2. **Parâmetro com separador de linha incomum** (`\r`, ` `, `\x85`) ou nome só de espaços.
+2. **Parâmetro com separador de linha incomum** (`\r`, `\u2028`, `\x85`) ou nome só de espaços.
    Esperado: `parametro_invalido` sem ecoar o valor. Testes na Task 5.
 3. **Telefone com dígitos Unicode** (`５５…`), com zero à esquerda (`011…`), fixo, ou DDD
    inexistente. Esperado: `telefone_invalido`. Testes na Task 3.
@@ -293,7 +293,7 @@ Converte para `FUSO_SP` e compara `INICIO <= hora < FIM`.
   `vazio`, `contém quebra de linha`, `contém tab` ou `tem mais de 4 espaços seguidos`. **Nunca
   contém o valor.**
 - `def validar_parametro(posicao: int, valor: str) -> None`. Vazio = `valor.strip() == ""`. Quebra
-  de linha = qualquer um de `\n \r \v \f \x1c \x1d \x1e \x85    `. Espaços = `" {5,}"`,
+  de linha = qualquer um de `\n \r \v \f \x1c \x1d \x1e \x85 \u2028 \u2029`. Espaços = `" {5,}"`,
   só U+0020 (declarado).
 - `def montar_parametros(nome: str, valor_centavos: int, vencimento: date, link: str) -> tuple[str, str, str, str]`:
   devolve `(nome, formatar_reais(valor_centavos), f"{vencimento:%d/%m/%Y}", link)` e valida os 4.
@@ -325,7 +325,7 @@ Converte para `FUSO_SP` e compara `INICIO <= hora < FIM`.
     | Valor | Mensagem |
     |---|---|
     | `""`, `"   "` | `{{1}} vazio` |
-    | `"Ana\nSouza"`, `"Ana\rSouza"`, `"Ana Souza"`, `"Ana\x85Souza"` | `{{1}} contém quebra de linha` |
+    | `"Ana\nSouza"`, `"Ana\rSouza"`, `"Ana\u2028Souza"`, `"Ana\x85Souza"` | `{{1}} contém quebra de linha` |
     | `"Ana\tSouza"` | `{{1}} contém tab` |
     | `"Ana     Souza"` (5 espaços) | `{{1}} tem mais de 4 espaços seguidos` |
 
