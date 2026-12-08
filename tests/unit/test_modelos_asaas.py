@@ -143,3 +143,24 @@ def test_cliente_com_contatos_vazios_fica_sem_contato():
 def test_cliente_invalido_e_rejeitado(dados):
     with pytest.raises(RegistroInvalido):
         cliente_de_json(dados)
+
+
+# Revisão final I2: texto com caractere nulo derrubava a gravação (Postgres recusa NUL em text).
+@pytest.mark.parametrize("campo", ["id", "name", "mobilePhone", "email"])
+def test_cliente_com_caractere_nulo_e_rejeitado(campo):
+    registro = {"object": "customer", "id": "cus_1", "name": "Ana", "mobilePhone": "11999990000",
+                "email": "ana@example.com"}
+    registro[campo] = "a\x00b"
+    with pytest.raises(RegistroInvalido, match="caractere nulo"):
+        cliente_de_json(registro)
+
+
+@pytest.mark.parametrize("campo", ["id", "customer", "status"])
+def test_cobranca_com_caractere_nulo_e_rejeitada(campo):
+    with pytest.raises(RegistroInvalido, match="caractere nulo"):
+        cobranca_de_json(_cobranca(**{campo: "PEN\x00DING"}))
+
+
+def test_cobranca_com_valor_fora_do_bigint_e_rejeitada():
+    with pytest.raises(RegistroInvalido, match="value inválido"):
+        cobranca_de_json(_cobranca(value=Decimal("1E+20")))

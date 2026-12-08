@@ -4,6 +4,7 @@ import io
 import logging
 from datetime import date, datetime, timezone
 
+import httpx
 import pytest
 import sqlalchemy as sa
 
@@ -251,3 +252,48 @@ def test_url_do_banco_invalida_sai_com_2_sem_ecoar(banco, url):
     assert "VESPER_DATABASE_URL" in saida
     assert "SENHA-CANARIO" not in saida
     assert fake.requisicoes == []
+
+
+def test_registro_sujo_nao_derruba_a_execucao_nem_vaza_contato(banco, url_banco, capsys, caplog):
+    # Revisão final I2: um cliente com NUL no nome e uma cobrança com valor absurdo.
+    caplog.set_level(logging.DEBUG)
+    fake = _fake(("pay_1", HOJE))
+    fake.adicionar_cliente("cus_2", nome="Bia\x00 Souza", telefone="11955556666", email="bia@example.com")
+    fake.adicionar_cobranca("pay_2", "cus_2", HOJE)
+    fake.adicionar_cobranca("pay_3", "cus_1", HOJE, valor="1E+20")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert [l[0] for l in _lembretes(banco)] == ["pay_1", "pay_1"]
+    linhas = saida.splitlines()
+    assert "cus_2 | registro_rejeitado | name contém caractere nulo" in linhas
+    assert "pay_2 | registro_rejeitado | cliente_ausente" in linhas
+    assert any(l.startswith("pay_3 | registro_rejeitado | value inválido") for l in linhas)
+    capturado = capsys.readouterr()
+    for texto in (saida, capturado.out, capturado.err, caplog.text):
+        for contato in ("11955556666", "bia@example.com", "11911112222", "ana@example.com"):
+            assert contato not in texto
+
+
+def test_erro_inesperado_sai_com_1_sem_vazar_dados(banco, url_banco, capsys, caplog):
+    caplog.set_level(logging.DEBUG)
+
+    def explodir(request):
+        raise RuntimeError("falha interna com ana@example.com")
+
+    saida = io.StringIO()
+    codigo = main(
+        ["planejar"],
+        ambiente=_ambiente(url_banco),
+        relogio=RelogioFixo(AGORA),
+        transporte=httpx.MockTransport(explodir),
+        saida=saida,
+    )
+
+    assert codigo == CODIGO_FALHA
+    assert saida.getvalue().splitlines() == ["Erro inesperado (RuntimeError): execução interrompida; nada foi enviado"]
+    capturado = capsys.readouterr()
+    for texto in (saida.getvalue(), capturado.out, capturado.err, caplog.text):
+        assert "ana@example.com" not in texto
+    assert "erro_inesperado tipo=RuntimeError" in caplog.text

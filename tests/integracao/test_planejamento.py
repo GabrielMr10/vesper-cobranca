@@ -276,3 +276,47 @@ def test_planejamento_isola_empresas(banco, vesper_id, outra_empresa_id):
     assert relatorio.cancelados == 0
     assert _lembretes(banco, outra_empresa_id) == [("pay_1", "D0", "email", HOJE, "planejado")]
     assert [l[0] for l in _lembretes(banco, vesper_id)] == ["pay_2", "pay_2"]
+
+
+def test_cliente_que_sumiu_da_listagem_nao_e_planejado_com_contato_antigo(banco, vesper_id):
+    fake = _fake(("pay_1", HOJE, "PENDING"))
+    _planejar(banco, fake, vesper_id)
+    fake.remover_cliente("cus_1")
+
+    segunda = _planejar(banco, fake, vesper_id, MAIS_TARDE)
+
+    assert segunda.lista_do_dia == ()
+    assert segunda.cancelados == 2
+    assert segunda.houve_falha is True
+    assert NaoPlanejada("pay_1", "registro_rejeitado", "cliente_ausente") in segunda.nao_planejadas
+
+
+def test_etapa_ja_usada_em_outro_dia_aparece_em_nao_planejadas(banco, vesper_id):
+    # Revisão final I4: a pendência aceita (unicidade sem data) não pode sumir em silêncio.
+    fake = _fake(("pay_1", HOJE, "PENDING"))
+    _planejar(banco, fake, vesper_id)  # D0 em 10/03
+    fake.alterar_cobranca("pay_1", dueDate="2026-03-12")
+
+    relatorio = _planejar(banco, fake, vesper_id, AGORA + timedelta(days=2))
+
+    assert relatorio.lista_do_dia == ()
+    assert relatorio.houve_falha is False
+    assert [n for n in relatorio.nao_planejadas if n.cobranca_asaas_id == "pay_1"] == [
+        NaoPlanejada("pay_1", "etapa_ja_usada", "D0/email em 2026-03-10 (planejado)"),
+        NaoPlanejada("pay_1", "etapa_ja_usada", "D0/whatsapp em 2026-03-10 (planejado)"),
+    ]
+
+
+def test_cancelado_hoje_aparece_em_nao_planejadas_na_reexecucao(banco, vesper_id):
+    fake = _fake(("pay_1", HOJE, "PENDING"))
+    _planejar(banco, fake, vesper_id)
+    fake.falhar("cobranca", "timeout", na_chamada=2, cobranca_id="pay_1")
+    _planejar(banco, fake, vesper_id, MAIS_TARDE)  # falha transitória: cancela
+
+    terceira = _planejar(banco, fake, vesper_id, MAIS_TARDE + timedelta(hours=1))
+
+    assert terceira.lista_do_dia == ()
+    assert terceira.nao_planejadas == (
+        NaoPlanejada("pay_1", "cancelado_hoje", "D0/email"),
+        NaoPlanejada("pay_1", "cancelado_hoje", "D0/whatsapp"),
+    )

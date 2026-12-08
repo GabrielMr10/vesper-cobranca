@@ -108,6 +108,14 @@ def main(
             file=destino,
         )
         return CODIGO_FALHA
+    except Exception as erro:  # noqa: BLE001 — última barreira
+        # Sem traceback nem str(erro): a mensagem pode conter dados de clientes.
+        log.error("erro_inesperado tipo=%s", type(erro).__name__)
+        print(
+            f"Erro inesperado ({type(erro).__name__}): execução interrompida; nada foi enviado",
+            file=destino,
+        )
+        return CODIGO_FALHA
     finally:
         if api is not None:
             api.fechar()

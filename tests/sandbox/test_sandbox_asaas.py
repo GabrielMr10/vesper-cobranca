@@ -118,11 +118,19 @@ def cenario():
     finally:
         registro += ["", "Limpeza (sempre executada, mesmo se o teste falhar):"]
         for nome, cobranca_id in cobrancas.items():
-            ok = escrita.apagar_cobranca(cobranca_id)
+            try:
+                ok = escrita.apagar_cobranca(cobranca_id)
+            except Exception as erro:  # noqa: BLE001 — a limpeza segue para os próximos
+                escrita.erros[f"apagar_cobranca {cobranca_id}"] = type(erro).__name__
+                ok = False
             erro = "" if ok else f" — {escrita.erros.get(f'apagar_cobranca {cobranca_id}', '?')}"
             registro.append(f"  cobrança {nome} ({cobranca_id}): {'apagada' if ok else 'NÃO apagada'}{erro}")
         if cliente_id is not None:
-            ok = escrita.apagar_cliente(cliente_id)
+            try:
+                ok = escrita.apagar_cliente(cliente_id)
+            except Exception as erro:  # noqa: BLE001
+                escrita.erros[f"apagar_cliente {cliente_id}"] = type(erro).__name__
+                ok = False
             erro = "" if ok else f" — {escrita.erros.get(f'apagar_cliente {cliente_id}', '?')}"
             registro.append(f"  cliente ({cliente_id}): {'apagado' if ok else 'NÃO apagado'}{erro}")
         escrita.fechar()

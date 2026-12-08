@@ -114,6 +114,22 @@ def planejar(engine: Engine, leitor: LeitorAsaas, relogio: Relogio, empresa_id: 
         cancelados = _cancelar_fora_do_plano(conexao, empresa_id, plano, hoje)
         _atualizar_cobrancas_consultadas(conexao, empresa_id, decisoes, agora)
         lista = _lista_do_dia(conexao, empresa_id, hoje, novos)
+        absorvidos = _absorvidos(conexao, empresa_id, plano, novos, hoje)
+
+    # Lembretes decididos que a restrição única absorveu sem estarem na lista de hoje: etapa já
+    # usada em outro dia (vencimento remarcado) ou cancelada hoje (cancelado é terminal). O
+    # comportamento é o aceito no ADR-0001; aqui ele só deixa de ser silencioso.
+    asaas_por_cobranca = {cobranca_id: decisao.asaas_id for cobranca_id, decisao in decisoes}
+    for linha in sorted(absorvidos, key=lambda l: (asaas_por_cobranca[l.cobranca_id], l.etapa, l.canal)):
+        asaas_id = asaas_por_cobranca[linha.cobranca_id]
+        chave = f"{linha.etapa}/{linha.canal}"
+        if linha.data_planejada == hoje:
+            motivo, detalhe = "cancelado_hoje", chave
+        else:
+            motivo = "etapa_ja_usada"
+            detalhe = f"{chave} em {linha.data_planejada.isoformat()} ({linha.status})"
+        log.warning("lembrete_nao_replanejado cobranca=%s motivo=%s detalhe=%s", asaas_id, motivo, detalhe)
+        nao_planejadas.append(NaoPlanejada(asaas_id, motivo, detalhe))
 
     houve_falha = (
         any(decisao.falha for _, decisao in decisoes)
@@ -197,6 +213,24 @@ def _cancelar_fora_do_plano(
         condicoes.append(sa.tuple_(lembrete.cobranca_id, lembrete.etapa, lembrete.canal).not_in(plano))
     resultado = conexao.execute(sa.update(lembrete).where(*condicoes).values(status=CANCELADO))
     return resultado.rowcount
+
+
+def _absorvidos(
+    conexao: Connection, empresa_id: int, plano: list[ChaveLembrete], novos: set[ChaveLembrete], hoje: date
+) -> list:
+    """Linhas já existentes para chaves do plano que não estão `planejado` hoje."""
+    ausentes = [chave for chave in plano if chave not in novos]
+    if not ausentes:
+        return []
+    lembrete = LembretePlanejado
+    consulta = sa.select(
+        lembrete.cobranca_id, lembrete.etapa, lembrete.canal, lembrete.data_planejada, lembrete.status
+    ).where(
+        lembrete.empresa_id == empresa_id,
+        sa.tuple_(lembrete.cobranca_id, lembrete.etapa, lembrete.canal).in_(ausentes),
+        sa.not_(sa.and_(lembrete.data_planejada == hoje, lembrete.status == PLANEJADO)),
+    )
+    return list(conexao.execute(consulta).all())
 
 
 def _atualizar_cobrancas_consultadas(

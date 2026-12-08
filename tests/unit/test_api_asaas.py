@@ -212,3 +212,27 @@ def test_api_recusa_url_que_nao_e_sandbox(url):
 def test_tamanho_de_pagina_fora_do_limite_do_asaas(tamanho):
     with pytest.raises(ValueError):
         ApiAsaas(URL_SANDBOX, Segredo(CANARIO), transporte=FakeAsaas().transporte(), tamanho_pagina=tamanho)
+
+
+def test_servidor_que_ignora_offset_nao_vira_laco_infinito():
+    # Revisão final I3: hasMore=true repetindo a mesma página para sempre.
+    import httpx
+
+    chamadas: list[str] = []
+
+    def mesma_pagina(request: httpx.Request) -> httpx.Response:
+        chamadas.append(request.url.params.get("offset"))
+        if len(chamadas) > 20:
+            raise AssertionError("laço infinito na paginação")
+        corpo = {
+            "object": "list", "hasMore": True, "totalCount": 999, "limit": 2, "offset": 0,
+            "data": [{"object": "customer", "id": "cus_1", "name": "Ana"},
+                     {"object": "customer", "id": "cus_2", "name": "Bia"}],
+        }
+        return httpx.Response(200, json=corpo)
+
+    api = ApiAsaas(URL_SANDBOX, Segredo(CANARIO), transporte=httpx.MockTransport(mesma_pagina), tamanho_pagina=2)
+    with pytest.raises(FalhaAsaas) as erro:
+        api.listar_clientes()
+    assert erro.value.motivo == "paginacao_inconsistente"
+    assert chamadas == ["0", "2"]

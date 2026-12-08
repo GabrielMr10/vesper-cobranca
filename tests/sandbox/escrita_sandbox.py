@@ -145,7 +145,11 @@ class EscritaSandbox:
         except httpx.HTTPError as erro:
             self.erros[operacao] = type(erro).__name__
             return False
-        if resposta.status_code == 200 and resposta.json().get("deleted") is True:
+        try:
+            apagado = resposta.status_code == 200 and resposta.json().get("deleted") is True
+        except (ValueError, AttributeError):
+            apagado = False
+        if apagado:
             return True
         self.erros[operacao] = self._descrever_erro(resposta)
         return False

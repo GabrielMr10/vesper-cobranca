@@ -110,11 +110,13 @@ o código de saída 1 garante que alguém fique sabendo.
 - **Lembrete cancelado por falha transitória não volta no mesmo dia.** Se a consulta de uma
   cobrança falhar numa reexecução, os lembretes de hoje dessa cobrança viram `cancelado`, e uma
   terceira execução bem-sucedida não os replaneja (`cancelado` é terminal e a restrição impede uma
-  nova linha). Isso é aceito: é falha fechada, e o código 1 avisa.
+  nova linha). Isso é aceito: é falha fechada, e o código 1 avisa. Na execução seguinte, o
+  lembrete aparece em "Não planejadas" com motivo `cancelado_hoje`; não some em silêncio.
 - **PENDÊNCIA OBRIGATÓRIA antes de vender o sistema para outra empresa: o vencimento remarcado não
   replaneja uma etapa já usada.** Como a unicidade é (cobrança, etapa, canal) sem data, se uma
   cobrança teve D0 planejado e depois foi remarcada para outro dia, o novo D0 não é planejado, pois
-  o `ON CONFLICT` o descarta. Para a Vesper, com volume baixo e acompanhamento direto, isso é aceito
+  o `ON CONFLICT` o descarta. O caso aparece em "Não planejadas" com motivo `etapa_ja_usada` e a
+  data em que a etapa foi usada, então ele fica visível no relatório. Para a Vesper, com volume baixo e acompanhamento direto, isso é aceito
   neste incremento. Antes de outra empresa usar o sistema, a decisão precisa ser revista, por exemplo
   incluindo o vencimento na chave de unicidade, e isso exige nova spec e nova migração.
 - **Assimetria declarada: falha na sincronização × falha na consulta.** Se a **sincronização**
@@ -124,7 +126,10 @@ o código de saída 1 garante que alguém fique sabendo.
   casos o comando sai com código 1, e nada é enviado no incremento 1.
 - **A revisitar:** quando houver envio (incremento futuro), o envio deve ler só os lembretes
   `planejado` de hoje e marcar o estado do envio numa coluna ou tabela própria, sem reaproveitar
-  `cancelado`.
+  `cancelado`. **O envio também precisa consultar a cobrança de novo logo antes de enviar.** Entre
+  a consulta do planejamento e a gravação há uma janela: com duas execuções simultâneas, uma pode
+  ver "paga" e cancelar, enquanto a outra, que viu "em aberto" segundos antes, grava `planejado`
+  depois. Neste incremento nada é enviado, então a janela não tem efeito.
 
 ## Itens de ação
 

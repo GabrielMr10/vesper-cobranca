@@ -77,7 +77,10 @@ def sincronizar(
                 ],
             )
 
-        necessarios = {c.cliente_asaas_id for c in cobrancas.itens}
+        # Só clientes da listagem ATUAL: um cliente que sumiu do Asaas não pode ser resolvido
+        # pelo que ficou no banco (contato antigo); a cobrança dele vira `cliente_ausente`.
+        listados = {c.asaas_id for c in clientes.itens}
+        necessarios = {c.cliente_asaas_id for c in cobrancas.itens} & listados
         ids_clientes: dict[str, int] = {}
         if necessarios:
             consulta = sa.select(Cliente.asaas_id, Cliente.id).where(

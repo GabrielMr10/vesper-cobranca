@@ -111,6 +111,7 @@ class ApiAsaas(LeitorAsaas):
         itens: list[T] = []
         rejeitados: list[Rejeitado] = []
         vistos: set[str] = set()
+        ids_brutos_vistos: set[str] = set()
         offset = 0
         while True:
             corpo = self._get(caminho, {**filtros, "offset": offset, "limit": self._tamanho_pagina})
@@ -121,6 +122,9 @@ class ApiAsaas(LeitorAsaas):
             ):
                 raise FalhaAsaas("resposta_invalida")
             pagina = corpo["data"]
+            ids_da_pagina = {i for i in map(_id_do_registro, pagina) if i is not None}
+            progrediu = not ids_da_pagina <= ids_brutos_vistos
+            ids_brutos_vistos |= ids_da_pagina
             for registro in pagina:
                 try:
                     item = converter(registro)
@@ -134,7 +138,9 @@ class ApiAsaas(LeitorAsaas):
                 itens.append(item)
             if not corpo["hasMore"]:
                 return Listagem(tuple(itens), tuple(rejeitados))
-            if not pagina:
+            if not pagina or not progrediu:
+                # hasMore=true sem registro novo (vazia ou repetida): servidor ignorando o offset;
+                # seguir seria laço infinito gastando a cota de requisições da conta.
                 raise FalhaAsaas("paginacao_inconsistente")
             offset += len(pagina)
 

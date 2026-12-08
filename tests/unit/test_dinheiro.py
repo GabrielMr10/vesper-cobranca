@@ -105,3 +105,20 @@ def test_json_sem_float_mensagem_exata_da_constante(constante):
     with pytest.raises(ValueError) as erro:
         json_sem_float(f'{{"value": {constante}}}')
     assert str(erro.value) == f"constante JSON não numérica: {constante}"
+
+
+# Revisão final I2: valor acima do que cabe em BIGINT (centavos) é rejeitado, sem estourar o Decimal.
+MAIOR_EM_REAIS = Decimal("92233720368547758.07")  # (2**63 - 1) centavos
+
+
+def test_para_centavos_aceita_o_maior_valor_do_bigint():
+    assert para_centavos(MAIOR_EM_REAIS) == 2**63 - 1
+
+
+@pytest.mark.parametrize(
+    "enorme",
+    [MAIOR_EM_REAIS + Decimal("0.01"), Decimal("1E+20"), 10**18, Decimal("1E+999999"), Decimal("-1E+999999")],
+)
+def test_para_centavos_recusa_valor_fora_do_limite(enorme):
+    with pytest.raises(ValorInvalido):
+        para_centavos(enorme)

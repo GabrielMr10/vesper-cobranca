@@ -218,3 +218,16 @@ def test_sincronizacao_nao_toca_dados_de_outra_empresa(banco, vesper_id, outra_e
         e=vesper_id,
     )
     assert da_vesper == {"valor_centavos": 10000, "nome": "Ana", "empresa_cliente": vesper_id}
+
+
+def test_cliente_ja_sincronizado_que_sumiu_da_listagem_rejeita_a_cobranca(banco, vesper_id):
+    # Revisão final I1: o cliente é resolvido pela listagem de AGORA, não pelo que ficou no banco.
+    fake = _fake_basico()
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE)
+    sincronizar(banco, _api(fake), vesper_id, HOJE, AGORA)
+    fake.remover_cliente("cus_1")
+
+    resultado = sincronizar(banco, _api(fake), vesper_id, HOJE, DEPOIS)
+
+    assert resultado.ids_cobrancas == ()
+    assert [(r.asaas_id, r.motivo) for r in resultado.rejeitados] == [("pay_1", "cliente_ausente")]

@@ -104,3 +104,12 @@ def test_confirmar_pagamento_usa_o_endpoint_do_sandbox():
     _escrita(gravador).confirmar_pagamento("pay_teste")
     [requisicao] = gravador.requisicoes
     assert (requisicao.method, requisicao.url.path) == ("POST", "/v3/sandbox/payment/pay_teste/confirm")
+
+
+def test_apagar_com_resposta_estranha_registra_erro_sem_interromper_a_limpeza():
+    # Revisão final M7 (promovido): a limpeza do sandbox tem de rodar até o fim e relatar.
+    transporte = httpx.MockTransport(lambda request: httpx.Response(200, content=b"<html>ok</html>"))
+    escrita = EscritaSandbox(URL_SANDBOX, Segredo("chave-de-teste"), transporte=transporte)
+    assert escrita.apagar_cobranca("pay_1") is False
+    assert escrita.apagar_cliente("cus_1") is False
+    assert set(escrita.erros) == {"apagar_cobranca pay_1", "apagar_cliente cus_1"}

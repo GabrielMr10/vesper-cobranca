@@ -53,11 +53,18 @@ def _objeto(dados: Any) -> Mapping[str, Any]:
     return dados
 
 
+def _sem_nulo(valor: str, campo: str) -> str:
+    """O Postgres recusa NUL em text: um registro assim derrubaria a gravação de todos."""
+    if "\x00" in valor:
+        raise RegistroInvalido(f"{campo} contém caractere nulo")
+    return valor
+
+
 def _texto_obrigatorio(dados: Mapping[str, Any], campo: str) -> str:
     valor = dados.get(campo)
     if not isinstance(valor, str) or not valor.strip():
         raise RegistroInvalido(f"{campo} ausente ou inválido")
-    return valor
+    return _sem_nulo(valor, campo)
 
 
 def _texto_opcional(dados: Mapping[str, Any], campo: str) -> str | None:
@@ -66,7 +73,7 @@ def _texto_opcional(dados: Mapping[str, Any], campo: str) -> str | None:
         return None
     if not isinstance(valor, str):
         raise RegistroInvalido(f"{campo} inválido")
-    return valor.strip() or None
+    return _sem_nulo(valor, campo).strip() or None
 
 
 def _data(dados: Mapping[str, Any], campo: str) -> date:
@@ -101,6 +108,8 @@ def cobranca_de_json(dados: Any) -> CobrancaAsaas:
     status = registro.get("status")
     if status is not None and not isinstance(status, str):
         raise RegistroInvalido("status inválido")
+    if status is not None:
+        _sem_nulo(status, "status")
     apagada = registro.get("deleted", False)
     if not isinstance(apagada, bool):
         raise RegistroInvalido("deleted inválido")

@@ -119,6 +119,11 @@ class FakeAsaas:
         with self._trava:
             self._cobrancas[asaas_id].update(campos)
 
+    def remover_cliente(self, asaas_id: str) -> None:
+        """Some da listagem de clientes (cliente apagado no Asaas)."""
+        with self._trava:
+            del self._clientes[asaas_id]
+
     def remover_cobranca(self, asaas_id: str) -> None:
         with self._trava:
             self._removidas.add(asaas_id)
