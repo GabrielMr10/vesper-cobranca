@@ -15,5 +15,5 @@ E     Left contains 2 more items, first extra item: 'pay_2'
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_pagou_entre_sincronizacao_e_checagem_nao_entra_na_lista
-1 failed in 0.36s
+1 failed in 0.37s
 

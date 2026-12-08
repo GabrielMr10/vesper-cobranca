@@ -102,5 +102,5 @@ FAILED tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_aler
 FAILED tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta[minusculo]
 FAILED tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta[espaco-antes]
 FAILED tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta[espaco-depois]
-6 failed in 0.07s
+6 failed in 0.09s
 

@@ -7,5 +7,5 @@ $ pytest tests/unit/test_relogio.py::test_hoje_em_sao_paulo_na_fronteira_do_fuso
 $ pytest tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 0.48s
+4 passed in 0.58s
 
