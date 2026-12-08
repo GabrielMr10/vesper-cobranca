@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,7 @@ from vesper_cobranca.asaas.modelos import (
     cliente_de_json,
     cobranca_de_json,
 )
+from vesper_cobranca.dinheiro import json_sem_float
 
 
 def _cobranca(**alteracoes):
@@ -164,3 +166,21 @@ def test_cobranca_com_caractere_nulo_e_rejeitada(campo):
 def test_cobranca_com_valor_fora_do_bigint_e_rejeitada():
     with pytest.raises(RegistroInvalido, match="value inválido"):
         cobranca_de_json(_cobranca(value=Decimal("1E+20")))
+
+
+def test_cobranca_le_invoice_url():
+    modelo = Path(__file__).parents[1] / "fakes" / "respostas" / "cobranca.json"
+    cobranca = cobranca_de_json(json_sem_float(modelo.read_bytes()))
+    assert cobranca.link_fatura == "https://sandbox.asaas.com/i/exemplo"
+
+
+@pytest.mark.parametrize("valor", [123, {}, [], True, None, "", "https://x\x00"])
+def test_invoice_url_estranho_nao_rejeita_a_cobranca(valor):
+    # O link só é usado no envio (que barra link ausente); o planejamento não pode mudar por ele.
+    cobranca = cobranca_de_json(_cobranca(invoiceUrl=valor))
+    assert cobranca.link_fatura is None
+    assert cobranca.asaas_id == "pay_1"
+
+
+def test_invoice_url_ausente_vira_none():
+    assert cobranca_de_json(_cobranca()).link_fatura is None

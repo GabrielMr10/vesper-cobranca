@@ -143,6 +143,7 @@ def test_obter_cobranca_valida():
         vencimento=date(2026, 3, 13),
         status_asaas="OVERDUE",
         apagada=False,
+        link_fatura="https://sandbox.asaas.com/i/exemplo",  # invoiceUrl do modelo cobranca.json
     )
     assert [r.url.path for r in fake.requisicoes] == ["/v3/payments/pay_1"]
 

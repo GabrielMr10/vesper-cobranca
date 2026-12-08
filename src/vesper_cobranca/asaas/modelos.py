@@ -33,6 +33,7 @@ class CobrancaAsaas:
     vencimento: date
     status_asaas: str | None
     apagada: bool
+    link_fatura: str | None = None  # invoiceUrl; só o envio (incremento 2) usa
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,15 @@ def _data(dados: Mapping[str, Any], campo: str) -> date:
         raise RegistroInvalido(f"{campo} não é uma data válida") from None
 
 
+def _link_tolerante(dados: Mapping[str, Any]) -> str | None:
+    """invoiceUrl só serve ao envio, que barra link ausente ou inválido. Um valor estranho vira
+    None em vez de rejeitar a cobrança: o planejamento do incremento 1 não muda por causa dele."""
+    valor = dados.get("invoiceUrl")
+    if not isinstance(valor, str) or not valor or "\x00" in valor:
+        return None
+    return valor
+
+
 def cliente_de_json(dados: Any) -> ClienteAsaas:
     registro = _objeto(dados)
     return ClienteAsaas(
@@ -120,4 +130,5 @@ def cobranca_de_json(dados: Any) -> CobrancaAsaas:
         vencimento=vencimento,
         status_asaas=status,
         apagada=apagada,
+        link_fatura=_link_tolerante(registro),
     )
