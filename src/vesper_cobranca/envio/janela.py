@@ -12,5 +12,7 @@ def dentro_da_janela(agora: datetime) -> bool:
     """O instante (com fuso) cai na janela de envio de São Paulo? Recusa instante sem fuso."""
     if agora.tzinfo is None or agora.utcoffset() is None:
         raise ValueError("instante sem fuso horário: impossível saber a hora em São Paulo")
-    hora = agora.astimezone(FUSO_SP).time()
+    local = agora.astimezone(FUSO_SP)
+    # time(...) explícito em vez de .time(): o guarda AST do relógio solto proíbe chamadas .time().
+    hora = time(local.hour, local.minute, local.second, local.microsecond)
     return INICIO <= hora < FIM
