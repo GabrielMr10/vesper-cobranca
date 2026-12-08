@@ -1,0 +1,194 @@
+"""Checagem no Asaas antes de planejar: CA1 (pagou), CA7 (falha fechada), adendo do vencimento."""
+
+import logging
+from datetime import date, timedelta
+
+import pytest
+
+from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from vesper_cobranca.asaas.modelos import CobrancaAsaas
+from vesper_cobranca.checagem import Motivo, decidir_com_checagem
+from vesper_cobranca.regra import Canal, ClienteParaRegra, Etapa, LembreteDoDia
+from vesper_cobranca.status import StatusInterno, StatusMapeado
+
+V = date(2026, 3, 13)
+HOJE = V
+CLIENTE = ClienteParaRegra(
+    telefone="11999990000", email="cliente@example.com", optout_whatsapp=False, optout_email=False
+)
+D0_DOIS_CANAIS = (LembreteDoDia(Etapa.D0, Canal.EMAIL), LembreteDoDia(Etapa.D0, Canal.WHATSAPP))
+
+
+class LeitorStub:
+    """Só obter_cobranca importa aqui; listar não pode ser chamado pela checagem."""
+
+    def __init__(self, resposta: CobrancaAsaas | None = None, erro: Exception | None = None):
+        self.resposta = resposta
+        self.erro = erro
+        self.consultas: list[str] = []
+
+    def obter_cobranca(self, asaas_id: str) -> CobrancaAsaas:
+        self.consultas.append(asaas_id)
+        if self.erro is not None:
+            raise self.erro
+        assert self.resposta is not None
+        return self.resposta
+
+    def listar_clientes(self):
+        raise AssertionError("a checagem não lista clientes")
+
+    def listar_cobrancas(self, vencimento_de, vencimento_ate):
+        raise AssertionError("a checagem não lista cobranças")
+
+
+def _atual(status: str | None = "PENDING", vencimento: date = V, apagada: bool = False, asaas_id="pay_1"):
+    return CobrancaAsaas(
+        asaas_id=asaas_id,
+        cliente_asaas_id="cus_1",
+        valor_centavos=10000,
+        vencimento=vencimento,
+        status_asaas=status,
+        apagada=apagada,
+    )
+
+
+def test_em_aberto_confirmado_planeja():
+    leitor = LeitorStub(_atual("PENDING"))
+    decisao = decidir_com_checagem(leitor, "pay_1", CLIENTE, HOJE)
+    assert leitor.consultas == ["pay_1"]
+    assert decisao.asaas_id == "pay_1"
+    assert decisao.lembretes == D0_DOIS_CANAIS
+    assert decisao.motivo is None
+    assert decisao.falha is False
+    assert decisao.atual == _atual("PENDING")
+    assert decisao.status_atual == StatusMapeado(StatusInterno.EM_ABERTO, desconhecido=False)
+
+
+def test_vencida_confirmada_planeja_d_mais_3():
+    decisao = decidir_com_checagem(LeitorStub(_atual("OVERDUE")), "pay_1", CLIENTE, V + timedelta(days=3))
+    assert decisao.lembretes == (
+        LembreteDoDia(Etapa.D_MAIS_3, Canal.EMAIL),
+        LembreteDoDia(Etapa.D_MAIS_3, Canal.WHATSAPP),
+    )
+    assert decisao.motivo is None
+
+
+@pytest.mark.parametrize("status", ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED"])
+def test_paga_na_checagem_nao_planeja(status):
+    decisao = decidir_com_checagem(LeitorStub(_atual(status)), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.PAGA
+    assert decisao.detalhe == status
+    assert decisao.falha is False
+    assert decisao.status_atual.interno is StatusInterno.PAGA
+
+
+def test_cancelada_na_checagem_nao_planeja():
+    decisao = decidir_com_checagem(LeitorStub(_atual("REFUNDED")), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.CANCELADA
+    assert decisao.falha is False
+
+
+def test_apagada_no_asaas_nao_planeja_e_nao_e_falha():
+    decisao = decidir_com_checagem(LeitorStub(_atual("PENDING", apagada=True)), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.APAGADA
+    assert decisao.falha is False
+    assert decisao.status_atual.interno is StatusInterno.CANCELADA
+
+
+def test_nao_encontrada_nao_planeja_e_e_falha():
+    decisao = decidir_com_checagem(LeitorStub(erro=CobrancaNaoEncontrada()), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.NAO_ENCONTRADA
+    assert decisao.falha is True
+    assert decisao.atual is None
+    assert decisao.status_atual is None
+
+
+@pytest.mark.parametrize(
+    "motivo", ["timeout", "erro_de_rede", "http_500", "json_malformado", "http_401", "http_429"]
+)
+def test_falha_na_consulta_nao_planeja(motivo, caplog):
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+    decisao = decidir_com_checagem(LeitorStub(erro=FalhaAsaas(motivo)), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.FALHA_CONSULTA
+    assert decisao.detalhe == motivo
+    assert decisao.falha is True
+    assert decisao.atual is None
+    registro = [r for r in caplog.records if "cobranca_nao_planejada" in r.getMessage()]
+    assert len(registro) == 1
+    assert registro[0].levelname == "WARNING"
+    assert "cobranca=pay_1" in registro[0].getMessage()
+    assert "motivo=falha_na_consulta" in registro[0].getMessage()
+    assert f"detalhe={motivo}" in registro[0].getMessage()
+
+
+def test_status_desconhecido_na_checagem_bloqueia_e_conta_como_falha():
+    decisao = decidir_com_checagem(LeitorStub(_atual("STATUS_NOVO_DO_ASAAS")), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.BLOQUEADA
+    assert decisao.falha is True
+    assert decisao.status_atual == StatusMapeado(StatusInterno.BLOQUEADA, desconhecido=True)
+
+
+def test_status_ausente_na_checagem_bloqueia_e_conta_como_falha():
+    decisao = decidir_com_checagem(LeitorStub(_atual(None)), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.BLOQUEADA
+    assert decisao.falha is True
+
+
+def test_status_bloqueado_conhecido_nao_e_falha():
+    decisao = decidir_com_checagem(LeitorStub(_atual("CHARGEBACK_DISPUTE")), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.BLOQUEADA
+    assert decisao.detalhe == "CHARGEBACK_DISPUTE"
+    assert decisao.falha is False
+
+
+def test_vencimento_novo_sem_etapa_hoje_nao_planeja():
+    # O banco dizia vencimento V (D0 hoje); o Asaas diz V+1: hoje passa a ser D-1 -> nada.
+    decisao = decidir_com_checagem(
+        LeitorStub(_atual("PENDING", vencimento=V + timedelta(days=1))), "pay_1", CLIENTE, HOJE
+    )
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.SEM_ETAPA_APOS_CHECAGEM
+    assert decisao.falha is False
+    assert decisao.atual.vencimento == V + timedelta(days=1)
+
+
+def test_vencimento_novo_e_fonte_da_verdade_para_a_etapa():
+    # O Asaas remarcou para hoje+3: hoje passa a ser D-3 dessa nova data.
+    decisao = decidir_com_checagem(
+        LeitorStub(_atual("PENDING", vencimento=HOJE + timedelta(days=3))), "pay_1", CLIENTE, HOJE
+    )
+    assert decisao.lembretes == (
+        LembreteDoDia(Etapa.D_MENOS_3, Canal.EMAIL),
+        LembreteDoDia(Etapa.D_MENOS_3, Canal.WHATSAPP),
+    )
+    assert decisao.motivo is None
+
+
+def test_id_divergente_e_falha():
+    decisao = decidir_com_checagem(LeitorStub(_atual(asaas_id="pay_OUTRA")), "pay_1", CLIENTE, HOJE)
+    assert decisao.lembretes == ()
+    assert decisao.motivo is Motivo.FALHA_CONSULTA
+    assert decisao.detalhe == "id_divergente"
+    assert decisao.falha is True
+    assert decisao.atual is None
+
+
+def test_optout_continua_valendo_depois_da_checagem():
+    cliente = ClienteParaRegra(
+        telefone="11999990000", email="cliente@example.com", optout_whatsapp=True, optout_email=False
+    )
+    decisao = decidir_com_checagem(LeitorStub(_atual("PENDING")), "pay_1", cliente, HOJE)
+    assert decisao.lembretes == (LembreteDoDia(Etapa.D0, Canal.EMAIL),)
+
+
+def test_erro_inesperado_nao_e_engolido():
+    with pytest.raises(ZeroDivisionError):
+        decidir_com_checagem(LeitorStub(erro=ZeroDivisionError()), "pay_1", CLIENTE, HOJE)
