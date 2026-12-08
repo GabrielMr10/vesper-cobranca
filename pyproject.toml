@@ -1,0 +1,47 @@
+[project]
+name = "vesper-cobranca"
+version = "0.1.0"
+description = "Lembretes de cobrança da Vesper a partir do Asaas"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "httpx>=0.27",
+    "tzdata>=2024.1",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+vesper-cobranca = "vesper_cobranca.cli:executar"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+mutacao = ["mutmut>=3"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vesper_cobranca"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p pytester -m 'not sandbox' --strict-markers -ra"
+markers = [
+    "sandbox: manual, rede e escrita no sandbox do Asaas",
+]
+
+[tool.mutmut]
+# mutmut 3.10: `source_paths` (antigo paths_to_mutate) é copiado inteiro; `only_mutate` escolhe os arquivos.
+source_paths = ["src"]
+only_mutate = [
+    "src/vesper_cobranca/regra.py",
+    "src/vesper_cobranca/checagem.py",
+    "src/vesper_cobranca/status.py",
+    "src/vesper_cobranca/dinheiro.py",
+]
+# Só testes unitários: o container não tem Postgres.
+pytest_add_cli_args_test_selection = ["tests/unit"]

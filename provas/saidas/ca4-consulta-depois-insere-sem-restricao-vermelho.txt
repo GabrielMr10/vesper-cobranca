@@ -1,0 +1,410 @@
+MUTANTE ca4-consulta-depois-insere-sem-restricao: SELECT-se-existe + INSERT, e sem a UNIQUE
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam
+(código de saída 1)
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                       [100%]
+================================== FAILURES ===================================
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[0] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[1] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[2] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[3] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[4] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[5] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[6] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[7] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[8] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[9] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[10] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[11] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[12] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[13] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[14] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[15] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[16] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[17] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[18] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[19] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[20] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[21] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[22] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[23] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[24] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[25] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[26] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[27] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[28] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[29] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[30] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[31] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[32] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[33] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[34] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[35] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[36] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[37] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[38] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[39] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[40] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[41] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[42] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[43] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[44] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[45] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[46] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[47] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[48] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[49] _______________
+tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert duplicados == []
+E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E     
+E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[0]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[1]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[2]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[3]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[4]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[5]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[6]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[7]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[8]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[9]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[10]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[11]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[12]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[13]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[14]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[15]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[16]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[17]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[18]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[19]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[20]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[21]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[22]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[23]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[24]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[25]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[26]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[27]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[28]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[29]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[30]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[31]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[32]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[33]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[34]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[35]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[36]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[37]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[38]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[39]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[40]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[41]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[42]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[43]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[44]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[45]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[46]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[47]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[48]
+FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[49]
+50 failed in 3.71s
+

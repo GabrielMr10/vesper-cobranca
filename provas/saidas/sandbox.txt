@@ -1,0 +1,26 @@
+P4 — teste manual contra o sandbox do Asaas
+executado em (UTC): 2026-12-08T15:34:28+00:00
+hoje em America/Sao_Paulo: 2026-12-08
+
+criado: cliente TESTE-VESPER 7ea5ec77 (cus_000010298402), notificationDisabled=true
+criada: cobrança A (pay_0_so5na829q2lgg8) vencimento 2026-12-11
+criada: cobrança B (pay_0_rieelhiy4gi079) vencimento 2026-12-11
+criada: cobrança C (pay_0_rfsv75taqwa77m) vencimento 2026-12-08
+
+Planejamento (filtrado pelas nossas cobranças):
+  na lista: C D0 email
+  na lista: C D0 whatsapp
+  na lista: A D-3 email
+  na lista: A D-3 whatsapp
+  não planejada: B paga_na_checagem RECEIVED
+  B paga pelo endpoint do sandbox antes da reconfirmação: True
+  páginas de cobranças lidas (tamanho 2): 2 offsets=['0', '2']
+  páginas de clientes lidas (tamanho 2): 1
+  requisições ao Asaas: 6, todas GET: True
+  chave apareceu em log/saída (DEBUG httpx/httpcore): False
+
+Limpeza (sempre executada, mesmo se o teste falhar):
+  cobrança A (pay_0_so5na829q2lgg8): apagada
+  cobrança B (pay_0_rieelhiy4gi079): NÃO apagada — http_400 invalid_action: A cobrança [24575985] não pode ser removida: Só é possível remover cobranças pendentes ou vencidas.
+  cobrança C (pay_0_rfsv75taqwa77m): apagada
+  cliente (cus_000010298402): apagado

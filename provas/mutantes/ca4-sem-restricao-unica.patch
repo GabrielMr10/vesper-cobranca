@@ -1,0 +1,41 @@
+diff --git a/migrations/versions/0001_esquema_inicial.py b/migrations/versions/0001_esquema_inicial.py
+index e7b89b0..52efd4e 100644
+--- a/migrations/versions/0001_esquema_inicial.py
++++ b/migrations/versions/0001_esquema_inicial.py
+@@ -89,9 +89,7 @@ def upgrade() -> None:
+         sa.Column("data_planejada", sa.Date, nullable=False),
+         sa.Column("status", sa.Text, nullable=False),
+         sa.Column("criado_em", sa.DateTime(timezone=True), nullable=False),
+-        sa.UniqueConstraint(
+-            "cobranca_id", "etapa", "canal", name="uq_lembrete_cobranca_etapa_canal"
+-        ),
++        # MUTANTE: sem a restrição única (cobranca_id, etapa, canal)
+         sa.ForeignKeyConstraint(
+             ["empresa_id", "cobranca_id"],
+             ["cobrancas.empresa_id", "cobrancas.id"],
+diff --git a/src/vesper_cobranca/db/modelos.py b/src/vesper_cobranca/db/modelos.py
+index af80c63..b0f4235 100644
+--- a/src/vesper_cobranca/db/modelos.py
++++ b/src/vesper_cobranca/db/modelos.py
+@@ -78,7 +78,7 @@ class Cobranca(Base):
+ class LembretePlanejado(Base):
+     __tablename__ = "lembretes_planejados"
+     __table_args__ = (
+-        sa.UniqueConstraint("cobranca_id", "etapa", "canal", name="uq_lembrete_cobranca_etapa_canal"),
++        # MUTANTE: sem a restrição única (cobranca_id, etapa, canal)
+         sa.ForeignKeyConstraint(
+             ["empresa_id", "cobranca_id"],
+             ["cobrancas.empresa_id", "cobrancas.id"],
+diff --git a/src/vesper_cobranca/planejamento.py b/src/vesper_cobranca/planejamento.py
+index e1fc1d9..00b7363 100644
+--- a/src/vesper_cobranca/planejamento.py
++++ b/src/vesper_cobranca/planejamento.py
+@@ -178,7 +178,7 @@ def _inserir_plano(
+                 for cobranca_id, etapa, canal in plano
+             ]
+         )
+-        .on_conflict_do_nothing(index_elements=["cobranca_id", "etapa", "canal"])
++        # MUTANTE: INSERT simples, sem ON CONFLICT
+         .returning(tabela.c.cobranca_id, tabela.c.etapa, tabela.c.canal)
+     )
+     return {(linha.cobranca_id, linha.etapa, linha.canal) for linha in conexao.execute(comando)}

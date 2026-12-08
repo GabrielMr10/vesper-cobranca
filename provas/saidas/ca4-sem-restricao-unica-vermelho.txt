@@ -1,0 +1,19 @@
+MUTANTE ca4-sem-restricao-unica: sem a UNIQUE (migração + modelo) e INSERT simples no lugar do ON CONFLICT
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
+(código de saída 1)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________________ test_rodar_duas_vezes_nao_duplica ______________________
+tests\integracao\test_planejamento.py:239: in test_rodar_duas_vezes_nao_duplica
+    assert _lembretes(banco) == lembretes_depois_da_primeira
+E   AssertionError: assert [('pay_1', 'D...nejado'), ...] == [('pay_1', 'D... 'planejado')]
+E     
+E     At index 1 diff: ('pay_1', 'D0', 'email', datetime.date(2026, 3, 10), 'planejado') != ('pay_1', 'D0', 'whatsapp', datetime.date(2026, 3, 10), 'planejado')
+E     Left contains 4 more items, first extra item: ('pay_2', 'D-3', 'email', datetime.date(2026, 3, 10), 'planejado')
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
+1 failed in 0.41s
+

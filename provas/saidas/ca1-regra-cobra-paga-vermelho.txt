@@ -1,0 +1,81 @@
+MUTANTE ca1-regra-cobra-paga: a regra usa `status != CANCELADA` no lugar de COBRAVEIS
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa
+(código de saída 1)
+F.FF.FF.F                                                                [100%]
+================================== FAILURES ===================================
+___________ test_paga_cancelada_bloqueada_nao_geram_etapa[-3-paga] ____________
+tests\unit\test_regra.py:75: in test_paga_cancelada_bloqueada_nao_geram_etapa
+    assert etapas_de_hoje(cobranca, CLIENTE, V + timedelta(days=deslocamento)) == ()
+E   AssertionError: assert (LembreteDoDi... 'whatsapp'>)) == ()
+E     
+E     Left contains 2 more items, first extra item: LembreteDoDia(etapa=<Etapa.D_MENOS_3: 'D-3'>, canal=<Canal.EMAIL: 'email'>)
+E     Use -v to get more diff
+_________ test_paga_cancelada_bloqueada_nao_geram_etapa[-3-bloqueada] _________
+tests\unit\test_regra.py:75: in test_paga_cancelada_bloqueada_nao_geram_etapa
+    assert etapas_de_hoje(cobranca, CLIENTE, V + timedelta(days=deslocamento)) == ()
+E   AssertionError: assert (LembreteDoDi... 'whatsapp'>)) == ()
+E     
+E     Left contains 2 more items, first extra item: LembreteDoDia(etapa=<Etapa.D_MENOS_3: 'D-3'>, canal=<Canal.EMAIL: 'email'>)
+E     Use -v to get more diff
+____________ test_paga_cancelada_bloqueada_nao_geram_etapa[0-paga] ____________
+tests\unit\test_regra.py:75: in test_paga_cancelada_bloqueada_nao_geram_etapa
+    assert etapas_de_hoje(cobranca, CLIENTE, V + timedelta(days=deslocamento)) == ()
+E   AssertionError: assert (LembreteDoDi... 'whatsapp'>)) == ()
+E     
+E     Left contains 2 more items, first extra item: LembreteDoDia(etapa=<Etapa.D0: 'D0'>, canal=<Canal.EMAIL: 'email'>)
+E     Use -v to get more diff
+_________ test_paga_cancelada_bloqueada_nao_geram_etapa[0-bloqueada] __________
+tests\unit\test_regra.py:75: in test_paga_cancelada_bloqueada_nao_geram_etapa
+    assert etapas_de_hoje(cobranca, CLIENTE, V + timedelta(days=deslocamento)) == ()
+E   AssertionError: assert (LembreteDoDi... 'whatsapp'>)) == ()
+E     
+E     Left contains 2 more items, first extra item: LembreteDoDia(etapa=<Etapa.D0: 'D0'>, canal=<Canal.EMAIL: 'email'>)
+E     Use -v to get more diff
+____________ test_paga_cancelada_bloqueada_nao_geram_etapa[3-paga] ____________
+tests\unit\test_regra.py:75: in test_paga_cancelada_bloqueada_nao_geram_etapa
+    assert etapas_de_hoje(cobranca, CLIENTE, V + timedelta(days=deslocamento)) == ()
+E   AssertionError: assert (LembreteDoDi... 'whatsapp'>)) == ()
+E     
+E     Left contains 2 more items, first extra item: LembreteDoDia(etapa=<Etapa.D_MAIS_3: 'D+3'>, canal=<Canal.EMAIL: 'email'>)
+E     Use -v to get more diff
+_________ test_paga_cancelada_bloqueada_nao_geram_etapa[3-bloqueada] __________
+tests\unit\test_regra.py:75: in test_paga_cancelada_bloqueada_nao_geram_etapa
+    assert etapas_de_hoje(cobranca, CLIENTE, V + timedelta(days=deslocamento)) == ()
+E   AssertionError: assert (LembreteDoDi... 'whatsapp'>)) == ()
+E     
+E     Left contains 2 more items, first extra item: LembreteDoDia(etapa=<Etapa.D_MAIS_3: 'D+3'>, canal=<Canal.EMAIL: 'email'>)
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[-3-paga]
+FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[-3-bloqueada]
+FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0-paga]
+FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0-bloqueada]
+FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-paga]
+FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-bloqueada]
+6 failed, 3 passed in 0.11s
+
+$ pytest tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
+(código de saída 1)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________ test_pagou_antes_da_sincronizacao_nao_e_consultado ______________
+tests\integracao\test_planejamento.py:108: in test_pagou_antes_da_sincronizacao_nao_e_consultado
+    assert _consultas(fake) == []
+E   AssertionError: assert ['pay_1'] == []
+E     
+E     Left contains one more item: 'pay_1'
+E     Use -v to get more diff
+------------------------------ Captured log call ------------------------------
+WARNING  vesper_cobranca.checagem:checagem.py:52 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
+1 failed in 0.38s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_checagem.py::test_paga_na_checagem_nao_planeja
+(código de saída 0)
+....                                                                     [100%]
+4 passed in 0.06s
+

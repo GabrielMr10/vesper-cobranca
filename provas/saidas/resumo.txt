@@ -1,0 +1,7 @@
+ca1-sem-checagem: OK (vermelho com o mutante, verde sem ele)
+ca1-regra-cobra-paga: OK (vermelho com o mutante, verde sem ele)
+ca3-desconhecido-em-aberto: OK (vermelho com o mutante, verde sem ele)
+ca4-sem-restricao-unica: OK (vermelho com o mutante, verde sem ele)
+ca4-consulta-depois-insere: OK (vermelho com o mutante, verde sem ele)
+ca4-consulta-depois-insere-sem-restricao: OK (vermelho com o mutante, verde sem ele)
+ca5-data-em-utc: OK (vermelho com o mutante, verde sem ele)

@@ -1,0 +1,45 @@
+diff --git a/src/vesper_cobranca/planejamento.py b/src/vesper_cobranca/planejamento.py
+index e1fc1d9..82e9412 100644
+--- a/src/vesper_cobranca/planejamento.py
++++ b/src/vesper_cobranca/planejamento.py
+@@ -161,10 +161,20 @@ def _inserir_plano(
+ ) -> set[ChaveLembrete]:
+     if not plano:
+         return set()
++    # MUTANTE: consulta antes de inserir (check-then-insert), sem ON CONFLICT.
+     tabela = LembretePlanejado.__table__
+-    comando = (
+-        pg_insert(tabela)
+-        .values(
++    existentes = {
++        (linha.cobranca_id, linha.etapa, linha.canal)
++        for linha in conexao.execute(
++            sa.select(tabela.c.cobranca_id, tabela.c.etapa, tabela.c.canal).where(
++                tabela.c.empresa_id == empresa_id
++            )
++        )
++    }
++    faltando = [chave for chave in plano if chave not in existentes]
++    if faltando:
++        conexao.execute(
++            tabela.insert(),
+             [
+                 {
+                     "empresa_id": empresa_id,
+@@ -175,13 +185,10 @@ def _inserir_plano(
+                     "status": PLANEJADO,
+                     "criado_em": agora,
+                 }
+-                for cobranca_id, etapa, canal in plano
+-            ]
++                for cobranca_id, etapa, canal in faltando
++            ],
+         )
+-        .on_conflict_do_nothing(index_elements=["cobranca_id", "etapa", "canal"])
+-        .returning(tabela.c.cobranca_id, tabela.c.etapa, tabela.c.canal)
+-    )
+-    return {(linha.cobranca_id, linha.etapa, linha.canal) for linha in conexao.execute(comando)}
++    return set(faltando)
+ 
+ 
+ def _cancelar_fora_do_plano(

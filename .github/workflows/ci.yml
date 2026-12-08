@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: vesper
+          POSTGRES_PASSWORD: vesper
+          POSTGRES_DB: vesper_teste
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U vesper -d vesper_teste"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      VESPER_TEST_DATABASE_URL: postgresql+psycopg://vesper:vesper@127.0.0.1:5434/vesper_teste
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      - name: Garantir que o CI não tem chave do Asaas
+        run: |
+          if [ -n "${ASAAS_API_KEY:-}" ]; then
+            echo "ASAAS_API_KEY definida no CI: proibido (o CI não fala com o Asaas)"
+            exit 1
+          fi
+
+      - name: Instalar dependências (lockfile congelado)
+        run: uv sync --frozen
+
+      - name: Testes (sem os marcados sandbox)
+        run: uv run pytest
+
+      - name: Testes deixados de fora pelo marcador sandbox (só coleta, não executa)
+        run: |
+          set +e
+          uv run pytest --collect-only -q -m sandbox
+          rc=$?
+          # 5 = nenhum teste coletado (antes de existirem testes de sandbox)
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi

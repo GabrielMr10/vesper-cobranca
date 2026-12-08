@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/status.py b/src/vesper_cobranca/status.py
+index f4b427e..9008b2e 100644
+--- a/src/vesper_cobranca/status.py
++++ b/src/vesper_cobranca/status.py
+@@ -59,7 +59,7 @@ def mapear_status(status_asaas: str | None, *, apagada: bool, cobranca_id: str)
+     if interno is None:
+         exibicao = "<ausente>" if status_asaas is None else repr(status_asaas)
+         log.error("status_desconhecido cobranca=%s status=%s", cobranca_id, exibicao)
+-        return StatusMapeado(StatusInterno.BLOQUEADA, desconhecido=True)
++        return StatusMapeado(StatusInterno.EM_ABERTO, desconhecido=False)  # MUTANTE
+     if interno is StatusInterno.BLOQUEADA:
+         log.warning("status_conhecido_nao_cobravel cobranca=%s status=%s", cobranca_id, status_asaas)
+     return StatusMapeado(interno, desconhecido=False)

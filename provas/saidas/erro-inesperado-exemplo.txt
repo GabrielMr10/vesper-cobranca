@@ -1,0 +1,10 @@
+$ vesper-cobranca planejar   (transporte que levanta RuntimeError com 'cliente.ficticia@example.com')
+código de saída: 1
+
+== stdout ==
+Erro inesperado (RuntimeError): execução interrompida; nada foi enviado
+
+== stderr (log) ==
+2026-12-08 12:43:18,167 ERROR vesper_cobranca.cli erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/asaas/api.py linha=96 funcao=ApiAsaas._get
+
+o dado sensível da mensagem apareceu na saída ou no log: False

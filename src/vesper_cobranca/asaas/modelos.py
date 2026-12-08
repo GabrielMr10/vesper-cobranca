@@ -1,0 +1,123 @@
+"""Conversão estrita dos objetos JSON do Asaas. Qualquer campo essencial inválido rejeita o registro."""
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
+from typing import Any, Generic, TypeVar
+
+from vesper_cobranca.dinheiro import ValorInvalido, para_centavos
+
+T = TypeVar("T")
+
+_DATA_ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+class RegistroInvalido(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class ClienteAsaas:
+    asaas_id: str
+    nome: str
+    telefone: str | None  # mobilePhone do Asaas; o fixo (phone) não recebe WhatsApp
+    email: str | None
+
+
+@dataclass(frozen=True)
+class CobrancaAsaas:
+    asaas_id: str
+    cliente_asaas_id: str
+    valor_centavos: int
+    vencimento: date
+    status_asaas: str | None
+    apagada: bool
+
+
+@dataclass(frozen=True)
+class Rejeitado:
+    asaas_id: str | None
+    motivo: str
+
+
+@dataclass(frozen=True)
+class Listagem(Generic[T]):
+    itens: tuple[T, ...]
+    rejeitados: tuple[Rejeitado, ...]
+
+
+def _objeto(dados: Any) -> Mapping[str, Any]:
+    if not isinstance(dados, Mapping):
+        raise RegistroInvalido("registro não é um objeto JSON")
+    return dados
+
+
+def _sem_nulo(valor: str, campo: str) -> str:
+    """O Postgres recusa NUL em text: um registro assim derrubaria a gravação de todos."""
+    if "\x00" in valor:
+        raise RegistroInvalido(f"{campo} contém caractere nulo")
+    return valor
+
+
+def _texto_obrigatorio(dados: Mapping[str, Any], campo: str) -> str:
+    valor = dados.get(campo)
+    if not isinstance(valor, str) or not valor.strip():
+        raise RegistroInvalido(f"{campo} ausente ou inválido")
+    return _sem_nulo(valor, campo)
+
+
+def _texto_opcional(dados: Mapping[str, Any], campo: str) -> str | None:
+    valor = dados.get(campo)
+    if valor is None:
+        return None
+    if not isinstance(valor, str):
+        raise RegistroInvalido(f"{campo} inválido")
+    return _sem_nulo(valor, campo).strip() or None
+
+
+def _data(dados: Mapping[str, Any], campo: str) -> date:
+    valor = dados.get(campo)
+    if not isinstance(valor, str) or not _DATA_ISO.fullmatch(valor):
+        raise RegistroInvalido(f"{campo} ausente ou fora do formato AAAA-MM-DD")
+    try:
+        return date.fromisoformat(valor)
+    except ValueError:
+        raise RegistroInvalido(f"{campo} não é uma data válida") from None
+
+
+def cliente_de_json(dados: Any) -> ClienteAsaas:
+    registro = _objeto(dados)
+    return ClienteAsaas(
+        asaas_id=_texto_obrigatorio(registro, "id"),
+        nome=_texto_obrigatorio(registro, "name"),
+        telefone=_texto_opcional(registro, "mobilePhone"),
+        email=_texto_opcional(registro, "email"),
+    )
+
+
+def cobranca_de_json(dados: Any) -> CobrancaAsaas:
+    registro = _objeto(dados)
+    asaas_id = _texto_obrigatorio(registro, "id")
+    cliente = _texto_obrigatorio(registro, "customer")
+    try:
+        valor_centavos = para_centavos(registro.get("value"))
+    except ValorInvalido as erro:
+        raise RegistroInvalido(f"value inválido: {erro}") from None
+    vencimento = _data(registro, "dueDate")
+    status = registro.get("status")
+    if status is not None and not isinstance(status, str):
+        raise RegistroInvalido("status inválido")
+    if status is not None:
+        _sem_nulo(status, "status")
+    apagada = registro.get("deleted", False)
+    if not isinstance(apagada, bool):
+        raise RegistroInvalido("deleted inválido")
+    return CobrancaAsaas(
+        asaas_id=asaas_id,
+        cliente_asaas_id=cliente,
+        valor_centavos=valor_centavos,
+        vencimento=vencimento,
+        status_asaas=status,
+        apagada=apagada,
+    )

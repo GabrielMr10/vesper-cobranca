@@ -1,0 +1,311 @@
+"""Comando `vesper-cobranca planejar` de ponta a ponta: saída, códigos de saída, CA3, CA5, CA7."""
+
+import io
+import logging
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import httpx
+import pytest
+import sqlalchemy as sa
+
+import vesper_cobranca
+from tests.fakes.asaas_fake import FakeAsaas
+from tests.fakes.relogio import RelogioFixo
+from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
+
+HOJE = date(2026, 3, 10)
+AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
+
+
+def _ambiente(url_banco: str, **extras: str) -> dict[str, str]:
+    return {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": "chave-de-teste", **extras}
+
+
+def _rodar(url_banco: str, fake: FakeAsaas, argv=("planejar",), instante=AGORA, **ambiente):
+    saida = io.StringIO()
+    codigo = main(
+        list(argv),
+        ambiente=_ambiente(url_banco, **ambiente),
+        relogio=RelogioFixo(instante),
+        transporte=fake.transporte(),
+        saida=saida,
+    )
+    return codigo, saida.getvalue()
+
+
+def _fake(*cobrancas: tuple[str, date]) -> FakeAsaas:
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
+    for asaas_id, vencimento in cobrancas:
+        fake.adicionar_cobranca(asaas_id, "cus_1", vencimento, valor="1234.50")
+    return fake
+
+
+def _lembretes(banco) -> list[tuple]:
+    with banco.connect() as conexao:
+        return [
+            tuple(linha)
+            for linha in conexao.execute(
+                sa.text(
+                    "SELECT c.asaas_id, l.etapa, l.canal, l.data_planejada, l.status "
+                    "FROM lembretes_planejados l JOIN cobrancas c ON c.id = l.cobranca_id ORDER BY 1, 2, 3"
+                )
+            )
+        ]
+
+
+def test_planejar_imprime_resumo_e_grava(banco, url_banco):
+    fake = _fake(("pay_1", HOJE), ("pay_2", HOJE))
+
+    def pagar_pay_2(asaas_id: str) -> None:
+        if asaas_id == "pay_2":
+            fake.alterar_cobranca("pay_2", status="RECEIVED")
+
+    fake.ao_consultar_cobranca = pagar_pay_2
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_OK
+    assert saida.splitlines() == [
+        "Lembretes planejados para 2026-03-10 (America/Sao_Paulo) — nada foi enviado",
+        "pay_1 | Ana | R$ 1.234,50 | 2026-03-10 | D0 | email | novo",
+        "pay_1 | Ana | R$ 1.234,50 | 2026-03-10 | D0 | whatsapp | novo",
+        "",
+        "Não planejadas",
+        "pay_2 | paga_na_checagem | RECEIVED",
+        "",
+        "Resumo: 2 na lista, 2 novos, 0 cancelados, 1 não planejadas",
+    ]
+    assert _lembretes(banco) == [
+        ("pay_1", "D0", "email", HOJE, "planejado"),
+        ("pay_1", "D0", "whatsapp", HOJE, "planejado"),
+    ]
+
+    codigo, saida = _rodar(url_banco, fake)  # 2ª execução no mesmo dia
+    assert codigo == CODIGO_OK
+    assert "pay_1 | Ana | R$ 1.234,50 | 2026-03-10 | D0 | email | já existia" in saida.splitlines()
+    assert saida.splitlines()[-1] == "Resumo: 2 na lista, 0 novos, 0 cancelados, 0 não planejadas"
+
+
+def test_planejar_sem_nada_para_hoje(banco, url_banco):
+    codigo, saida = _rodar(url_banco, _fake(("pay_1", date(2026, 3, 20))))
+    assert codigo == CODIGO_OK
+    assert saida.splitlines() == [
+        "Lembretes planejados para 2026-03-10 (America/Sao_Paulo) — nada foi enviado",
+        "(nenhum lembrete para hoje)",
+        "",
+        "Não planejadas",
+        "(nenhuma)",
+        "",
+        "Resumo: 0 na lista, 0 novos, 0 cancelados, 0 não planejadas",
+    ]
+
+
+@pytest.mark.parametrize("argv", [["planejar", "--data", "2026-03-10"], ["planejar", "--dry-run"]])
+def test_planejar_nao_aceita_data_nem_dry_run(banco, url_banco, argv):
+    fake = _fake(("pay_1", HOJE))
+    codigo, _ = _rodar(url_banco, fake, argv=argv)
+    assert codigo == CODIGO_USO
+    assert fake.requisicoes == []
+    assert _lembretes(banco) == []
+
+
+@pytest.mark.parametrize("argv", [[], ["outro"], ["planejar", "extra"]])
+def test_sem_subcomando_da_uso(banco, url_banco, argv):
+    fake = _fake(("pay_1", HOJE))
+    codigo, _ = _rodar(url_banco, fake, argv=argv)
+    assert codigo == CODIGO_USO
+    assert fake.requisicoes == []
+
+
+@pytest.mark.parametrize(
+    ("instante", "planeja_d0"),
+    [
+        (datetime(2026, 3, 10, 23, 59, tzinfo=timezone.utc), True),  # 20:59 SP, dia 10
+        (datetime(2026, 3, 11, 0, 0, tzinfo=timezone.utc), True),  # 21:00 SP, dia 10
+        (datetime(2026, 3, 11, 2, 59, tzinfo=timezone.utc), True),  # 23:59 SP, dia 10
+        (datetime(2026, 3, 11, 3, 0, tzinfo=timezone.utc), False),  # 00:00 SP, dia 11
+    ],
+)
+def test_fronteira_do_fuso_de_ponta_a_ponta(banco, url_banco, instante, planeja_d0):
+    codigo, saida = _rodar(url_banco, _fake(("pay_1", HOJE)), instante=instante)
+
+    assert codigo == CODIGO_OK
+    if planeja_d0:
+        assert _lembretes(banco) == [
+            ("pay_1", "D0", "email", date(2026, 3, 10), "planejado"),
+            ("pay_1", "D0", "whatsapp", date(2026, 3, 10), "planejado"),
+        ]
+        assert saida.startswith("Lembretes planejados para 2026-03-10 ")
+    else:
+        assert _lembretes(banco) == []
+        assert saida.startswith("Lembretes planejados para 2026-03-11 ")
+
+
+@pytest.mark.parametrize("tipo", ["timeout", "http_500", "json_malformado", "http_401", "http_429"])
+def test_falha_do_asaas_na_checagem_sai_com_1_e_registra_motivo(banco, url_banco, caplog, tipo):
+    caplog.set_level(logging.INFO)
+    fake = _fake(("pay_1", HOJE), ("pay_2", HOJE))
+    fake.falhar("cobranca", tipo, cobranca_id="pay_2")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert f"pay_2 | falha_na_consulta | {tipo}" in saida.splitlines()
+    assert f"cobranca=pay_2 motivo=falha_na_consulta detalhe={tipo}" in caplog.text
+    assert [l[0] for l in _lembretes(banco)] == ["pay_1", "pay_1"]
+
+
+@pytest.mark.parametrize("tipo", ["timeout", "http_500", "json_malformado"])
+def test_paginacao_parando_na_segunda_pagina_sai_com_1_e_nao_planeja_nada(
+    banco, url_banco, caplog, tipo
+):
+    caplog.set_level(logging.INFO)
+    fake = _fake(*[(f"pay_{i:03d}", HOJE) for i in range(101)])  # 2 páginas de 100
+    fake.falhar("cobrancas", tipo, na_chamada=2)
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert saida.splitlines() == [f"Sincronização falhou (motivo={tipo}): nada foi planejado"]
+    assert f"sincronizacao_falhou motivo={tipo}" in caplog.text
+    assert _lembretes(banco) == []
+    with banco.connect() as conexao:
+        assert conexao.execute(sa.text("SELECT count(*) FROM cobrancas")).scalar_one() == 0
+
+
+def test_status_desconhecido_sai_com_1(banco, url_banco):
+    fake = _fake(("pay_ok", HOJE))
+    fake.adicionar_cobranca("pay_x", "cus_1", HOJE, status="STATUS_NOVO")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert "pay_x | status_desconhecido | STATUS_NOVO" in saida.splitlines()
+    assert [l[0] for l in _lembretes(banco)] == ["pay_ok", "pay_ok"]
+
+
+@pytest.mark.parametrize(
+    "url", ["https://api.asaas.com/v3", "https://www.asaas.com/api/v3", "http://api-sandbox.asaas.com/v3"]
+)
+def test_url_de_producao_sai_com_2(banco, url_banco, url):
+    fake = _fake(("pay_1", HOJE))
+    codigo, saida = _rodar(url_banco, fake, ASAAS_BASE_URL=url)
+    assert codigo == CODIGO_USO
+    assert "ASAAS_BASE_URL" in saida
+    assert fake.requisicoes == []
+
+
+@pytest.mark.parametrize("variavel", ["VESPER_DATABASE_URL", "ASAAS_API_KEY"])
+def test_configuracao_ausente_sai_com_2(banco, url_banco, variavel):
+    fake = _fake(("pay_1", HOJE))
+    ambiente = _ambiente(url_banco)
+    del ambiente[variavel]
+    saida = io.StringIO()
+    codigo = main(["planejar"], ambiente=ambiente, transporte=fake.transporte(), saida=saida)
+    assert codigo == CODIGO_USO
+    assert variavel in saida.getvalue()
+    assert fake.requisicoes == []
+
+
+def test_sem_empresa_vesper_sai_com_2(sem_empresa_vesper, url_banco):
+    fake = _fake(("pay_1", HOJE))
+    codigo, saida = _rodar(url_banco, fake)
+    assert codigo == CODIGO_USO
+    assert "vesper" in saida
+    assert fake.requisicoes == []
+
+
+def test_banco_sem_migracao_sai_com_2(engine, url_banco):
+    with engine.begin() as conexao:
+        conexao.execute(sa.text("DROP SCHEMA IF EXISTS vazio_teste CASCADE"))
+        conexao.execute(sa.text("CREATE SCHEMA vazio_teste"))
+    try:
+        url_vazia = f"{url_banco}?options=-csearch_path%3Dvazio_teste"
+        fake = _fake(("pay_1", HOJE))
+        codigo, saida = _rodar(url_vazia, fake)
+        assert codigo == CODIGO_USO
+        assert "migra" in saida
+        assert fake.requisicoes == []
+    finally:
+        with engine.begin() as conexao:
+            conexao.execute(sa.text("DROP SCHEMA vazio_teste CASCADE"))
+
+
+def test_banco_indisponivel_sai_com_1_sem_vazar_a_senha(banco, capsys, caplog):
+    caplog.set_level(logging.DEBUG)
+    fake = _fake(("pay_1", HOJE))
+    url = "postgresql+psycopg://vesper:SENHA-CANARIO-9b1@127.0.0.1:9/vesper_teste"
+
+    codigo, saida = _rodar(url, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert "banco de dados indisponível" in saida.lower()
+    capturado = capsys.readouterr()
+    for texto in (saida, capturado.out, capturado.err, caplog.text):
+        assert "SENHA-CANARIO-9b1" not in texto
+
+
+@pytest.mark.parametrize("url", ["isto-nao-e-url", "mysql+naoexiste://u:SENHA-CANARIO@h/x"])
+def test_url_do_banco_invalida_sai_com_2_sem_ecoar(banco, url):
+    fake = _fake(("pay_1", HOJE))
+    codigo, saida = _rodar(url, fake)
+    assert codigo == CODIGO_USO
+    assert "VESPER_DATABASE_URL" in saida
+    assert "SENHA-CANARIO" not in saida
+    assert fake.requisicoes == []
+
+
+def test_registro_sujo_nao_derruba_a_execucao_nem_vaza_contato(banco, url_banco, capsys, caplog):
+    # Revisão final I2: um cliente com NUL no nome e uma cobrança com valor absurdo.
+    caplog.set_level(logging.DEBUG)
+    fake = _fake(("pay_1", HOJE))
+    fake.adicionar_cliente("cus_2", nome="Bia\x00 Souza", telefone="11955556666", email="bia@example.com")
+    fake.adicionar_cobranca("pay_2", "cus_2", HOJE)
+    fake.adicionar_cobranca("pay_3", "cus_1", HOJE, valor="1E+20")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert [l[0] for l in _lembretes(banco)] == ["pay_1", "pay_1"]
+    linhas = saida.splitlines()
+    assert "cus_2 | registro_rejeitado | name contém caractere nulo" in linhas
+    assert "pay_2 | registro_rejeitado | cliente_ausente" in linhas
+    assert any(l.startswith("pay_3 | registro_rejeitado | value inválido") for l in linhas)
+    capturado = capsys.readouterr()
+    for texto in (saida, capturado.out, capturado.err, caplog.text):
+        for contato in ("11955556666", "bia@example.com", "11911112222", "ana@example.com"):
+            assert contato not in texto
+
+
+def test_erro_inesperado_sai_com_1_sem_vazar_dados(banco, url_banco, capsys, caplog):
+    caplog.set_level(logging.DEBUG)
+
+    def explodir(request):
+        raise RuntimeError("falha interna com ana@example.com")
+
+    saida = io.StringIO()
+    codigo = main(
+        ["planejar"],
+        ambiente=_ambiente(url_banco),
+        relogio=RelogioFixo(AGORA),
+        transporte=httpx.MockTransport(explodir),
+        saida=saida,
+    )
+
+    assert codigo == CODIGO_FALHA
+    assert saida.getvalue().splitlines() == ["Erro inesperado (RuntimeError): execução interrompida; nada foi enviado"]
+    capturado = capsys.readouterr()
+    for texto in (saida.getvalue(), capturado.out, capturado.err, caplog.text):
+        assert "ana@example.com" not in texto
+    # Onde (arquivo, linha, função do projeto), sem a mensagem da exceção.
+    api_py = Path(vesper_cobranca.__file__).resolve().parent / "asaas" / "api.py"
+    [linha] = [
+        i
+        for i, texto in enumerate(api_py.read_text(encoding="utf-8").splitlines(), start=1)
+        if "resposta = self._http.get(caminho, params=parametros)" in texto
+    ]
+    assert [r.getMessage() for r in caplog.records if r.name == "vesper_cobranca.cli"] == [
+        f"erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/asaas/api.py linha={linha} "
+        "funcao=ApiAsaas._get"
+    ]
