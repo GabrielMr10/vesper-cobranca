@@ -3,12 +3,34 @@
 1. Rede real proibida (CI sem rede para o Asaas): qualquer requisição feita pelo transporte
    HTTP real do httpx levanta erro. Só os testes marcados `sandbox` (manuais) podem usar rede.
 2. Nenhum teste pulado ou xfail: se houver, a sessão termina com código 1 e lista os nomes.
+3. Fuso da máquina fora de São Paulo e de UTC: onde existe `time.tzset` (Linux, macOS, CI,
+   container do mutmut), a sessão inteira roda com TZ=Asia/Tokyo, restaurado no fim. Assim um
+   código que use o fuso da máquina no lugar de America/Sao_Paulo falha mesmo numa máquina em
+   São Paulo. No Windows não há `time.tzset` e a suíte local não pega esse bug: a CI é a
+   referência (tests/unit/test_fuso_dos_testes.py).
 """
+
+import time
+from collections.abc import Callable
 
 import httpx
 import pytest
 
+from tests.fuso_local import FUSO_DOS_TESTES, forcar_fuso_local
+
 _pulados_ou_xfail: list[str] = []
+_restaurar_fuso: list[Callable[[], None]] = []
+
+
+def pytest_configure(config: pytest.Config) -> None:  # noqa: ARG001 - assinatura do pytest
+    # Antes da coleta: nenhum módulo de teste foi importado ainda.
+    if hasattr(time, "tzset"):
+        _restaurar_fuso.append(forcar_fuso_local(FUSO_DOS_TESTES))
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:  # noqa: ARG001 - assinatura do pytest
+    while _restaurar_fuso:
+        _restaurar_fuso.pop()()
 
 
 def _rede_proibida(self, request):  # noqa: ARG001 - assinatura do httpx
