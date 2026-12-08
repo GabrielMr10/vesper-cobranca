@@ -1,7 +1,12 @@
-"""Comando `vesper-cobranca planejar`: mostra e grava o que cobrar hoje. NÃO envia nada.
+"""Comandos `vesper-cobranca`:
 
-Códigos de saída: 0 = tudo certo; 1 = alguma falha (Asaas, banco, registro rejeitado, status
-desconhecido) — o que deu para planejar com segurança foi gravado; 2 = uso ou configuração errados.
+- `planejar`: mostra e grava o que cobrar hoje (não envia nada);
+- `enviar`: envia os lembretes de WhatsApp de hoje pelo enviador FALSO (nada chama a Meta);
+- `autorizar-whatsapp <id>` e `revogar-whatsapp <id>`: autorização de WhatsApp do cliente.
+
+Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
+banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado);
+2 = uso ou configuração errados, cliente inexistente, ou `enviar` fora da janela de envio.
 """
 
 import argparse
@@ -18,10 +23,15 @@ from dotenv import find_dotenv, load_dotenv
 from sqlalchemy.exc import ArgumentError, OperationalError
 
 from vesper_cobranca.asaas.api import ApiAsaas
+from vesper_cobranca.autorizacao import ClienteNaoEncontrado, autorizar_whatsapp, revogar_whatsapp
 from vesper_cobranca.config import ConfiguracaoInvalida, ler_configuracao
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
 from vesper_cobranca.db.sessao import criar_engine
 from vesper_cobranca.dinheiro import formatar_reais
+from vesper_cobranca.envio.enviador import EnviadorFalso, EnviadorWhatsApp
+from vesper_cobranca.envio.janela import FIM, INICIO
+from vesper_cobranca.envio.link import HOSTS_DE_FATURA
+from vesper_cobranca.envio.orquestracao import ForaDaJanela, RelatorioDeEnvio, enviar_lembretes
 from vesper_cobranca.planejamento import RelatorioDoDia, planejar
 from vesper_cobranca.relogio import FUSO_SP, Relogio, RelogioDoSistema
 from vesper_cobranca.sincronizacao import FalhaSincronizacao
@@ -29,6 +39,8 @@ from vesper_cobranca.sincronizacao import FalhaSincronizacao
 CODIGO_OK = 0
 CODIGO_FALHA = 1
 CODIGO_USO = 2
+
+CABECALHO_ENVIO_FALSO = "ENVIO FALSO — nenhuma mensagem saiu"
 
 log = logging.getLogger(__name__)
 
@@ -65,15 +77,28 @@ class _Argumentos(argparse.ArgumentParser):
 def _analisador() -> _Argumentos:
     analisador = _Argumentos(
         prog="vesper-cobranca",
-        description="Planeja os lembretes de cobrança de hoje (não envia nada).",
+        description="Planeja os lembretes de cobrança de hoje e envia os de WhatsApp (envio falso).",
     )
-    comandos = analisador.add_subparsers(dest="comando", required=True, metavar="planejar")
+    comandos = analisador.add_subparsers(dest="comando", required=True, metavar="comando")
     comandos.add_parser(
         "planejar",
         help="sincroniza com o Asaas (sandbox, só leitura) e grava a lista do dia",
         description="Sincroniza com o Asaas (sandbox, só leitura), reconfirma cada cobrança e grava "
         "os lembretes de hoje (America/Sao_Paulo). Não envia nada.",
     )
+    comandos.add_parser(
+        "enviar",
+        help="envia os lembretes de WhatsApp de hoje (ENVIO FALSO: nada chama a Meta)",
+        description="Envia os lembretes de WhatsApp planejados para hoje, das 08:00 às 20:00 de "
+        "America/Sao_Paulo, só para clientes autorizados, depois de reconferir cada cobrança no "
+        "Asaas. Neste incremento o envio é FALSO: nenhuma mensagem sai.",
+    )
+    for nome, ajuda in (
+        ("autorizar-whatsapp", "registra que o cliente autorizou receber lembretes por WhatsApp"),
+        ("revogar-whatsapp", "remove a autorização de WhatsApp do cliente"),
+    ):
+        subcomando = comandos.add_parser(nome, help=ajuda, description=ajuda[0].upper() + ajuda[1:] + ".")
+        subcomando.add_argument("asaas_id", help="id do cliente no Asaas (ex.: cus_000005219613)")
     return analisador
 
 
@@ -84,17 +109,27 @@ def main(
     relogio: Relogio | None = None,
     transporte: httpx.BaseTransport | None = None,
     saida: TextIO | None = None,
+    enviador: EnviadorWhatsApp | None = None,
 ) -> int:
     destino: TextIO = sys.stdout if saida is None else saida
     analisador = _analisador()
     try:
-        analisador.parse_args(argv)
+        argumentos = analisador.parse_args(argv)
     except _UsoInvalido as erro:
         print(f"Uso inválido: {erro}", file=destino)
         print(analisador.format_usage().rstrip(), file=destino)
         return CODIGO_USO
     except SystemExit as encerramento:  # --help
         return int(encerramento.code or 0)
+    comando: str = argumentos.comando
+
+    if comando == "enviar":
+        print(CABECALHO_ENVIO_FALSO, file=destino)
+        if enviador is None:
+            enviador = EnviadorFalso()
+        elif type(enviador) is not EnviadorFalso:  # nem subclasse: nada real neste incremento
+            print("Só o enviador falso é aceito neste incremento", file=destino)
+            return CODIGO_USO
 
     try:
         configuracao = ler_configuracao(os.environ if ambiente is None else ambiente)
@@ -106,14 +141,60 @@ def main(
         print("Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida", file=destino)
         return CODIGO_USO
 
+    relogio_em_uso: Relogio = RelogioDoSistema() if relogio is None else relogio
     api: ApiAsaas | None = None
     try:
         with engine.connect() as conexao:
             empresa_id = obter_empresa_id(conexao)
+        if comando == "autorizar-whatsapp":
+            autorizado = autorizar_whatsapp(engine, empresa_id, argumentos.asaas_id, relogio_em_uso.agora())
+            assert autorizado.autorizado_em is not None
+            quando = f"{autorizado.autorizado_em.astimezone(FUSO_SP):%Y-%m-%d %H:%M} ({FUSO_SP.key})"
+            if autorizado.mudou:
+                print(f"Cliente {_texto(autorizado.asaas_id)} autorizado para WhatsApp em {quando}", file=destino)
+            else:
+                print(
+                    f"Cliente {_texto(autorizado.asaas_id)} já estava autorizado desde {quando}; nada mudou",
+                    file=destino,
+                )
+            return CODIGO_OK
+        if comando == "revogar-whatsapp":
+            revogado = revogar_whatsapp(engine, empresa_id, argumentos.asaas_id)
+            if revogado.mudou:
+                print(f"Autorização de WhatsApp do cliente {_texto(revogado.asaas_id)} revogada", file=destino)
+            else:
+                print(f"Cliente {_texto(revogado.asaas_id)} não estava autorizado; nada mudou", file=destino)
+            return CODIGO_OK
+
         api = ApiAsaas(configuracao.asaas_url, configuracao.asaas_chave, transporte=transporte)
-        relatorio = planejar(
-            engine, api, RelogioDoSistema() if relogio is None else relogio, empresa_id
+        if comando == "enviar":
+            assert enviador is not None
+            try:
+                envio = enviar_lembretes(
+                    engine,
+                    api,
+                    enviador,
+                    relogio_em_uso,
+                    empresa_id,
+                    HOSTS_DE_FATURA[configuracao.asaas_url],
+                )
+            except ForaDaJanela as fora:
+                print(
+                    f"Fora da janela de envio ({INICIO:%H:%M}–{FIM:%H:%M}, {FUSO_SP.key}): "
+                    f"agora são {fora.agora_sp:%H:%M}. Nada foi enviado.",
+                    file=destino,
+                )
+                return CODIGO_USO
+            _imprimir_envio(envio, destino)
+            return CODIGO_FALHA if envio.houve_falha else CODIGO_OK
+
+        relatorio = planejar(engine, api, relogio_em_uso, empresa_id)
+    except ClienteNaoEncontrado as erro:
+        print(
+            f"Cliente {_texto(erro.asaas_id)} não encontrado no banco: rode `vesper-cobranca planejar` antes",
+            file=destino,
         )
+        return CODIGO_USO
     except EmpresaNaoEncontrada as erro:
         print(f"Banco não preparado: {erro}", file=destino)
         return CODIGO_USO
@@ -138,8 +219,13 @@ def main(
             linha,
             funcao,
         )
+        consequencia = (
+            "o que já foi enviado está registrado na tabela envios"
+            if comando == "enviar"
+            else "nada foi enviado"
+        )
         print(
-            f"Erro inesperado ({type(erro).__name__}): execução interrompida; nada foi enviado",
+            f"Erro inesperado ({type(erro).__name__}): execução interrompida; {consequencia}",
             file=destino,
         )
         return CODIGO_FALHA
@@ -189,6 +275,42 @@ def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
         "",
         f"Resumo: {len(relatorio.lista_do_dia)} na lista, {novos} novos, "
         f"{relatorio.cancelados} cancelados, {len(relatorio.nao_planejadas)} não planejadas",
+    ]
+    print("\n".join(linhas), file=saida)
+
+
+def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
+    """Saída do `enviar` (o cabeçalho ENVIO FALSO já saiu). Nunca o telefone; o link só na prévia."""
+    linhas = [f"Lembretes de WhatsApp de {relatorio.hoje.isoformat()} ({FUSO_SP.key})", "", "Enviados"]
+    for enviado in relatorio.enviados:
+        linhas.append(
+            " | ".join(
+                (
+                    str(enviado.lembrete_id),
+                    enviado.cobranca_asaas_id,
+                    enviado.etapa.value,
+                    enviado.modelo,
+                    _texto(enviado.id_provedor),
+                )
+            )
+        )
+        linhas += [f"    {linha}" for linha in enviado.previa.splitlines()]
+    if not relatorio.enviados:
+        linhas.append("(nenhum)")
+
+    linhas += ["", "Não enviados"]
+    for nao in relatorio.nao_enviados:
+        linhas.append(
+            " | ".join(
+                (str(nao.lembrete_id), nao.cobranca_asaas_id, nao.etapa.value, nao.motivo, _texto(nao.detalhe))
+            )
+        )
+    if not relatorio.nao_enviados:
+        linhas.append("(nenhum)")
+
+    linhas += [
+        "",
+        f"Resumo: {len(relatorio.enviados)} enviados, {len(relatorio.nao_enviados)} não enviados",
     ]
     print("\n".join(linhas), file=saida)
 
