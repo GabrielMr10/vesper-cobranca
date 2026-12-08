@@ -67,3 +67,21 @@ def outra_empresa_id(banco: Engine) -> int:
         return conexao.execute(
             sa.text("INSERT INTO empresas (slug, nome) VALUES ('outra-teste', 'Outra (teste)') RETURNING id")
         ).scalar_one()
+
+
+@pytest.fixture
+def url_banco(banco: Engine) -> str:
+    """URL do banco de teste já limpo, para quem abre o próprio engine (o comando)."""
+    return url_de_teste()
+
+
+@pytest.fixture
+def sem_empresa_vesper(banco: Engine) -> Iterator[None]:
+    """Apaga o seed da Vesper durante o teste e o recoloca ao final, mesmo se o teste falhar."""
+    with banco.begin() as conexao:
+        conexao.execute(sa.text("DELETE FROM empresas WHERE slug = 'vesper'"))
+    try:
+        yield
+    finally:
+        with banco.begin() as conexao:
+            conexao.execute(sa.text("INSERT INTO empresas (slug, nome) VALUES ('vesper', 'Vesper')"))
