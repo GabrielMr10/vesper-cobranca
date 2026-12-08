@@ -24,7 +24,7 @@ jobs:
           --health-timeout 3s
           --health-retries 30
     env:
-      VESPER_TEST_DATABASE_URL: postgresql+psycopg://vesper:vesper@localhost:5434/vesper_teste
+      VESPER_TEST_DATABASE_URL: postgresql+psycopg://vesper:vesper@127.0.0.1:5434/vesper_teste
     steps:
       - uses: actions/checkout@v4
 

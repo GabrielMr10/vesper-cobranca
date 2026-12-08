@@ -19,7 +19,7 @@
 - Única URL do Asaas aceita: `https://api-sandbox.asaas.com/v3` (trava em `ApiAsaas` e nos helpers de escrita do sandbox).
 - Cliente HTTP de produção só faz `GET`. Escrita no Asaas existe apenas em `tests/sandbox/`.
 - Chave: variável `ASAAS_API_KEY`, sempre embrulhada em `Segredo`; header `access_token`; `User-Agent: vesper-cobranca/0.1`.
-- Banco: `VESPER_DATABASE_URL` (app) e `VESPER_TEST_DATABASE_URL` (testes, default `postgresql+psycopg://vesper:vesper@localhost:5434/vesper_teste`).
+- Banco: `VESPER_DATABASE_URL` (app) e `VESPER_TEST_DATABASE_URL` (testes, default `postgresql+psycopg://vesper:vesper@127.0.0.1:5434/vesper_teste`).
 - Empresa: `empresa_id` NOT NULL em `clientes`, `cobrancas` e `lembretes_planejados`; a empresa em uso é resolvida pelo slug `EMPRESA_PADRAO = "vesper"` (seed da migração); toda consulta e todo UPDATE/INSERT filtra ou grava `empresa_id`. Sem cadastro de empresas, login, painel ou chave por empresa: uma única `ASAAS_API_KEY`.
 - Proibido remover `empresa_id`, afrouxar restrição/CHECK/FK ou apagar teste para fazer uma verificação passar; se uma verificação contradiz a spec, parar e perguntar.
 - Códigos de saída: `0` ok; `1` qualquer falha do Asaas, cobrança não encontrada, registro rejeitado ou status desconhecido; `2` uso/configuração inválida.
