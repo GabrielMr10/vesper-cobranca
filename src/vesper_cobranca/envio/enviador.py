@@ -1,7 +1,7 @@
 """Enviador de WhatsApp: a interface e a única implementação deste incremento, a falsa.
 
-Nada aqui chama a Meta. O enviador real (Cloud API) depende de número, token e webhook que
-ainda não existem; quando vier, implementa o mesmo Protocol.
+Nada aqui chama a Meta. O enviador real (Cloud API) depende de número, credencial e webhook
+que ainda não existem; quando vier, implementa o mesmo Protocol.
 """
 
 import threading
