@@ -1,0 +1,145 @@
+"""Leitor HTTP do Asaas: somente GET, somente o sandbox, sem retry, falhas tipadas.
+
+A chave vai no header `access_token` (nunca na URL) e não é registrada em log.
+Corpo lido com `json_sem_float` (valores monetários como Decimal).
+"""
+
+from collections.abc import Callable
+from datetime import date
+from typing import Any, Protocol, TypeVar
+
+import httpx
+
+from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from vesper_cobranca.asaas.modelos import (
+    ClienteAsaas,
+    CobrancaAsaas,
+    Listagem,
+    RegistroInvalido,
+    Rejeitado,
+    cliente_de_json,
+    cobranca_de_json,
+)
+from vesper_cobranca.config import URL_SANDBOX, ConfiguracaoInvalida, Segredo
+from vesper_cobranca.dinheiro import json_sem_float
+
+USER_AGENT = "vesper-cobranca/0.1"
+LIMITE_DE_PAGINA_DO_ASAAS = 100
+
+T = TypeVar("T")
+
+
+class LeitorAsaas(Protocol):
+    def listar_clientes(self) -> Listagem[ClienteAsaas]: ...
+
+    def listar_cobrancas(self, vencimento_de: date, vencimento_ate: date) -> Listagem[CobrancaAsaas]: ...
+
+    def obter_cobranca(self, asaas_id: str) -> CobrancaAsaas: ...
+
+
+class ApiAsaas(LeitorAsaas):
+    def __init__(
+        self,
+        url_base: str,
+        chave: Segredo,
+        *,
+        transporte: httpx.BaseTransport | None = None,
+        tamanho_pagina: int = LIMITE_DE_PAGINA_DO_ASAAS,
+        timeout_s: int = 10,
+    ) -> None:
+        if url_base.rstrip("/") != URL_SANDBOX:
+            raise ConfiguracaoInvalida(f"só o sandbox do Asaas é permitido ({URL_SANDBOX})")
+        if not 1 <= tamanho_pagina <= LIMITE_DE_PAGINA_DO_ASAAS:
+            raise ValueError("tamanho_pagina deve estar entre 1 e 100")
+        self._tamanho_pagina = tamanho_pagina
+        self._http = httpx.Client(
+            base_url=URL_SANDBOX,
+            headers={
+                "access_token": chave.revelar(),
+                "User-Agent": USER_AGENT,
+                "Accept": "application/json",
+            },
+            timeout=httpx.Timeout(timeout_s),
+            transport=transporte,
+            follow_redirects=False,
+        )
+
+    def fechar(self) -> None:
+        self._http.close()
+
+    # ---- leitura ---------------------------------------------------------------------------
+    def listar_clientes(self) -> Listagem[ClienteAsaas]:
+        return self._listar("customers", {}, cliente_de_json)
+
+    def listar_cobrancas(self, vencimento_de: date, vencimento_ate: date) -> Listagem[CobrancaAsaas]:
+        filtros = {
+            "dueDate[ge]": vencimento_de.isoformat(),
+            "dueDate[le]": vencimento_ate.isoformat(),
+        }
+        return self._listar("payments", filtros, cobranca_de_json)
+
+    def obter_cobranca(self, asaas_id: str) -> CobrancaAsaas:
+        try:
+            corpo = self._get(f"payments/{asaas_id}", {})
+        except FalhaAsaas as falha:
+            if falha.motivo == "http_404":
+                raise CobrancaNaoEncontrada() from None
+            raise
+        try:
+            return cobranca_de_json(corpo)
+        except RegistroInvalido:
+            raise FalhaAsaas("resposta_invalida") from None
+
+    # ---- internos --------------------------------------------------------------------------
+    def _get(self, caminho: str, parametros: dict[str, Any]) -> Any:
+        try:
+            resposta = self._http.get(caminho, params=parametros)
+        except httpx.TimeoutException:
+            raise FalhaAsaas("timeout") from None
+        except httpx.TransportError:
+            raise FalhaAsaas("erro_de_rede") from None
+        if resposta.status_code != 200:
+            raise FalhaAsaas(f"http_{resposta.status_code}")
+        try:
+            return json_sem_float(resposta.content)
+        except ValueError:
+            raise FalhaAsaas("json_malformado") from None
+
+    def _listar(
+        self, caminho: str, filtros: dict[str, str], converter: Callable[[Any], T]
+    ) -> Listagem[T]:
+        itens: list[T] = []
+        rejeitados: list[Rejeitado] = []
+        vistos: set[str] = set()
+        offset = 0
+        while True:
+            corpo = self._get(caminho, {**filtros, "offset": offset, "limit": self._tamanho_pagina})
+            if (
+                not isinstance(corpo, dict)
+                or not isinstance(corpo.get("data"), list)
+                or not isinstance(corpo.get("hasMore"), bool)
+            ):
+                raise FalhaAsaas("resposta_invalida")
+            pagina = corpo["data"]
+            for registro in pagina:
+                try:
+                    item = converter(registro)
+                except RegistroInvalido as erro:
+                    rejeitados.append(Rejeitado(_id_do_registro(registro), str(erro)))
+                    continue
+                asaas_id = item.asaas_id  # type: ignore[attr-defined]
+                if asaas_id in vistos:
+                    continue
+                vistos.add(asaas_id)
+                itens.append(item)
+            if not corpo["hasMore"]:
+                return Listagem(tuple(itens), tuple(rejeitados))
+            if not pagina:
+                raise FalhaAsaas("paginacao_inconsistente")
+            offset += len(pagina)
+
+
+def _id_do_registro(registro: Any) -> str | None:
+    if isinstance(registro, dict) and isinstance(registro.get("id"), str):
+        return registro["id"]
+    return None
