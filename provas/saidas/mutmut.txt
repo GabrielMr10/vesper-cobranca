@@ -1,17 +1,17 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
 == Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠹ 491/524  🎉 489 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠸ 494/524  🎉 492 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠼ 498/524  🎉 496 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠴ 501/524  🎉 499 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠦ 505/524  🎉 503 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠧ 510/524  🎉 508 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-⠇ 524/524  🎉 522 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-29.12 mutations/second
+⠙ 500/533  🎉 498 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠹ 507/533  🎉 505 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠸ 510/533  🎉 508 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠼ 513/533  🎉 511 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠴ 519/533  🎉 517 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠦ 520/533  🎉 518 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+⠧ 533/533  🎉 531 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+29.30 mutations/second
 == Contagem por status ==
-total: 524
-killed: 522
+total: 533
+killed: 531
 survived: 2
 timeout: 0
 no_tests: 0

@@ -99,10 +99,12 @@ Ajustes na configuração do mutmut (`pyproject.toml`):
 | rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
 |---|---|---|---|---|---|---|
 | 1ª (testes das Tasks 2–6) | 524 | 521 | 3 | 0 | 0 | 0 |
-| **final** (com `test_fuso_sem_deslocamento_e_recusado`) | **524** | **522** | **2** | 0 | 0 | 0 |
+| 2ª (com `test_fuso_sem_deslocamento_e_recusado`) | 524 | 522 | 2 | 0 | 0 | 0 |
+| **final** (depois da revisão final: `portao_cliente` em `portoes.py`) | **533** | **531** | **2** | 0 | 0 | 0 |
 
-Dos 524, 272 são dos módulos do Incremento 1 (mesmo resultado de antes: 271 mortos e o
-equivalente `status_8`) e 252 são dos módulos do envio. "Sem teste" ficou em **0**.
+Dos 533, 272 são dos módulos do Incremento 1 (mesmo resultado de antes: 271 mortos e o
+equivalente `status_8`) e 261 são dos módulos do envio. Os 9 mutantes novos, todos de
+`portao_cliente`, morreram com `test_portoes.py::test_portao_cliente`. "Sem teste" ficou em **0**.
 
 ## O sobrevivente que um teste novo matou
 
