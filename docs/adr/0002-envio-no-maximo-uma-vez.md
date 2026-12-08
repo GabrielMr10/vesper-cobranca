@@ -119,7 +119,7 @@ perda rara, numa queda exatamente entre a reserva e o envio, para tornar a dupli
 ## Itens de ação
 
 1. [x] UNIQUE `uq_envios_lembrete` e reserva condicional com `ON CONFLICT DO NOTHING` (migração 0002).
-2. [ ] Teste de concorrência com barreira e 50 rodadas (`tests/integracao/test_concorrencia_envio.py`).
+2. [x] Teste de concorrência com barreira e 50 rodadas (`tests/integracao/test_concorrencia_envio.py`).
 3. [ ] Mutantes: reserva com consulta antes de inserir e sem a UNIQUE (`provas/rodar_provas.py`).
 4. [ ] Quando o enviador real existir: verificar se o provedor tem chave de idempotência e rever a
    opção C.
