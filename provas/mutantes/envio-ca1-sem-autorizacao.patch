@@ -1,15 +1,23 @@
 diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
-index dd4cc09..6561aa6 100644
+index b69daf7..a4a830d 100644
 --- a/src/vesper_cobranca/envio/orquestracao.py
 +++ b/src/vesper_cobranca/envio/orquestracao.py
-@@ -215,9 +215,7 @@ def _processar(
+@@ -221,9 +221,7 @@ def _processar(
      if lembrete.envio_status is not None:
          return barrado_por_envio_anterior(lembrete.envio_status, lembrete.envio_motivo)
  
 -    barrado = portao_autorizacao(lembrete.autorizado, lembrete.optout_whatsapp)
 -    if barrado is not None:
 -        return barrado
-+    # MUTANTE: sem o portão de autorização e opt-out
++    # MUTANTE: sem conferir autorização e opt-out (nem no portão, nem na reserva)
      telefone = portao_telefone(lembrete.telefone)
      if isinstance(telefone, Barrado):
          return telefone
+@@ -314,7 +312,6 @@ def _reservar(
+             lembrete.canal == Canal.WHATSAPP.value,
+             lembrete.status == PLANEJADO,
+             lembrete.data_planejada == hoje,
+-            cliente_autorizado,
+         )
+         .with_for_update(read=True)
+     )

@@ -100,7 +100,7 @@ MUTANTES: dict[str, Mutante] = {
     ),
     # ---- Incremento 2: envio ------------------------------------------------------------
     "envio-ca1-sem-autorizacao": Mutante(
-        "a orquestração não chama portao_autorizacao (cliente não autorizado recebe)",
+        "o envio não confere autorização e opt-out, nem no portão nem na reserva (não autorizado recebe)",
         (f"{ENVIO}::test_cliente_nao_autorizado_nao_recebe",),
         ("Left contains one more item: MensagemWhatsApp(",),  # o enviador foi chamado
         # O portão em si continua certo: o bug está em não chamá-lo.

@@ -1,8 +1,8 @@
 diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
-index dd4cc09..9471bca 100644
+index b69daf7..a84c256 100644
 --- a/src/vesper_cobranca/envio/orquestracao.py
 +++ b/src/vesper_cobranca/envio/orquestracao.py
-@@ -303,17 +303,19 @@ def _reservar(
+@@ -324,10 +324,15 @@ def _reservar(
              ["empresa_id", "lembrete_id", "canal", "modelo", "status", "criado_em", "atualizado_em"],
              origem,
          )
@@ -11,19 +11,11 @@ index dd4cc09..9471bca 100644
          .returning(Envio.id)
      )
      with engine.begin() as conexao:
--        envio_id = conexao.execute(inserir).scalar_one_or_none()
--        if envio_id is not None:
--            return envio_id
-         ja_existe = conexao.execute(
-             sa.select(Envio.id).where(Envio.lembrete_id == lembrete_id, Envio.empresa_id == empresa_id)
-         ).first()
--    return RESERVADO_POR_OUTRA if ja_existe is not None else LEMBRETE_MUDOU
++        ja_existe = conexao.execute(
++            sa.select(Envio.id).where(Envio.lembrete_id == lembrete_id, Envio.empresa_id == empresa_id)
++        ).first()
 +        if ja_existe is not None:
 +            return RESERVADO_POR_OUTRA
-+        envio_id = conexao.execute(inserir).scalar_one_or_none()
-+        if envio_id is not None:
-+            return envio_id
-+    return LEMBRETE_MUDOU
- 
- 
- def _concluir(
+         envio_id = conexao.execute(inserir).scalar_one_or_none()
+         if envio_id is not None:
+             return envio_id

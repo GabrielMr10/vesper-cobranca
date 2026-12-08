@@ -1,8 +1,8 @@
 diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
-index dd4cc09..0656afc 100644
+index b69daf7..7f82c71 100644
 --- a/src/vesper_cobranca/envio/orquestracao.py
 +++ b/src/vesper_cobranca/envio/orquestracao.py
-@@ -224,7 +224,20 @@ def _processar(
+@@ -230,7 +230,20 @@ def _processar(
  
      # Rede: nenhuma conexão de banco aberta aqui. Só o canal WhatsApp interessa à regra.
      cliente = ClienteParaRegra(telefone=telefone, email=None, optout_whatsapp=False, optout_email=True)
@@ -18,7 +18,7 @@ index dd4cc09..0656afc 100644
 +        None,
 +        None,
 +        False,
-+        CobrancaAsaas(lembrete.cobranca_asaas_id, "", 1, hoje, None, False, None),
++        CobrancaAsaas(lembrete.cobranca_asaas_id, lembrete.cliente_asaas_id, 1, hoje, None, False, None),
 +        None,
 +    )
      barrado = portao_checagem(decisao, lembrete.etapa)

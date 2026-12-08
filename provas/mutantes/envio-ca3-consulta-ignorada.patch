@@ -1,8 +1,8 @@
 diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
-index dd4cc09..f7f5785 100644
+index b69daf7..88c969d 100644
 --- a/src/vesper_cobranca/envio/orquestracao.py
 +++ b/src/vesper_cobranca/envio/orquestracao.py
-@@ -225,9 +225,7 @@ def _processar(
+@@ -231,9 +231,7 @@ def _processar(
      # Rede: nenhuma conexão de banco aberta aqui. Só o canal WhatsApp interessa à regra.
      cliente = ClienteParaRegra(telefone=telefone, email=None, optout_whatsapp=False, optout_email=True)
      decisao = decidir_com_checagem(leitor, lembrete.cobranca_asaas_id, cliente, hoje)
@@ -12,4 +12,4 @@ index dd4cc09..f7f5785 100644
 +    # MUTANTE: consulta o Asaas, mas ignora o resultado da re-checagem
      atual = decisao.atual
      assert atual is not None  # checagem sem motivo sempre traz a cobrança consultada
- 
+     barrado = portao_cliente(lembrete.cliente_asaas_id, atual.cliente_asaas_id)
