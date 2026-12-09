@@ -200,8 +200,19 @@ def test_parametro_com_caractere_proibido(posicao, valor, codigo):
 
 @pytest.mark.parametrize(
     ("texto", "unidades"),
-    [("", 0), ("Ana", 3), ("ç", 1), ("🙂", 2), ("\U000e0067", 2), ("\ud800", 1)],
-    ids=ascii,
+    [
+        ("", 0),
+        ("Ana", 3),
+        ("ç", 1),
+        ("🙂", 2),
+        ("\U000e0067", 2),
+        ("\ud800", 1),
+        # A fronteira do plano básico: o último ponto que cabe em uma unidade e o primeiro que
+        # precisa de duas (par substituto).
+        ("\uffff", 1),
+        ("\U00010000", 2),
+    ],
+    ids=["vazio", "ana", "c_cedilha", "emoji", "tag", "surrogate", "ultimo_do_bmp", "primeiro_fora_do_bmp"],
 )
 def test_unidades_utf16(texto, unidades):
     assert unidades_utf16(texto) == unidades

@@ -199,3 +199,61 @@ máquina (`janela.x_dentro_da_janela__mutmut_9`) continua `killed`.
 ## Resultado
 
 Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts.
+
+# Segurança, PR A — texto vindo de fora
+
+Ambiente e comando iguais aos anteriores: container `python:3.13-slim` (Python 3.13.18, Linux
+x86_64, mutmut 3.10.0) com `TZ=America/Sao_Paulo`, e os testes trocam o fuso para Asia/Tokyo.
+Arquivos mutados: os nove de antes e `saneamento.py`. O código puro novo é o módulo
+`saneamento.py` inteiro, a checagem das categorias barradas em `validar_parametro`,
+`unidades_utf16` (em `envio/modelos.py`) e `portao_corpo` (em `envio/portoes.py`). A saída da
+CLI, o handler do log e a orquestração não são lógica pura: quem as prova é a P1 (os mutantes
+`texto-a` a `texto-e`) e os testes de integração.
+
+| rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
+|---|---|---|---|---|---|---|
+| 1ª | 628 | 611 | 2 | 0 | 0 | 15 |
+| 2ª (ids de teste só com ASCII simples) | 628 | 624 | 4 | 0 | 0 | 0 |
+| **3ª** (casos na fronteira do plano básico) | **628** | **626** | **2** | 0 | 0 | 0 |
+
+## Os 15 suspeitos da 1ª rodada: ids de teste com aspas e barras
+
+Os 15 eram mutantes de `barrado`, `escape` e `unidades_utf16`. Os testes deles eram
+parametrizados com `ids=ascii`, o que gera ids como `test_escape['\\x1b'-'\\\\u001b']`. O mutmut
+roda os testes de cada mutante pelo id, e marca como suspeito todo código de saída fora da sua
+tabela e toda exceção no executor. Rodados à mão dentro do container, os mesmos ids passam
+(código 0): o problema está em como o mutmut repassa esses nomes, não nos testes. Não isolei o
+mecanismo exato dentro do mutmut.
+
+Os ids passaram a ser ASCII simples (`U+001B`, `escape`, `vazio`, `emoji`...). Na 2ª rodada,
+zero suspeitos. Suspeito não é morto: 2 dos 15 eram sobreviventes de verdade.
+
+## Os 2 sobreviventes da 2ª rodada: a fronteira do plano básico
+
+- `envio.modelos.x_unidades_utf16__mutmut_6`: `ord(caractere) > 0xFFFF` virou `>= 0xFFFF`.
+- `envio.modelos.x_unidades_utf16__mutmut_7`: `0xFFFF` virou `65536`.
+
+Nenhum caso caía em U+FFFF ou em U+10000. Entraram dois casos em
+`test_modelos_whatsapp.py::test_unidades_utf16`: `"\uffff"` conta 1 (`ultimo_do_bmp`) e
+`"\U00010000"` conta 2 (`primeiro_fora_do_bmp`). Com cada mutante aplicado à mão, o caso dele
+falhou (1 falha, 7 passam). Sem o mutante, os 8 passam. Na 3ª rodada os dois morreram.
+
+## Resultado
+
+Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts, zero suspeitos. São 85
+mutantes a mais que no Incremento 2.1 (628, eram 543). Os 115 mutantes do código puro deste PR
+morreram todos, e `mutmut.txt` lista cada um com o status:
+
+| função | mutantes |
+|---|---|
+| `saneamento` | 53 |
+| `validar_parametro` | 38 |
+| `unidades_utf16` | 8 |
+| `portao_corpo` | 16 |
+
+Os 2 sobreviventes são os equivalentes já justificados acima: `status.x_mapear_status__mutmut_8`
+e `janela.x_dentro_da_janela__mutmut_18`. O mutante do fuso da máquina
+(`janela.x_dentro_da_janela__mutmut_9`) continua `killed`.
+
+O `rodar.ps1` agora grava o `mutmut.txt` com quebra de linha LF. O `WriteAllLines` gravava
+CRLF, e a guarda do repositório lê a árvore de trabalho e recusa o CR.

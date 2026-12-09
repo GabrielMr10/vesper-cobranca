@@ -29,6 +29,11 @@ CASOS = list(MALICIOSOS.values())
 IDS = list(MALICIOSOS)
 
 
+def _codigo(caractere: str) -> str:
+    """Id do pytest só com ASCII simples: o mutmut não consegue rodar ids com aspas e barras."""
+    return f"U+{ord(caractere):04X}"
+
+
 def _registro(msg: str, args=(), exc_info=None) -> logging.LogRecord:
     return logging.LogRecord("teste", logging.INFO, __file__, 1, msg, args, exc_info)
 
@@ -51,7 +56,7 @@ def test_categorias_barradas() -> None:
         "\ue000", "\U000f0000",
         "\uffff", "\U0001fae9",
     ],
-    ids=ascii,
+    ids=_codigo,
 )
 def test_barrado(caractere: str) -> None:
     assert barrado(caractere) is True
@@ -60,7 +65,7 @@ def test_barrado(caractere: str) -> None:
 @pytest.mark.parametrize(
     "caractere",
     ["a", "Ç", "ã", "\u0303", "\ufe0f", "🙂", "☕", "'", "-", "\\", " ", "\u00a0", "\u2028", "\u2029"],
-    ids=ascii,
+    ids=_codigo,
 )
 def test_nao_barrado(caractere: str) -> None:
     assert barrado(caractere) is False
@@ -76,7 +81,7 @@ def test_nao_barrado(caractere: str) -> None:
         ("\U000e0067", r"\U000e0067"),
         ("\U000f0000", r"\U000f0000"),
     ],
-    ids=ascii,
+    ids=lambda valor: _codigo(valor) if len(valor) == 1 else "escape",
 )
 def test_escape(caractere: str, esperado: str) -> None:
     assert escape(caractere) == esperado

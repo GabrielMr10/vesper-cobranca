@@ -11,5 +11,7 @@ if ($LASTEXITCODE -ne 0) { throw "docker build falhou ($LASTEXITCODE)" }
 $saida = docker run --rm -e TZ=America/Sao_Paulo vesper-mutmut
 if ($LASTEXITCODE -ne 0) { throw "docker run falhou ($LASTEXITCODE)" }
 New-Item -ItemType Directory -Force (Join-Path $raiz "provas\saidas") | Out-Null
-[System.IO.File]::WriteAllLines((Join-Path $raiz "provas\saidas\mutmut.txt"), [string[]]$saida, (New-Object System.Text.UTF8Encoding $false))
+# Quebra de linha LF, não CRLF: a guarda do repositório (tests/guarda) recusa o CR em arquivo versionado.
+$texto = ([string[]]$saida -join "`n") + "`n"
+[System.IO.File]::WriteAllText((Join-Path $raiz "provas\saidas\mutmut.txt"), $texto, (New-Object System.Text.UTF8Encoding $false))
 $saida
