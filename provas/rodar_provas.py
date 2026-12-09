@@ -218,7 +218,9 @@ MUTANTES: dict[str, Mutante] = {
     "texto-d-log-sem-saneamento": Mutante(
         "FormatoDeLogSaneado formata o registro original, sem juntar espaços nem escapar a linha",
         (f"{LOG}::test_linhas_de_log_saem_escapadas[achado]",),
-        ("\\x1b[2J",),  # o ESC cru do id chegou ao log
+        # O ESC de verdade (não o texto "\\x1b"): o diff de strings do pytest mostra a linha de log
+        # como ela é, e o ESC cru do id chegou a ela.
+        ("\x1b[2J",),
         # O terminal tem as próprias camadas: continua marcado.
         verdes_com_mutante=(f"{CLI}::test_nome_externo_sai_marcado[achado]",),
     ),
