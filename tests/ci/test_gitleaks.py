@@ -225,29 +225,45 @@ ACHADO = {
     "Secret": "SEGREDO-X", "Match": "TRECHO-X", "Line": "LINHA-X",
     "Author": "AUTOR-X", "Email": "EMAIL-X", "Message": "MENSAGEM-X",
 }
+# Revisão. A impressão digital com o commit não serve para o merge de teste do pull request, cujo
+# SHA muda a cada push: a linha traz também a forma sem o commit.
 LINHA_DO_ACHADO = (
     "achado: regra generic-api-key em config.txt:3 (commit 7b64ebca415e); "
-    "impressão digital: 7b64ebca415e58cb9c6add184fedd2d711e1e9b0:config.txt:generic-api-key:3"
+    "impressão digital: 7b64ebca415e58cb9c6add184fedd2d711e1e9b0:config.txt:generic-api-key:3; "
+    "sem o commit: config.txt:generic-api-key:3"
 )
+# A saída do gitleaks 8.30.1 (no stderr, com as cores), medida.
+INF = "\x1b[90m6:55PM\x1b[0m \x1b[32mINF\x1b[0m \x1b[1m{}\x1b[0m\n"
+ERR = "\x1b[90m6:55PM\x1b[0m \x1b[31mERR\x1b[0m \x1b[1m{}\x1b[0m\n"
+LOG_BOM = INF.format("110 commits scanned.") + INF.format("scanned ~2 bytes (2 bytes) in 240ms") + INF.format("no leaks found")
+# Quando o git log recusa a opção (um git sem --diff-merges, ou um espaço duplo no --log-opts), o
+# gitleaks registra o erro, varre 0 commits, sai com 0 e grava "[]".
+LOG_DO_GIT_QUE_RECUSOU = (
+    ERR.format("[git] fatal: invalid value for '--diff-merges': 'inexistente'")
+    + "\x1b[90m6:55PM\x1b[0m \x1b[31mERR\x1b[0m \x1b[36merror=\x1b[0m\x1b[31m\x1b[1m\"stderr is not empty\"\x1b[0m\x1b[0m\n"
+    + INF.format("0 commits scanned.") + INF.format("scanned ~0 bytes (0) in 362ms") + INF.format("no leaks found")
+)
+ERRO_NO_LOG = "varredura reprovada: o gitleaks registrou erro (ERR) ao ler o histórico"
+NENHUM_COMMIT = "varredura reprovada: nenhum commit varrido"
 
 
 def test_varredura_sem_achado():
-    assert avaliar_varredura(0, "[]") == (0, ["varredura: nenhum achado"])
+    assert avaliar_varredura(0, "[]", LOG_BOM) == (0, ["varredura: nenhum achado"])
 
 
 def test_achado_sai_com_o_lugar_e_a_impressao_digital():
-    assert avaliar_varredura(1, json.dumps([ACHADO])) == (1, [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"])
+    assert avaliar_varredura(1, json.dumps([ACHADO]), LOG_BOM) == (1, [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"])
 
 
 def test_achado_nao_mostra_segredo_trecho_autor_nem_mensagem():
-    _, linhas = avaliar_varredura(1, json.dumps([ACHADO]))
+    _, linhas = avaliar_varredura(1, json.dumps([ACHADO]), LOG_BOM)
     vistos = [valor for valor in ("SEGREDO-X", "TRECHO-X", "LINHA-X", "AUTOR-X", "EMAIL-X", "MENSAGEM-X") if valor in "\n".join(linhas)]
     assert vistos == []
 
 
 def test_nome_de_arquivo_com_caractere_de_controle_sai_escapado():
     achado = dict(ACHADO, File="a\x1b[31m.txt", Fingerprint="x:a\x1b[31m.txt:r:1")
-    _, linhas = avaliar_varredura(1, json.dumps([achado]))
+    _, linhas = avaliar_varredura(1, json.dumps([achado]), LOG_BOM)
     assert "\x1b" not in linhas[0] and "a\\u001b[31m.txt" in linhas[0]
 
 
@@ -263,4 +279,50 @@ VARREDURAS_RUINS = [
 
 @pytest.mark.parametrize(("codigo", "relatorio", "linhas"), [c[1:] for c in VARREDURAS_RUINS], ids=[c[0] for c in VARREDURAS_RUINS])
 def test_varredura_reprovada(codigo, relatorio, linhas):
-    assert avaliar_varredura(codigo, relatorio) == (1, linhas)
+    assert avaliar_varredura(codigo, relatorio, LOG_BOM) == (1, linhas)
+
+
+# Revisão. Código 0 e relatório "[]" não bastam: a saída do gitleaks tem de mostrar commits
+# varridos e nenhum erro.
+LOGS_RUINS = [
+    ("git_recusou_a_opcao", LOG_DO_GIT_QUE_RECUSOU, ERRO_NO_LOG),
+    ("erro_com_commits_varridos", LOG_BOM + ERR.format("[git] fatal: bad object"), ERRO_NO_LOG),
+    ("nenhum_commit_varrido", INF.format("0 commits scanned.") + INF.format("no leaks found"), NENHUM_COMMIT),
+    ("sem_a_contagem", INF.format("no leaks found"), NENHUM_COMMIT),
+    ("saida_vazia", "", NENHUM_COMMIT),
+]
+
+
+@pytest.mark.parametrize(("log", "linha"), [c[1:] for c in LOGS_RUINS], ids=[c[0] for c in LOGS_RUINS])
+def test_saida_do_gitleaks_sem_commit_varrido_ou_com_erro_reprova(log, linha):
+    assert avaliar_varredura(0, "[]", log) == (1, [linha])
+
+
+def test_achado_sai_mesmo_com_erro_na_saida():
+    assert avaliar_varredura(1, json.dumps([ACHADO]), LOG_DO_GIT_QUE_RECUSOU) == (
+        1, [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"],
+    )
+
+
+def _gitleaks_falso(monkeypatch, codigo: int, log: str) -> None:
+    def rodar(comando, **_):
+        Path(comando[comando.index("--report-path") + 1]).write_bytes(b"[]\n")
+        return subprocess.CompletedProcess(comando, codigo, "", log)
+
+    monkeypatch.setattr(gitleaks.subprocess, "run", rodar)
+
+
+# Revisão. Alvo do mutante ci-ae: o varrer volta a aprovar quando o git recusa a opção.
+def test_varrer_reprova_quando_o_git_recusa_a_opcao(monkeypatch, capsys):
+    _gitleaks_falso(monkeypatch, 0, LOG_DO_GIT_QUE_RECUSOU)
+    codigo = gitleaks.main(["varrer", "g", "r"])
+    ultima = capsys.readouterr().out.rstrip("\n").rsplit("\n", 1)[-1]
+    assert (codigo, ultima) == (1, ERRO_NO_LOG)
+
+
+def test_varrer_mostra_a_saida_do_gitleaks_e_aprova(monkeypatch, capsys):
+    _gitleaks_falso(monkeypatch, 0, LOG_BOM)
+    codigo = gitleaks.main(["varrer", "g", "r"])
+    saida = capsys.readouterr().out
+    assert (codigo, saida) == (0, LOG_BOM + "varredura: nenhum achado\n")
+
