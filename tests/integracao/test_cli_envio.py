@@ -10,7 +10,8 @@ import sqlalchemy as sa
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
-from tests.textos_externos import IDS_FORA_DO_ASCII, linhas_com_barrado
+from tests.integracao.id_no_banco import consultas_de_cobranca, lembrete_de_whatsapp, trocar_id_da_cobranca
+from tests.textos_externos import IDS_FORA_DO_ASCII, MALICIOSOS, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
 from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar, unidades_utf16
@@ -390,17 +391,40 @@ def test_chave_nao_aparece_na_saida_do_enviar(banco, url_banco, capsys, caplog):
         assert CANARIO not in texto
 
 
-# Segurança, PR A (M9): o id da cobrança vindo do Asaas sai marcado na linha de não enviado.
+def _linha_antiga(banco, url_banco, novo_id: str, *, autorizar: bool = False) -> tuple[FakeAsaas, int, int]:
+    """Planeja com `pay_1` e troca o id direto no banco; devolve o fake, o lembrete e quantas
+    requisições o fake já tinha recebido."""
+    fake = _preparar(url_banco, "pay_1", autorizar=autorizar)
+    lembrete = lembrete_de_whatsapp(banco, "pay_1")
+    trocar_id_da_cobranca(banco, "pay_1", novo_id)
+    return fake, lembrete, len(fake.recebidas)
+
+
+# Segurança, PR A (M9): o id da cobrança lido do banco sai marcado na linha de não enviado.
+# PR dos ids: o veículo é uma linha antiga (o id gravado direto no banco), porque do Asaas um id
+# assim não passa mais. O portão `nao_autorizado` vem antes da reconsulta.
 @pytest.mark.parametrize("caractere", IDS_FORA_DO_ASCII, ids=lambda c: f"U+{ord(c):04X}")
 def test_id_da_cobranca_sai_marcado_no_enviar(banco, url_banco, caractere):
-    cobranca = "pay_1" + caractere
-    fake = _preparar(url_banco, cobranca, autorizar=False)
+    fake, lembrete, antes = _linha_antiga(banco, url_banco, "pay_1" + caractere)
 
     codigo, saida = _rodar_cru(url_banco, fake, "enviar")
 
     assert codigo == CODIGO_OK
-    assert f"{_lembrete_id(banco, cobranca)} | pay_1? | D0 | nao_autorizado | -" in saida.split("\n")
+    assert f"{lembrete} | pay_1? | D0 | nao_autorizado | -" in saida.split("\n")
     assert linhas_com_barrado(saida) == []
+    assert consultas_de_cobranca(fake, antes) == []
+
+
+@pytest.mark.parametrize(("cru", "terminal", "log"), list(MALICIOSOS.values()), ids=list(MALICIOSOS))
+def test_id_do_banco_sai_marcado_no_enviar(banco, url_banco, cru, terminal, log):
+    fake, lembrete, antes = _linha_antiga(banco, url_banco, "pay_" + cru)
+
+    codigo, saida = _rodar_cru(url_banco, fake, "enviar")
+
+    assert codigo == CODIGO_OK
+    assert f"{lembrete} | pay_{terminal} | D0 | nao_autorizado | -" in saida.split("\n")
+    assert linhas_com_barrado(saida) == []
+    assert consultas_de_cobranca(fake, antes) == []
 
 
 

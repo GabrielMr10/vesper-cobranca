@@ -16,6 +16,7 @@ import pytest
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.integracao.id_no_banco import consultas_de_cobranca, lembrete_de_whatsapp, trocar_id_da_cobranca
 from tests.textos_externos import IDS_FORA_DO_ASCII, LEGITIMOS, MALICIOSOS, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, configurar_log, main
 from vesper_cobranca.saneamento import FormatoDeLogSaneado, escape
@@ -57,6 +58,18 @@ def _fake_com_cobranca_orfa(asaas_id: str) -> FakeAsaas:
     return fake
 
 
+def _linha_antiga(banco, url_banco: str, novo_id: str) -> tuple[FakeAsaas, int, int]:
+    """Planeja com `pay_1` e troca o id direto no banco; devolve o fake, o lembrete e quantas
+    requisições o fake já tinha recebido."""
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
+    assert _rodar(url_banco, fake, "planejar") == CODIGO_OK
+    lembrete = lembrete_de_whatsapp(banco, "pay_1")
+    trocar_id_da_cobranca(banco, "pay_1", novo_id)
+    return fake, lembrete, len(fake.recebidas)
+
+
 def _linhas_fisicas(fluxo: io.StringIO) -> list[str]:
     """As linhas do log; cada uma começa com carimbo e nível e não tem caractere barrado."""
     linhas = fluxo.getvalue().split("\n")
@@ -88,8 +101,25 @@ def test_configurar_log_usa_o_formato_saneado(log_real):
     assert logging.getLogger("httpx").level == logging.WARNING
 
 
+# PR dos ids: o veículo do texto malicioso é uma linha antiga (o id gravado direto no banco). O
+# cliente não está autorizado, e esse portão vem antes da reconsulta: o id chega ao log.
 @pytest.mark.parametrize(("cru", "terminal", "log"), list(MALICIOSOS.values()), ids=list(MALICIOSOS))
 def test_linhas_de_log_saem_escapadas(banco, url_banco, log_real, cru, terminal, log):
+    fluxo, _ = log_real
+    fake, lembrete, antes = _linha_antiga(banco, url_banco, "pay_" + cru)
+
+    assert _rodar(url_banco, fake, "enviar") == CODIGO_OK  # não autorizado: bloqueio legítimo
+
+    [linha] = _com_evento(fluxo, "envio_nao_realizado")
+    assert _mensagem(linha) == (
+        f"envio_nao_realizado lembrete={lembrete} cobranca=pay_{log} motivo=nao_autorizado detalhe=None"
+    )
+    _linhas_fisicas(fluxo)
+    assert consultas_de_cobranca(fake, antes) == []
+
+
+@pytest.mark.parametrize(("cru", "terminal", "log"), list(MALICIOSOS.values()), ids=list(MALICIOSOS))
+def test_registro_rejeitado_sai_escapado_no_log(banco, url_banco, log_real, cru, terminal, log):
     fluxo, _ = log_real
 
     assert _rodar(url_banco, _fake_com_cobranca_orfa("pay_" + cru), "planejar") == CODIGO_FALHA
@@ -102,12 +132,8 @@ def test_linhas_de_log_saem_escapadas(banco, url_banco, log_real, cru, terminal,
 @pytest.mark.parametrize("caractere", IDS_FORA_DO_ASCII, ids=lambda c: f"U+{ord(c):04X}")
 def test_id_fora_do_ascii_sai_escapado_no_log(banco, url_banco, log_real, caractere):
     fluxo, _ = log_real
-    cobranca = "pay_1" + caractere
-    fake = FakeAsaas()
-    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
-    fake.adicionar_cobranca(cobranca, "cus_1", HOJE, valor="1234.50")
+    fake, _lembrete, antes = _linha_antiga(banco, url_banco, "pay_1" + caractere)
 
-    assert _rodar(url_banco, fake, "planejar") == CODIGO_OK
     assert _rodar(url_banco, fake, "enviar") == CODIGO_OK  # não autorizado: bloqueio legítimo
 
     [linha] = _com_evento(fluxo, "envio_nao_realizado")
@@ -115,17 +141,22 @@ def test_id_fora_do_ascii_sai_escapado_no_log(banco, url_banco, log_real, caract
         f" cobranca=pay_1{escape(caractere)} motivo=nao_autorizado detalhe=None"
     )
     _linhas_fisicas(fluxo)
+    assert consultas_de_cobranca(fake, antes) == []
 
 
 @pytest.mark.parametrize("texto", LEGITIMOS)
 def test_texto_legitimo_sai_igual_no_log(banco, url_banco, log_real, texto):
     fluxo, _ = log_real
+    fake, lembrete, antes = _linha_antiga(banco, url_banco, "pay_" + texto)
 
-    assert _rodar(url_banco, _fake_com_cobranca_orfa("pay_" + texto), "planejar") == CODIGO_FALHA
+    assert _rodar(url_banco, fake, "enviar") == CODIGO_OK  # não autorizado: bloqueio legítimo
 
-    [linha] = _com_evento(fluxo, "registro_rejeitado")
-    assert _mensagem(linha) == f"registro_rejeitado asaas_id=pay_{texto} motivo=cliente_ausente"
+    [linha] = _com_evento(fluxo, "envio_nao_realizado")
+    assert _mensagem(linha) == (
+        f"envio_nao_realizado lembrete={lembrete} cobranca=pay_{texto} motivo=nao_autorizado detalhe=None"
+    )
     _linhas_fisicas(fluxo)
+    assert consultas_de_cobranca(fake, antes) == []
 
 
 def test_status_desconhecido_sai_escapado_uma_vez_so(banco, url_banco, log_real):
