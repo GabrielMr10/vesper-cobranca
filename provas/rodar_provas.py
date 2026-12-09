@@ -46,6 +46,17 @@ PORTAO_NUMERO = "tests/unit/test_portoes.py::test_portao_numero_autorizado"
 CLI = "tests/integracao/test_cli.py"
 LOG = "tests/integracao/test_log_saneado.py"
 GUARDA = "tests/guarda/test_texto_versionado.py"
+API_ASAAS = "tests/unit/test_api_asaas.py"
+IDS_ASAAS = "tests/unit/test_ids_asaas.py"
+MODELOS_ASAAS = "tests/unit/test_modelos_asaas.py"
+SINCRONIZACAO = "tests/integracao/test_sincronizacao.py"
+# Segurança, PR dos ids: os três testes que provam uma camada de cada vez.
+IDS_ZERO_REQUISICOES = f"{API_ASAAS}::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]"
+IDS_CODIFICACAO = f"{API_ASAAS}::test_codificacao_segura_o_id_mesmo_sem_a_validacao[barra]"
+IDS_FORA_DO_BANCO = f"{SINCRONIZACAO}::test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca]"
+# Os dois testes do "sem eco" na reconsulta: a linha do `enviar` e a decisão da checagem.
+IDS_ENVIAR_SEM_O_ID = f"{CLI_ENVIO}::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]"
+IDS_DECISAO_SEM_O_ID = "tests/unit/test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id"
 CONCORRENCIA_ENVIO = (
     "tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada"
 )
@@ -230,6 +241,83 @@ MUTANTES: dict[str, Mutante] = {
         ("Right contains one more item: 'a.md:2:5: U+202E'",),  # o U+202E literal passou
         # Sem o repositório de teste em tmp_path, a guarda desligada passaria despercebida.
         verdes_com_mutante=(f"{GUARDA}::test_repositorio_sem_caractere_invisivel_literal",),
+    ),
+    # Segurança, PR dos ids. O id ruim dos alvos é `pay_Mq7Zx9Kd/x` (o marcador e uma barra).
+    "ids-a-sincronizacao-sem-validacao": Mutante(
+        "cliente_de_json e cobranca_de_json sem a conferência do formato do id e do customer",
+        (IDS_FORA_DO_BANCO,),
+        ("Left contains one more item: 'pay_Mq7Zx9Kd/x'",),  # o id fora do formato entrou no banco
+        # A reconsulta tem a validação própria: continua sem fazer requisição.
+        verdes_com_mutante=(IDS_ZERO_REQUISICOES,),
+    ),
+    "ids-b-reconsulta-sem-validacao": Mutante(
+        "obter_cobranca sem a conferência do id antes de montar a URL",
+        (IDS_ZERO_REQUISICOES,),
+        # a requisição saiu (codificada, porque a segunda camada continua)
+        ("Left contains one more item: b'/v3/payments/pay_Mq7Zx9Kd%2Fx'",),
+        # As outras duas camadas continuam de pé: a codificação e a validação da sincronização.
+        verdes_com_mutante=(IDS_CODIFICACAO, IDS_FORA_DO_BANCO),
+    ),
+    "ids-c-sem-codificacao": Mutante(
+        'obter_cobranca monta f"payments/{asaas_id}", sem segmento_de_caminho',
+        (IDS_CODIFICACAO,),
+        # com a validação desligada pelo teste, o caminho cru chegou ao transporte
+        ("At index 0 diff: b'/v3/payments/pay_Mq7Zx9Kd/x' != b'/v3/payments/pay_Mq7Zx9Kd%2Fx'",),
+        # A validação continua: com ela ligada, nenhuma requisição sai.
+        verdes_com_mutante=(IDS_ZERO_REQUISICOES,),
+    ),
+    "ids-d-match-com-cifrao": Mutante(
+        "os dois padrões com `$` no fim e `match` no lugar de `fullmatch`",
+        (f"{IDS_ASAAS}::test_cuidados_da_regex[cifrao]",),
+        ("id_de_cobranca_valido(('pay_' + '1\\n'))",),  # o id com quebra de linha no fim foi aceito
+        verdes_com_mutante=(f"{IDS_ASAAS}::test_cuidados_da_regex[w_acento]",),
+    ),
+    "ids-e-w-no-lugar-da-classe": Mutante(
+        r"`\w` no lugar de `[A-Za-z0-9_]` nos dois padrões",
+        (f"{IDS_ASAAS}::test_cuidados_da_regex[w_acento]",),
+        ("id_de_cobranca_valido(('pay_' + 'é'))",),  # a letra acentuada foi aceita
+        verdes_com_mutante=(f"{IDS_ASAAS}::test_cuidados_da_regex[cifrao]",),
+    ),
+    "ids-f-limite-65": Mutante(
+        "`{1,65}` no lugar de `{1,64}` nos dois padrões",
+        (f"{IDS_ASAAS}::test_limite[sessenta_e_cinco]",),
+        ("id_de_cobranca_valido(('pay_' + '" + "a" * 65 + "'))",),  # 65 caracteres foram aceitos
+        verdes_com_mutante=(f"{IDS_ASAAS}::test_limite[sessenta_e_quatro]",),
+    ),
+    "ids-g-ignorecase": Mutante(
+        "re.IGNORECASE nos dois padrões",
+        (f"{IDS_ASAAS}::test_prefixo_e_sensivel_a_maiusculas[prefixo_maiusculo]",),
+        ("id_de_cobranca_valido('PAY_1')",),  # o prefixo maiúsculo foi aceito
+        verdes_com_mutante=(f"{IDS_ASAAS}::test_cuidados_da_regex[w_acento]",),
+    ),
+    "ids-h-rejeitado-com-id-bruto": Mutante(
+        "_listar põe o id bruto do registro no Rejeitado, esteja ou não no formato",
+        (f"{API_ASAAS}::test_id_fora_do_formato_vira_rejeitado_sem_o_id[barra-cobranca]",),
+        (
+            "At index 0 diff: Rejeitado(asaas_id='pay_Mq7Zx9Kd/x', motivo='id fora do formato') "
+            "!= Rejeitado(asaas_id=None, motivo='id fora do formato')",
+        ),
+        # O modelo continua rejeitando o registro; o que voltou foi o eco do id.
+        verdes_com_mutante=(f"{MODELOS_ASAAS}::test_cobranca_com_id_fora_do_formato_e_rejeitada[barra]",),
+    ),
+    "ids-i-eco-na-reconsulta": Mutante(
+        "enviar_lembretes usa sempre o id do lembrete, também quando a reconsulta o recusou",
+        (IDS_ENVIAR_SEM_O_ID,),
+        # a linha do lembrete saiu com o id recusado no lugar do `-`
+        ("| pay_Mq7Zx9Kd/x | D0 | id_fora_do_formato | -' != '",),
+        # A recusa continua (nenhuma requisição sai), e a decisão da checagem continua sem o id.
+        verdes_com_mutante=(IDS_ZERO_REQUISICOES, IDS_DECISAO_SEM_O_ID),
+    ),
+    # Revisão final: o `ids-i` do plano juntava este bug ao de cima, e o alvo dele só provava o
+    # de cima (só com este, a linha do `enviar` continua com o `-`). Cada bug ficou com o seu
+    # mutante.
+    "ids-j-eco-na-decisao": Mutante(
+        "a checagem passa o id recusado a _nao_planejar: a Decisao e o log da checagem o repetem",
+        (IDS_DECISAO_SEM_O_ID,),
+        ("asaas_id: 'pay_Mq7Zx9Kd/x' != None",),  # a decisão voltou com o id recusado
+        # A orquestração segura o eco sozinha: a linha do `enviar` continua com o `-`. E nenhuma
+        # requisição sai.
+        verdes_com_mutante=(IDS_ENVIAR_SEM_O_ID, IDS_ZERO_REQUISICOES),
     ),
 }
 

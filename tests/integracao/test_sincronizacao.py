@@ -1,5 +1,6 @@
 """Sincronização só-leitura com o Asaas: tudo ou nada, sem tocar opt-out nem outra empresa."""
 
+import logging
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -7,6 +8,7 @@ import pytest
 import sqlalchemy as sa
 
 from tests.fakes.asaas_fake import FakeAsaas
+from tests.ids_externos import CASOS, MARCADOR, fora_do_formato
 from vesper_cobranca.asaas.api import ApiAsaas
 from vesper_cobranca.config import URL_SANDBOX, Segredo
 from vesper_cobranca.sincronizacao import FalhaSincronizacao, sincronizar
@@ -270,3 +272,53 @@ def test_cliente_ja_sincronizado_que_sumiu_da_listagem_rejeita_a_cobranca(banco,
 
     assert resultado.ids_cobrancas == ()
     assert [(r.asaas_id, r.motivo) for r in resultado.rejeitados] == [("pay_1", "cliente_ausente")]
+
+
+# Segurança, PR dos ids (CA1): id fora do formato não entra no banco, e o valor não é repetido.
+def _ids_da_tabela(banco, tabela: str) -> list[str]:
+    return [linha["asaas_id"] for linha in _linhas(banco, f"SELECT asaas_id FROM {tabela} ORDER BY asaas_id")]
+
+
+def _sem_o_marcador_no_log(caplog) -> bool:
+    return MARCADOR not in caplog.text and all(MARCADOR not in str(r.args) for r in caplog.records)
+
+
+@pytest.mark.parametrize("tipo", ["cobranca", "cliente"])
+@pytest.mark.parametrize("caso", CASOS)
+def test_id_fora_do_formato_nao_entra_no_banco(banco, vesper_id, caplog, tipo, caso):
+    caplog.set_level(logging.DEBUG)
+    fake = _fake_basico()
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE)
+    if tipo == "cobranca":
+        fake.adicionar_cobranca(fora_do_formato("pay_")[caso], "cus_1", HOJE)
+        tabela = "cobrancas"
+    else:
+        fake.adicionar_cliente(fora_do_formato("cus_")[caso])
+        tabela = "clientes"
+    mensagem = "id contém caractere nulo" if caso == "nulo" else "id fora do formato"
+
+    resultado = sincronizar(banco, _api(fake), vesper_id, HOJE, AGORA)
+
+    # A lista, e não a contagem: no vermelho ela mostra o id que entrou.
+    assert [i for i in _ids_da_tabela(banco, tabela) if MARCADOR in i] == []
+    assert (_ids_da_tabela(banco, "clientes"), _ids_da_tabela(banco, "cobrancas")) == (["cus_1"], ["pay_1"])
+    assert [(r.asaas_id, r.motivo) for r in resultado.rejeitados] == [(None, mensagem)]
+    assert _sem_o_marcador_no_log(caplog)
+
+
+# Review Focus 5: o cliente é rejeitado sem id, e a cobrança dele cai pelo `customer`, com o id dela.
+def test_cliente_com_id_ruim_e_a_cobranca_dele(banco, vesper_id, caplog):
+    caplog.set_level(logging.DEBUG)
+    cliente_ruim = fora_do_formato("cus_")["barra"]
+    fake = FakeAsaas()
+    fake.adicionar_cliente(cliente_ruim)
+    fake.adicionar_cobranca("pay_1", cliente_ruim, HOJE)
+
+    resultado = sincronizar(banco, _api(fake), vesper_id, HOJE, AGORA)
+
+    assert [(r.asaas_id, r.motivo) for r in resultado.rejeitados] == [
+        (None, "id fora do formato"),
+        ("pay_1", "customer fora do formato"),
+    ]
+    assert (_contar(banco, "clientes"), _contar(banco, "cobrancas")) == (0, 0)
+    assert _sem_o_marcador_no_log(caplog)

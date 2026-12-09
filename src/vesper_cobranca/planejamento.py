@@ -99,9 +99,17 @@ def planejar(engine: Engine, leitor: LeitorAsaas, relogio: Relogio, empresa_id: 
         (candidata.cobranca_id, decidir_com_checagem(leitor, candidata.asaas_id, candidata.cliente, hoje))
         for candidata in candidatas
     ]
-    for _, decisao in decisoes:
-        if decisao.motivo is not None:
-            nao_planejadas.append(NaoPlanejada(decisao.asaas_id, decisao.motivo.value, decisao.detalhe))
+    for cobranca_id, decisao in decisoes:
+        if decisao.motivo is None:
+            continue
+        if decisao.asaas_id is None:
+            # A reconsulta recusou o id (fora do formato). Segunda barreira: só acontece se a
+            # validação da sincronização falhar. O id não é repetido; o número interno acha a
+            # linha no banco.
+            detalhe: str | None = f"cobranca_interna={cobranca_id}"
+        else:
+            detalhe = decisao.detalhe
+        nao_planejadas.append(NaoPlanejada(decisao.asaas_id, decisao.motivo.value, detalhe))
 
     plano: list[ChaveLembrete] = [
         (cobranca_id, lembrete.etapa.value, lembrete.canal.value)
@@ -119,7 +127,10 @@ def planejar(engine: Engine, leitor: LeitorAsaas, relogio: Relogio, empresa_id: 
     # Lembretes decididos que a restrição única absorveu sem estarem na lista de hoje: etapa já
     # usada em outro dia (vencimento remarcado) ou cancelada hoje (cancelado é terminal). O
     # comportamento é o aceito no ADR-0001; aqui ele só deixa de ser silencioso.
-    asaas_por_cobranca = {cobranca_id: decisao.asaas_id for cobranca_id, decisao in decisoes}
+    # Só entra aqui quem tem lembrete no plano, e a decisão sem id (fora do formato) não tem.
+    asaas_por_cobranca = {
+        cobranca_id: decisao.asaas_id for cobranca_id, decisao in decisoes if decisao.asaas_id is not None
+    }
     for linha in sorted(absorvidos, key=lambda l: (asaas_por_cobranca[l.cobranca_id], l.etapa, l.canal)):
         asaas_id = asaas_por_cobranca[linha.cobranca_id]
         chave = f"{linha.etapa}/{linha.canal}"

@@ -12,6 +12,8 @@ import sqlalchemy as sa
 import vesper_cobranca
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.ids_externos import CASOS, MARCADOR, fora_do_formato
+from tests.integracao.id_no_banco import consultas_de_cobranca
 from tests.textos_externos import LEGITIMOS, MALICIOSOS, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 
@@ -345,18 +347,44 @@ def test_espacos_de_fora_saem_como_um_espaco_comum(banco, url_banco):
     assert linha in saida.split("\n")
 
 
+# PR dos ids: o id malicioso vindo do Asaas é rejeitado pelo formato e não é repetido. A
+# cobrança maliciosa é a única do teste, então qualquer `pay_` na saída seria eco. O saneamento
+# do id que ainda chega ao terminal (linha antiga no banco) está em test_cli_envio.py.
 @pytest.mark.parametrize(("cru", "terminal", "log"), _MALICIOSOS, ids=list(MALICIOSOS))
-def test_id_externo_sai_marcado(banco, url_banco, cru, terminal, log):
-    # Cobrança de cliente inexistente: rejeitada na sincronização, sem reconsulta pela URL.
-    fake = _fake()
-    fake.adicionar_cobranca("pay_" + cru, "cus_9", HOJE)
+def test_id_fora_do_formato_do_asaas_nao_chega_ao_terminal(banco, url_banco, cru, terminal, log):
+    fake = _fake(("pay_" + cru, HOJE))
 
     codigo, saida = _rodar(url_banco, fake)
 
     assert codigo == CODIGO_FALHA
-    assert f"pay_{terminal} | registro_rejeitado | cliente_ausente" in saida.split("\n")
+    assert "- | registro_rejeitado | id fora do formato" in saida.split("\n")
+    assert "pay_" not in saida
     assert linhas_com_barrado(saida) == []
-    assert [r.url.path for r in fake.requisicoes if "/payments/" in r.url.path] == []
+    assert consultas_de_cobranca(fake) == []
+
+
+# CA5 no terminal do `planejar`: o marcador do id recusado não aparece, nos três campos.
+@pytest.mark.parametrize("campo", ["id_do_cliente", "id_da_cobranca", "customer"])
+@pytest.mark.parametrize("caso", CASOS)
+def test_id_com_marcador_nao_aparece_no_planejar(banco, url_banco, campo, caso):
+    fake = _fake(("pay_1", HOJE))
+    motivo = "contém caractere nulo" if caso == "nulo" else "fora do formato"
+    if campo == "id_do_cliente":
+        fake.adicionar_cliente(fora_do_formato("cus_")[caso])
+        linha = f"- | registro_rejeitado | id {motivo}"
+    elif campo == "id_da_cobranca":
+        fake.adicionar_cobranca(fora_do_formato("pay_")[caso], "cus_1", HOJE)
+        linha = f"- | registro_rejeitado | id {motivo}"
+    else:
+        fake.adicionar_cobranca("pay_2", fora_do_formato("cus_")[caso], HOJE)
+        linha = f"pay_2 | registro_rejeitado | customer {motivo}"
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert linha in saida.split("\n")
+    assert MARCADOR not in saida
+    assert consultas_de_cobranca(fake) == [b"/v3/payments/pay_1"]
 
 
 @pytest.mark.parametrize("nome", LEGITIMOS)
@@ -369,3 +397,22 @@ def test_texto_legitimo_sai_igual(banco, url_banco, nome):
 
     assert codigo == CODIGO_OK
     assert f"pay_1 | {nome} | R$ 1.234,50 | {HOJE.isoformat()} | D0 | whatsapp | novo" in saida.split("\n")
+
+
+# Segurança, PR dos ids: a segunda barreira no terminal do `planejar`. Com a validação da
+# sincronização desligada, a reconsulta recusa o id, e a linha sai com o número interno.
+def test_segunda_barreira_no_planejar_sai_sem_o_id(banco, url_banco, monkeypatch):
+    monkeypatch.setattr("vesper_cobranca.asaas.modelos.id_de_cobranca_valido", lambda valor: True)
+    id_ruim = fora_do_formato("pay_")["barra"]
+    fake = _fake(("pay_1", HOJE), (id_ruim, HOJE))
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    with banco.connect() as conexao:
+        interno = conexao.execute(
+            sa.text("SELECT id FROM cobrancas WHERE asaas_id = :a"), {"a": id_ruim}
+        ).scalar_one()
+    assert codigo == CODIGO_FALHA
+    assert f"- | id_fora_do_formato | cobranca_interna={interno}" in saida.split("\n")
+    assert MARCADOR not in saida
+    assert consultas_de_cobranca(fake) == [b"/v3/payments/pay_1"]

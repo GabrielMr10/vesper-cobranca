@@ -11,7 +11,7 @@ from datetime import date
 from enum import StrEnum
 
 from vesper_cobranca.asaas.api import LeitorAsaas
-from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas, IdForaDoFormato
 from vesper_cobranca.asaas.modelos import CobrancaAsaas
 from vesper_cobranca.regra import ClienteParaRegra, CobrancaParaRegra, LembreteDoDia, etapas_de_hoje
 from vesper_cobranca.status import StatusInterno, StatusMapeado, mapear_status
@@ -26,12 +26,13 @@ class Motivo(StrEnum):
     APAGADA = "apagada_no_asaas"
     NAO_ENCONTRADA = "nao_encontrada_no_asaas"
     FALHA_CONSULTA = "falha_na_consulta"
+    ID_FORA_DO_FORMATO = "id_fora_do_formato"
     SEM_ETAPA_APOS_CHECAGEM = "sem_etapa_apos_checagem"
 
 
 @dataclass(frozen=True)
 class Decisao:
-    asaas_id: str
+    asaas_id: str | None  # None só quando o id está fora do formato: ele não é repetido
     lembretes: tuple[LembreteDoDia, ...]
     motivo: Motivo | None
     detalhe: str | None
@@ -41,7 +42,7 @@ class Decisao:
 
 
 def _nao_planejar(
-    asaas_id: str,
+    asaas_id: str | None,
     motivo: Motivo,
     detalhe: str | None,
     *,
@@ -58,6 +59,10 @@ def decidir_com_checagem(
 ) -> Decisao:
     try:
         atual = leitor.obter_cobranca(asaas_id)
+    except IdForaDoFormato:
+        # Nenhuma requisição saiu. O valor recusado não vai para a decisão nem para o log: quem
+        # chama identifica a cobrança por outro dado (o lembrete, o número interno).
+        return _nao_planejar(None, Motivo.ID_FORA_DO_FORMATO, None, falha=True)
     except CobrancaNaoEncontrada as falha:
         return _nao_planejar(asaas_id, Motivo.NAO_ENCONTRADA, falha.motivo, falha=True)
     except FalhaAsaas as falha:

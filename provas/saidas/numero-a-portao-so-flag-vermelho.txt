@@ -17,7 +17,7 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_telefone_mudou_depois_da_autorizacao_nao_envia
-1 failed in 0.68s
+1 failed in 0.40s
 
 $ pytest tests/integracao/test_cli_envio.py::test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
 (código de saída 1)
@@ -25,7 +25,7 @@ falhas de asserção com o sintoma esperado ["'autorizacao_mudou_antes_da_reserv
 F                                                                        [100%]
 ================================== FAILURES ===================================
 ___________ test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar ____________
-tests\integracao\test_cli_envio.py:307: in test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
+tests\integracao\test_cli_envio.py:309: in test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
     assert codigo == CODIGO_FALHA
 E   assert 0 == 1
 ----------------------------- Captured log setup ------------------------------
@@ -34,22 +34,22 @@ WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_000
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/customers?offset=0&limit=100 "HTTP/1.1 200 OK"
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments?dueDate%5Bge%5D=2026-03-07&dueDate%5Ble%5D=2026-03-13&offset=0&limit=100 "HTTP/1.1 200 OK"
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
-INFO     vesper_cobranca.planejamento:planejamento.py:139 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=2 cancelados=0 nao_planejadas=0 falha=False
+INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=2 cancelados=0 nao_planejadas=0 falha=False
 INFO     vesper_cobranca.autorizacao:autorizacao.py:126 autorizacao_whatsapp acao=autorizar cliente=cus_1 situacao=nova
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/customers?offset=0&limit=100 "HTTP/1.1 200 OK"
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments?dueDate%5Bge%5D=2026-03-07&dueDate%5Ble%5D=2026-03-13&offset=0&limit=100 "HTTP/1.1 200 OK"
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
-INFO     vesper_cobranca.planejamento:planejamento.py:139 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=0 cancelados=0 nao_planejadas=0 falha=False
+INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=0 cancelados=0 nao_planejadas=0 falha=False
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
-INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:141 envio_nao_realizado lembrete=2 cobranca=pay_1 motivo=autorizacao_mudou_antes_da_reserva detalhe=numero_autorizado_mudou
-INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:159 envio_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False
+INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:147 envio_nao_realizado lembrete=2 cobranca=pay_1 motivo=autorizacao_mudou_antes_da_reserva detalhe=numero_autorizado_mudou
+INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:165 envio_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli_envio.py::test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
-1 failed in 0.90s
+1 failed in 0.50s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_portoes.py::test_portao_numero_autorizado
 (código de saída 0)
 ...                                                                      [100%]
-3 passed in 0.07s
+3 passed in 0.05s
 

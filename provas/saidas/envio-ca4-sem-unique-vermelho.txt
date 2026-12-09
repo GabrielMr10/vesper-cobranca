@@ -609,11 +609,11 @@ FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultan
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[47]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[48]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[49]
-50 failed in 6.85s
+50 failed in 5.58s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio.py::test_reexecucao_nao_reenvia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.59s
+1 passed in 0.30s
 

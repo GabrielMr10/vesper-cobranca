@@ -1,0 +1,15 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index 06500b4..19d2b41 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -141,9 +141,7 @@ def enviar_lembretes(
+         # Sem eco: o id que a reconsulta recusou (fora do formato) não é repetido no log nem na
+         # saída. O operador acha a linha pelo número do lembrete. Em todo outro motivo, o id
+         # aparece como sempre.
+-        cobranca = (
+-            None if resultado.motivo == Motivo.ID_FORA_DO_FORMATO.value else lembrete.cobranca_asaas_id
+-        )
++        cobranca = lembrete.cobranca_asaas_id  # MUTANTE: sempre o id do lembrete
+         log.log(
+             logging.WARNING if resultado.falha else logging.INFO,
+             "envio_nao_realizado lembrete=%d cobranca=%s motivo=%s detalhe=%s",

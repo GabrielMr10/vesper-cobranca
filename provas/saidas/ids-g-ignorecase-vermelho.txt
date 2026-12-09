@@ -1,0 +1,23 @@
+MUTANTE ids-g-ignorecase: re.IGNORECASE nos dois padrões
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_ids_asaas.py::test_prefixo_e_sensivel_a_maiusculas[prefixo_maiusculo]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["id_de_cobranca_valido('PAY_1')"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________ test_prefixo_e_sensivel_a_maiusculas[prefixo_maiusculo] ___________
+tests\unit\test_ids_asaas.py:89: in test_prefixo_e_sensivel_a_maiusculas
+    assert id_de_cobranca_valido(cobranca) is False
+E   AssertionError: assert True is False
+E    +  where True = id_de_cobranca_valido('PAY_1')
+=========================== short test summary info ===========================
+FAILED tests/unit/test_ids_asaas.py::test_prefixo_e_sensivel_a_maiusculas[prefixo_maiusculo]
+1 failed in 0.09s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_ids_asaas.py::test_cuidados_da_regex[w_acento]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+

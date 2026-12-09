@@ -7,10 +7,12 @@ Corpo lido com `json_sem_float` (valores monetários como Decimal).
 from collections.abc import Callable
 from datetime import date
 from typing import Any, Protocol, TypeVar
+from urllib.parse import quote
 
 import httpx
 
-from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas, IdForaDoFormato
+from vesper_cobranca.asaas.ids import id_de_cliente_valido, id_de_cobranca_valido
 from vesper_cobranca.asaas.modelos import (
     ClienteAsaas,
     CobrancaAsaas,
@@ -69,18 +71,24 @@ class ApiAsaas(LeitorAsaas):
 
     # ---- leitura ---------------------------------------------------------------------------
     def listar_clientes(self) -> Listagem[ClienteAsaas]:
-        return self._listar("customers", {}, cliente_de_json)
+        return self._listar("customers", {}, cliente_de_json, id_de_cliente_valido)
 
     def listar_cobrancas(self, vencimento_de: date, vencimento_ate: date) -> Listagem[CobrancaAsaas]:
         filtros = {
             "dueDate[ge]": vencimento_de.isoformat(),
             "dueDate[le]": vencimento_ate.isoformat(),
         }
-        return self._listar("payments", filtros, cobranca_de_json)
+        return self._listar("payments", filtros, cobranca_de_json, id_de_cobranca_valido)
 
     def obter_cobranca(self, asaas_id: str) -> CobrancaAsaas:
+        # Primeira camada, o mais perto da URL: id fora do formato não gera requisição. Vale para
+        # o `planejar` e para o `enviar`, que lê do banco lembretes de linhas antigas.
+        if not id_de_cobranca_valido(asaas_id):
+            raise IdForaDoFormato()
+        # Segunda camada, independente da primeira: o id vai codificado como um segmento.
+        caminho = f"payments/{segmento_de_caminho(asaas_id)}"
         try:
-            corpo = self._get(f"payments/{asaas_id}", {})
+            corpo = self._get(caminho, {})
         except FalhaAsaas as falha:
             if falha.motivo == "http_404":
                 raise CobrancaNaoEncontrada() from None
@@ -106,7 +114,11 @@ class ApiAsaas(LeitorAsaas):
             raise FalhaAsaas("json_malformado") from None
 
     def _listar(
-        self, caminho: str, filtros: dict[str, str], converter: Callable[[Any], T]
+        self,
+        caminho: str,
+        filtros: dict[str, str],
+        converter: Callable[[Any], T],
+        id_valido: Callable[[object], bool],
     ) -> Listagem[T]:
         itens: list[T] = []
         rejeitados: list[Rejeitado] = []
@@ -122,6 +134,8 @@ class ApiAsaas(LeitorAsaas):
             ):
                 raise FalhaAsaas("resposta_invalida")
             pagina = corpo["data"]
+            # O progresso da paginação usa o id bruto, só em memória: uma página inteira de ids
+            # fora do formato não é "paginação que não avança". Ele nunca é impresso.
             ids_da_pagina = {i for i in map(_id_do_registro, pagina) if i is not None}
             progrediu = not ids_da_pagina <= ids_brutos_vistos
             ids_brutos_vistos |= ids_da_pagina
@@ -129,7 +143,9 @@ class ApiAsaas(LeitorAsaas):
                 try:
                     item = converter(registro)
                 except RegistroInvalido as erro:
-                    rejeitados.append(Rejeitado(_id_do_registro(registro), str(erro)))
+                    # O `Rejeitado` vai para o terminal e para o log: só leva um id no formato.
+                    bruto = _id_do_registro(registro)
+                    rejeitados.append(Rejeitado(bruto if id_valido(bruto) else None, str(erro)))
                     continue
                 asaas_id = item.asaas_id  # type: ignore[attr-defined]
                 if asaas_id in vistos:
@@ -143,6 +159,23 @@ class ApiAsaas(LeitorAsaas):
                 # seguir seria laço infinito gastando a cota de requisições da conta.
                 raise FalhaAsaas("paginacao_inconsistente")
             offset += len(pagina)
+
+
+def segmento_de_caminho(valor: str) -> str:
+    """Segunda camada: o valor como UM segmento de caminho, com tudo codificado (`safe=""`).
+
+    Vale mesmo para um id já validado. Três valores a codificação não segura, porque o `quote`
+    não mexe em ponto e o httpx resolve o segmento: vazio, `.` e `..` sairiam como
+    `/v3/payments/`, `/v3/payments` e `/v3`. Eles são recusados aqui, e também o valor que o
+    UTF-8 não codifica (surrogate isolado). A exceção não leva o valor.
+    """
+    try:
+        segmento = quote(valor, safe="")
+    except UnicodeEncodeError:
+        raise IdForaDoFormato() from None
+    if segmento in ("", ".", ".."):
+        raise IdForaDoFormato()
+    return segmento
 
 
 def _id_do_registro(registro: Any) -> str | None:

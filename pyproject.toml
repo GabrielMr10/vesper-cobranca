@@ -50,9 +50,23 @@ only_mutate = [
     "src/vesper_cobranca/envio/portoes.py",
     # Segurança, PR A: saneamento do texto externo
     "src/vesper_cobranca/saneamento.py",
+    # Segurança, PR dos ids: o formato dos ids do Asaas e os módulos que o usam sem banco
+    "src/vesper_cobranca/asaas/ids.py",
+    "src/vesper_cobranca/asaas/erros.py",
+    "src/vesper_cobranca/asaas/modelos.py",
+    "src/vesper_cobranca/asaas/api.py",
 ]
 # Só testes unitários: o container não tem Postgres. test_rodar_provas.py testa a ferramenta da P1
 # (provas/, fora da imagem do mutmut), não os módulos mutados.
-pytest_add_cli_args_test_selection = ["tests/unit", "--ignore=tests/unit/test_rodar_provas.py"]
+# Um teste fica fora da rodada: ele confere a LINHA e o NOME da função `ApiAsaas._get`, e o mutmut
+# grava o original e cada mutante no mesmo arquivo, com outro nome (`..._get__mutmut_orig`). No
+# código instrumentado o trecho procurado aparece 15 vezes (1 no original) e o nome da função é
+# outro: o teste não tem como passar ali. Ele continua igual na suíte e no CI, e o alvo dele
+# (`cli.local_do_erro`) não é mutado.
+pytest_add_cli_args_test_selection = [
+    "tests/unit",
+    "--ignore=tests/unit/test_rodar_provas.py",
+    "--deselect=tests/unit/test_local_do_erro.py::test_erro_nascido_numa_biblioteca_aponta_a_linha_do_projeto_que_a_chamou",
+]
 # O teste "documento = código" dos modelos de WhatsApp lê docs/modelos-whatsapp.md.
 also_copy = ["docs"]

@@ -23,7 +23,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Connection, Engine
 
 from vesper_cobranca.asaas.api import LeitorAsaas
-from vesper_cobranca.checagem import decidir_com_checagem
+from vesper_cobranca.checagem import Motivo, decidir_com_checagem
 from vesper_cobranca.db.modelos import Cliente, Cobranca, Envio, LembretePlanejado
 from vesper_cobranca.envio.enviador import EnviadorWhatsApp, FalhaEnviador, MensagemWhatsApp
 from vesper_cobranca.envio.janela import dentro_da_janela
@@ -72,7 +72,7 @@ class Enviado:
 @dataclass(frozen=True)
 class NaoEnviado:
     lembrete_id: int
-    cobranca_asaas_id: str
+    cobranca_asaas_id: str | None  # None só quando a reconsulta recusou o id (fora do formato)
     etapa: Etapa
     motivo: str
     detalhe: str | None
@@ -138,18 +138,24 @@ def enviar_lembretes(
             enviados.append(resultado)
             continue
         houve_falha = houve_falha or resultado.falha
+        # Sem eco: o id que a reconsulta recusou (fora do formato) não é repetido no log nem na
+        # saída. O operador acha a linha pelo número do lembrete. Em todo outro motivo, o id
+        # aparece como sempre.
+        cobranca = (
+            None if resultado.motivo == Motivo.ID_FORA_DO_FORMATO.value else lembrete.cobranca_asaas_id
+        )
         log.log(
             logging.WARNING if resultado.falha else logging.INFO,
             "envio_nao_realizado lembrete=%d cobranca=%s motivo=%s detalhe=%s",
             lembrete.lembrete_id,
-            lembrete.cobranca_asaas_id,
+            cobranca,
             resultado.motivo,
             resultado.detalhe,
         )
         nao_enviados.append(
             NaoEnviado(
                 lembrete.lembrete_id,
-                lembrete.cobranca_asaas_id,
+                cobranca,
                 lembrete.etapa,
                 resultado.motivo,
                 resultado.detalhe,

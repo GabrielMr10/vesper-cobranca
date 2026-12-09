@@ -72,7 +72,8 @@ class FakeAsaas:
         self._falhas: list[dict[str, Any]] = []
         self._chamadas: dict[tuple[str, str | None], int] = {}
         self._trava = threading.Lock()
-        self.requisicoes: list[httpx.Request] = []
+        self.requisicoes: list[httpx.Request] = []  # só as de rota conhecida
+        self.recebidas: list[httpx.Request] = []  # tudo o que chegou, antes do roteamento
         self.ao_consultar_cobranca: Callable[[str], None] | None = None
         self.ao_listar: Callable[[Rota, int], None] | None = None
 
@@ -146,6 +147,8 @@ class FakeAsaas:
 
     # ---- servidor --------------------------------------------------------------------------
     def _responder(self, request: httpx.Request) -> httpx.Response:
+        with self._trava:
+            self.recebidas.append(request)
         caminho = request.url.path
         if not caminho.startswith(PREFIXO + "/"):
             return _erro(404, "not_found", "endpoint inexistente")

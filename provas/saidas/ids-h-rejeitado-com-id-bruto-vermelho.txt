@@ -1,0 +1,25 @@
+MUTANTE ids-h-rejeitado-com-id-bruto: _listar põe o id bruto do registro no Rejeitado, esteja ou não no formato
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_api_asaas.py::test_id_fora_do_formato_vira_rejeitado_sem_o_id[barra-cobranca]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["At index 0 diff: Rejeitado(asaas_id='pay_Mq7Zx9Kd/x', motivo='id fora do formato') != Rejeitado(asaas_id=None, motivo='id fora do formato')"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______ test_id_fora_do_formato_vira_rejeitado_sem_o_id[barra-cobranca] _______
+tests\unit\test_api_asaas.py:273: in test_id_fora_do_formato_vira_rejeitado_sem_o_id
+    assert listagem.rejeitados == (Rejeitado(None, _mensagem_do_formato("id", caso)),)
+E   AssertionError: assert (Rejeitado(as...do formato'),) == (Rejeitado(as...do formato'),)
+E     
+E     At index 0 diff: Rejeitado(asaas_id='pay_Mq7Zx9Kd/x', motivo='id fora do formato') != Rejeitado(asaas_id=None, motivo='id fora do formato')
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/unit/test_api_asaas.py::test_id_fora_do_formato_vira_rejeitado_sem_o_id[barra-cobranca]
+1 failed in 0.11s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_modelos_asaas.py::test_cobranca_com_id_fora_do_formato_e_rejeitada[barra]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.04s
+

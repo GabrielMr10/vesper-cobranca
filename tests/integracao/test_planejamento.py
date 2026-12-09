@@ -1,11 +1,14 @@
 """Planejamento de ponta a ponta (banco real + Asaas falso): CA1, CA2, CA3, CA4 sequencial, CA6, CA7."""
 
+import logging
 from datetime import date, datetime, timedelta, timezone
 
 import sqlalchemy as sa
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.ids_externos import MARCADOR, fora_do_formato
+from tests.integracao.id_no_banco import consultas_de_cobranca, trocar_id_da_cobranca
 from vesper_cobranca.asaas.api import ApiAsaas
 from vesper_cobranca.config import URL_SANDBOX, Segredo
 from vesper_cobranca.planejamento import NaoPlanejada, planejar
@@ -320,3 +323,55 @@ def test_cancelado_hoje_aparece_em_nao_planejadas_na_reexecucao(banco, vesper_id
         NaoPlanejada("pay_1", "cancelado_hoje", "D0/email"),
         NaoPlanejada("pay_1", "cancelado_hoje", "D0/whatsapp"),
     )
+
+
+# Segurança, PR dos ids: o `planejar` só reconsulta ids que a sincronização acabou de validar.
+ID_RUIM = fora_do_formato("pay_")["barra"]
+
+
+def _id_interno(banco, asaas_id: str) -> int:
+    with banco.connect() as conexao:
+        return conexao.execute(
+            sa.text("SELECT id FROM cobrancas WHERE asaas_id = :a"), {"a": asaas_id}
+        ).scalar_one()
+
+
+def test_segunda_barreira_no_planejar(banco, vesper_id, monkeypatch, caplog):
+    caplog.set_level(logging.DEBUG)
+    # Desliga SÓ a validação da sincronização, como se ela falhasse: a reconsulta é a segunda barreira.
+    monkeypatch.setattr("vesper_cobranca.asaas.modelos.id_de_cobranca_valido", lambda valor: True)
+    fake = _fake(("pay_1", HOJE, "PENDING"), (ID_RUIM, HOJE, "PENDING"))
+
+    relatorio = _planejar(banco, fake, vesper_id)
+
+    interno = _id_interno(banco, ID_RUIM)
+    assert relatorio.nao_planejadas == (
+        NaoPlanejada(None, "id_fora_do_formato", f"cobranca_interna={interno}"),
+    )
+    assert {linha[0] for linha in _lista(relatorio)} == {"pay_1"}
+    assert {linha[0] for linha in _lembretes(banco)} == {"pay_1"}
+    assert relatorio.houve_falha is True
+    assert consultas_de_cobranca(fake) == [b"/v3/payments/pay_1"]
+    assert MARCADOR not in repr(relatorio)
+    assert MARCADOR not in caplog.text and all(MARCADOR not in str(r.args) for r in caplog.records)
+
+
+# Review Focus 1: uma linha antiga com id fora do formato e lembrete planejado para hoje. No
+# `planejar` seguinte ela não entra no plano, o lembrete dela é cancelado e o id não é repetido.
+def test_planejar_seguinte_cancela_o_lembrete_da_linha_antiga(banco, vesper_id, caplog):
+    fake = _fake(("pay_1", HOJE, "PENDING"))
+    _planejar(banco, fake, vesper_id)
+    trocar_id_da_cobranca(banco, "pay_1", ID_RUIM)
+    caplog.set_level(logging.DEBUG)
+
+    relatorio = _planejar(banco, fake, vesper_id, MAIS_TARDE)
+
+    assert [(linha[0], linha[4]) for linha in _lembretes(banco)] == [
+        ("pay_1", "planejado"),
+        ("pay_1", "planejado"),
+        (ID_RUIM, "cancelado"),
+        (ID_RUIM, "cancelado"),
+    ]
+    assert relatorio.cancelados == 2
+    assert MARCADOR not in repr(relatorio)
+    assert MARCADOR not in caplog.text and all(MARCADOR not in str(r.args) for r in caplog.records)

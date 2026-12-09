@@ -1,0 +1,35 @@
+MUTANTE ids-i-eco-na-reconsulta: enviar_lembretes usa sempre o id do lembrete, também quando a reconsulta o recusou
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_cli_envio.py::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["| pay_Mq7Zx9Kd/x | D0 | id_fora_do_formato | -' != '"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______ test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra] ________
+tests\integracao\test_cli_envio.py:482: in test_id_fora_do_formato_no_banco_nao_consulta_nem_envia
+    assert [linha for linha in saida.split("\n") if linha.startswith(f"{lembrete} | ")] == [
+E   AssertionError: assert ['2 | pay_Mq7..._formato | -'] == ['2 | - | D0 ..._formato | -']
+E     
+E     At index 0 diff: '2 | pay_Mq7Zx9Kd/x | D0 | id_fora_do_formato | -' != '2 | - | D0 | id_fora_do_formato | -'
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+WARNING  vesper_cobranca.checagem:checagem.py:53 cobranca_nao_planejada cobranca=None motivo=id_fora_do_formato detalhe=None
+WARNING  vesper_cobranca.envio.orquestracao:orquestracao.py:145 envio_nao_realizado lembrete=2 cobranca=pay_Mq7Zx9Kd/x motivo=id_fora_do_formato detalhe=None
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli_envio.py::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]
+1 failed in 0.64s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.04s
+
+$ pytest tests/unit/test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.07s
+

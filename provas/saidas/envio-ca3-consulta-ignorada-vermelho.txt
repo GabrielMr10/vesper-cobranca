@@ -16,8 +16,8 @@ E     Use -v to get more diff
 ----------------------------- Captured log setup ------------------------------
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 ------------------------------ Captured log call ------------------------------
-WARNING  vesper_cobranca.checagem:checagem.py:52 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
+WARNING  vesper_cobranca.checagem:checagem.py:53 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_pagou_depois_do_planejar_nao_recebe
-1 failed in 0.75s
+1 failed in 0.37s
 

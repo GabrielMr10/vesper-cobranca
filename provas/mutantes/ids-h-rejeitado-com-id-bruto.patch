@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/asaas/api.py b/src/vesper_cobranca/asaas/api.py
+index d0a1c56..21e2fff 100644
+--- a/src/vesper_cobranca/asaas/api.py
++++ b/src/vesper_cobranca/asaas/api.py
+@@ -145,7 +145,7 @@ class ApiAsaas(LeitorAsaas):
+                 except RegistroInvalido as erro:
+                     # O `Rejeitado` vai para o terminal e para o log: só leva um id no formato.
+                     bruto = _id_do_registro(registro)
+-                    rejeitados.append(Rejeitado(bruto if id_valido(bruto) else None, str(erro)))
++                    rejeitados.append(Rejeitado(bruto, str(erro)))  # MUTANTE: o id bruto
+                     continue
+                 asaas_id = item.asaas_id  # type: ignore[attr-defined]
+                 if asaas_id in vistos:
