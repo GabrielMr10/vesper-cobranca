@@ -7,7 +7,7 @@ falhas de asserção com o sintoma esperado ['\x1b[2J']: 1 (de 1 falhas)
 F                                                                        [100%]
 ================================== FAILURES ===================================
 __________________ test_linhas_de_log_saem_escapadas[achado] __________________
-tests\integracao\test_log_saneado.py:96: in test_linhas_de_log_saem_escapadas
+tests\integracao\test_log_saneado.py:98: in test_linhas_de_log_saem_escapadas
     assert _mensagem(linha) == f"registro_rejeitado asaas_id=pay_{log} motivo=cliente_ausente"
 E   AssertionError: assert 'registro_rej...iente_ausente' == 'registro_rej...iente_ausente'
 E     
@@ -21,11 +21,11 @@ WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_000
 WARNING  vesper_cobranca.sincronizacao:sincronizacao.py:135 registro_rejeitado asaas_id=pay_Guto\x1b[2J\x1b]0;x\x07 \u202eLTDA motivo=cliente_ausente\nINFO     vesper_cobranca.planejamento:planejamento.py:139 planejamento_concluido hoje=2026-03-10 na_lista=0 novos=0 cancelados=0 nao_planejadas=1 falha=True
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_log_saneado.py::test_linhas_de_log_saem_escapadas[achado]
-1 failed in 0.40s
+1 failed in 0.74s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_cli.py::test_nome_externo_sai_marcado[achado]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.34s
+1 passed in 0.50s
 

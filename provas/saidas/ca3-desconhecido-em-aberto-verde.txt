@@ -2,5 +2,5 @@ MUTANTE ca3-desconhecido-em-aberto DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta
 (código de saída 0)
 ......                                                                   [100%]
-6 passed in 0.02s
+6 passed in 0.06s
 

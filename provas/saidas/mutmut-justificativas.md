@@ -215,7 +215,8 @@ CLI, o handler do log e a orquestração não são lógica pura: quem as prova �
 | 1ª | 628 | 611 | 2 | 0 | 0 | 15 |
 | 2ª (ids de teste só com ASCII simples) | 628 | 624 | 4 | 0 | 0 | 0 |
 | 3ª (casos na fronteira do plano básico) | 628 | 626 | 2 | 0 | 0 | 0 |
-| **4ª** (depois da revisão final: `status.py` sem o `repr`) | **627** | **625** | **2** | 0 | 0 | 0 |
+| 4ª (depois da revisão final: `status.py` sem o `repr`) | 627 | 625 | 2 | 0 | 0 | 0 |
+| **5ª** (Zl e Zp nas categorias barradas) | **627** | **625** | **2** | 0 | 0 | 0 |
 
 ## Os 15 suspeitos da 1ª rodada: ids de teste com aspas e barras
 
@@ -242,8 +243,15 @@ falhou (1 falha, 7 passam). Sem o mutante, os 8 passam. Na 3ª rodada os dois mo
 ## A 4ª rodada: o `status.py` mudou na revisão final
 
 A revisão final achou o log do status desconhecido escapado duas vezes: `repr` e depois o
-formatador. O status passou a ir entre aspas, sem `repr`, e o total caiu de 628 para 627. A 4ª
-rodada é a da verificação do zero, sobre o código final.
+formatador. O status passou a ir entre aspas, sem `repr`, e o total caiu de 628 para 627.
+
+## A 5ª rodada: Zl e Zp nas categorias barradas
+
+Por decisão do dono (2026-12-09), U+2028 e U+2029 passaram a ser barrados: as categorias Zl e Zp
+entraram em `CATEGORIAS_BARRADAS`. O total não mudou, porque o mutmut só muta funções e o
+conjunto é uma constante do módulo. Quem prova o conjunto é `test_categorias_barradas`, que
+compara o conjunto exato, e `test_barrado`, com os dois caracteres. A 5ª rodada é sobre o código
+final.
 
 ## Resultado
 
