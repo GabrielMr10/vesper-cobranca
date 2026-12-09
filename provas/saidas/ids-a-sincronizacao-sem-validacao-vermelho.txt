@@ -1,0 +1,30 @@
+MUTANTE ids-a-sincronizacao-sem-validacao: cliente_de_json e cobranca_de_json sem a conferência do formato do id e do customer
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_sincronizacao.py::test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["Left contains one more item: 'pay_Mq7Zx9Kd/x'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________ test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca] __________
+tests\integracao\test_sincronizacao.py:303: in test_id_fora_do_formato_nao_entra_no_banco
+    assert [i for i in _ids_da_tabela(banco, tabela) if MARCADOR in i] == []
+E   AssertionError: assert ['pay_Mq7Zx9Kd/x'] == []
+E     
+E     Left contains one more item: 'pay_Mq7Zx9Kd/x'
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/customers?offset=0&limit=100 "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments?dueDate%5Bge%5D=2026-03-07&dueDate%5Ble%5D=2026-03-13&offset=0&limit=100 "HTTP/1.1 200 OK"
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_sincronizacao.py::test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca]
+1 failed in 0.65s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.11s
+

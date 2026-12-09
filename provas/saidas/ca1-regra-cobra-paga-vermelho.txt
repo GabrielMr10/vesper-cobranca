@@ -55,7 +55,7 @@ FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0-bloqueada]
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-paga]
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-bloqueada]
-6 failed, 3 passed in 0.29s
+6 failed, 3 passed in 0.35s
 
 $ pytest tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
 (código de saída 1)
@@ -63,7 +63,7 @@ falhas de asserção com o sintoma esperado ['first extra item: LembreteDoDia(',
 F                                                                        [100%]
 ================================== FAILURES ===================================
 _____________ test_pagou_antes_da_sincronizacao_nao_e_consultado ______________
-tests\integracao\test_planejamento.py:108: in test_pagou_antes_da_sincronizacao_nao_e_consultado
+tests\integracao\test_planejamento.py:111: in test_pagou_antes_da_sincronizacao_nao_e_consultado
     assert _consultas(fake) == []
 E   AssertionError: assert ['pay_1'] == []
 E     
@@ -72,7 +72,7 @@ E     Use -v to get more diff
 ----------------------------- Captured log setup ------------------------------
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 ------------------------------ Captured log call ------------------------------
-WARNING  vesper_cobranca.checagem:checagem.py:52 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
+WARNING  vesper_cobranca.checagem:checagem.py:53 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
 1 failed in 0.70s
@@ -81,5 +81,5 @@ FAILED tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_
 $ pytest tests/unit/test_checagem.py::test_paga_na_checagem_nao_planeja
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 0.07s
+4 passed in 0.06s
 

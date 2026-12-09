@@ -1,0 +1,23 @@
+MUTANTE ids-f-limite-65: `{1,65}` no lugar de `{1,64}` nos dois padrões
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_ids_asaas.py::test_limite[sessenta_e_cinco]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["id_de_cobranca_valido(('pay_' + 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'))"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________________ test_limite[sessenta_e_cinco] ________________________
+tests\unit\test_ids_asaas.py:62: in test_limite
+    assert id_de_cobranca_valido("pay_" + sufixo) is esperado
+E   AssertionError: assert True is False
+E    +  where True = id_de_cobranca_valido(('pay_' + 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'))
+=========================== short test summary info ===========================
+FAILED tests/unit/test_ids_asaas.py::test_limite[sessenta_e_cinco] - Assertio...
+1 failed in 0.19s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_ids_asaas.py::test_limite[sessenta_e_quatro]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.05s
+

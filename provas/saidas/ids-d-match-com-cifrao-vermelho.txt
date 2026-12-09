@@ -1,0 +1,23 @@
+MUTANTE ids-d-match-com-cifrao: os dois padrões com `$` no fim e `match` no lugar de `fullmatch`
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_ids_asaas.py::test_cuidados_da_regex[cifrao]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["id_de_cobranca_valido(('pay_' + '1\\n'))"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________________ test_cuidados_da_regex[cifrao] ________________________
+tests\unit\test_ids_asaas.py:79: in test_cuidados_da_regex
+    assert id_de_cobranca_valido("pay_" + sufixo) is False
+E   AssertionError: assert True is False
+E    +  where True = id_de_cobranca_valido(('pay_' + '1\n'))
+=========================== short test summary info ===========================
+FAILED tests/unit/test_ids_asaas.py::test_cuidados_da_regex[cifrao] - Asserti...
+1 failed in 0.20s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_ids_asaas.py::test_cuidados_da_regex[w_acento]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.06s
+

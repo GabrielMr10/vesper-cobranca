@@ -17,11 +17,11 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_telefone_muda_durante_a_execucao_nao_envia
-1 failed in 0.73s
+1 failed in 0.76s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio.py::test_reautorizado_com_outro_numero_durante_a_execucao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.62s
+1 passed in 0.57s
 
