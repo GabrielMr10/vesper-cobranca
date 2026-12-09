@@ -10,7 +10,7 @@ from typing import Any, Protocol, TypeVar
 
 import httpx
 
-from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas, IdForaDoFormato
 from vesper_cobranca.asaas.ids import id_de_cliente_valido, id_de_cobranca_valido
 from vesper_cobranca.asaas.modelos import (
     ClienteAsaas,
@@ -80,6 +80,10 @@ class ApiAsaas(LeitorAsaas):
         return self._listar("payments", filtros, cobranca_de_json, id_de_cobranca_valido)
 
     def obter_cobranca(self, asaas_id: str) -> CobrancaAsaas:
+        # Primeira camada, o mais perto da URL: id fora do formato não gera requisição. Vale para
+        # o `planejar` e para o `enviar`, que lê do banco lembretes de linhas antigas.
+        if not id_de_cobranca_valido(asaas_id):
+            raise IdForaDoFormato()
         try:
             corpo = self._get(f"payments/{asaas_id}", {})
         except FalhaAsaas as falha:

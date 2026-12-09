@@ -6,9 +6,16 @@ import httpx
 import pytest
 
 from tests.fakes.asaas_fake import FakeAsaas
-from tests.ids_externos import CASOS, MARCADOR, NAO_TEXTO, NAO_TEXTO_IDS, fora_do_formato
+from tests.ids_externos import (
+    CASOS,
+    COBRANCAS_ACEITAS,
+    MARCADOR,
+    NAO_TEXTO,
+    NAO_TEXTO_IDS,
+    fora_do_formato,
+)
 from vesper_cobranca.asaas.api import ApiAsaas
-from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas, IdForaDoFormato
 from vesper_cobranca.asaas.modelos import ClienteAsaas, CobrancaAsaas, Rejeitado
 from vesper_cobranca.config import URL_SANDBOX, ConfiguracaoInvalida, Segredo
 
@@ -322,3 +329,66 @@ def test_pagina_so_de_ids_ruins_nao_interrompe_a_paginacao():
     assert [r.url.params["offset"] for r in _listagens(fake, "/v3/payments")] == ["0", "2"]
     assert [c.asaas_id for c in listagem.itens] == ["pay_zz"]
     assert listagem.rejeitados == (Rejeitado(None, "id fora do formato"),) * 2
+
+
+# Segurança, PR dos ids (CA2): a reconsulta confere o id antes de montar a URL.
+def _api_que_anota() -> tuple[ApiAsaas, list[httpx.Request]]:
+    """Uma `ApiAsaas` sobre um transporte que guarda TODA requisição e responde 404.
+
+    O `FakeAsaas` não serve para contar zero requisições por `requisicoes`: ele só guarda ali as
+    de rota conhecida, e um id com `/` cairia fora dela.
+    """
+    vistas: list[httpx.Request] = []
+
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        vistas.append(requisicao)
+        return httpx.Response(404, json={"errors": [{"code": "not_found", "description": "simulado"}]})
+
+    return ApiAsaas(URL_SANDBOX, Segredo(CANARIO), transporte=httpx.MockTransport(responder)), vistas
+
+
+_IDS_RECUSADOS = [
+    *(pytest.param(valor, id=caso) for caso, valor in fora_do_formato("pay_").items()),
+    pytest.param("pay_", id="so_o_prefixo"),
+    pytest.param("", id="vazio"),
+    pytest.param(".", id="um_ponto"),
+    pytest.param("..", id="dois_pontos"),
+    *(pytest.param(valor, id=nome) for valor, nome in zip(NAO_TEXTO, NAO_TEXTO_IDS, strict=True)),
+]
+
+
+@pytest.mark.parametrize("valor", _IDS_RECUSADOS)
+def test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao(valor):
+    api, vistas = _api_que_anota()
+
+    with pytest.raises(FalhaAsaas) as erro:
+        api.obter_cobranca(valor)
+
+    assert (erro.value.motivo, [r.url.raw_path for r in vistas]) == ("id_fora_do_formato", [])
+    assert isinstance(erro.value, IdForaDoFormato)
+    assert MARCADOR not in str(erro.value) + repr(erro.value) + repr(erro.value.args)
+
+
+@pytest.mark.parametrize("valor", COBRANCAS_ACEITAS)
+def test_obter_cobranca_com_id_conhecido_pede_o_caminho_exato(valor):
+    api, vistas = _api_que_anota()
+
+    with pytest.raises(CobrancaNaoEncontrada):
+        api.obter_cobranca(valor)
+
+    assert [r.url.raw_path for r in vistas] == [b"/v3/payments/" + valor.encode("ascii")]
+
+
+# Review Focus 2: a resposta da reconsulta também passa pelo formato.
+@pytest.mark.parametrize("campo, prefixo", [("id", "pay_"), ("customer", "cus_")], ids=["id", "customer"])
+def test_resposta_com_id_ou_customer_fora_do_formato_e_resposta_invalida(campo, prefixo):
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE)
+    fake.alterar_cobranca("pay_1", **{campo: fora_do_formato(prefixo)["barra"]})
+
+    with pytest.raises(FalhaAsaas) as erro:
+        _api(fake).obter_cobranca("pay_1")
+
+    assert erro.value.motivo == "resposta_invalida"
+    assert MARCADOR not in str(erro.value) + repr(erro.value) + repr(erro.value.args)
