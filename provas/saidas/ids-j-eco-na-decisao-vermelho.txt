@@ -1,0 +1,36 @@
+MUTANTE ids-j-eco-na-decisao: a checagem passa o id recusado a _nao_planejar: a Decisao e o log da checagem o repetem
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["asaas_id: 'pay_Mq7Zx9Kd/x' != None"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________ test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id ____________
+tests\unit\test_checagem.py:298: in test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id
+    assert decisao == Decisao(None, (), Motivo.ID_FORA_DO_FORMATO, None, True, None, None)
+E   AssertionError: assert Decisao(asaas...us_atual=None) == Decisao(asaas...us_atual=None)
+E     
+E     Omitting 6 identical items, use -vv to show
+E     Differing attributes:
+E     ['asaas_id']
+E     
+E     Drill down into differing attribute asaas_id:
+E       asaas_id: 'pay_Mq7Zx9Kd/x' != None
+------------------------------ Captured log call ------------------------------
+WARNING  vesper_cobranca.checagem:checagem.py:53 cobranca_nao_planejada cobranca=pay_Mq7Zx9Kd/x motivo=id_fora_do_formato detalhe=None
+=========================== short test summary info ===========================
+FAILED tests/unit/test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id
+1 failed in 0.11s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_cli_envio.py::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.54s
+
+$ pytest tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.05s
+

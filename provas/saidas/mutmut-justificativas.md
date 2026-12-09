@@ -282,14 +282,15 @@ x86_64, mutmut 3.10.0) com `TZ=America/Sao_Paulo`, e os testes trocam o fuso par
 Arquivos mutados: os dez de antes e os quatro do Asaas: `asaas/ids.py` (novo), `asaas/erros.py`,
 `asaas/modelos.py` e `asaas/api.py`. Os três últimos entram no mutmut pela primeira vez, então a
 rodada cobre também o código antigo deles. O planejamento, a orquestração do envio e a CLI não
-são lógica pura: quem os prova é a P1 (os mutantes `ids-a` a `ids-i`) e os testes de integração.
+são lógica pura: quem os prova é a P1 (os mutantes `ids-a` a `ids-j`) e os testes de integração.
 
 | rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
 |---|---|---|---|---|---|---|
 | 1ª (parou na coleta, nenhum mutante testado) | 1005 | 0 | 0 | 0 | 0 | 0 |
 | 2ª (um teste fora da seleção) | 1005 | 956 | 49 | 0 | 0 | 0 |
 | 3ª (com os testes novos) | 1005 | 999 | 6 | 0 | 0 | 0 |
-| **4ª** (a listagem passa a trazer a checagem) | **1005** | **999** | **6** | 0 | 0 | 0 |
+| 4ª (a listagem passa a trazer a checagem) | 1005 | 999 | 6 | 0 | 0 | 0 |
+| **5ª** (verificação do zero, sobre o código final) | **1005** | **999** | **6** | 0 | 0 | 0 |
 
 ## A 1ª rodada parou antes de testar: um teste confere a linha e o nome da função
 

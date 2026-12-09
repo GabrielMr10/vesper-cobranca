@@ -15,11 +15,11 @@ E     At index 0 diff: Rejeitado(asaas_id='pay_Mq7Zx9Kd/x', motivo='id fora do f
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/unit/test_api_asaas.py::test_id_fora_do_formato_vira_rejeitado_sem_o_id[barra-cobranca]
-1 failed in 0.23s
+1 failed in 0.11s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_modelos_asaas.py::test_cobranca_com_id_fora_do_formato_e_rejeitada[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.07s
+1 passed in 0.04s
 
