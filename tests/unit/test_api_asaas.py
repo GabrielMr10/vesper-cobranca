@@ -12,9 +12,10 @@ from tests.ids_externos import (
     MARCADOR,
     NAO_TEXTO,
     NAO_TEXTO_IDS,
+    SEGMENTOS,
     fora_do_formato,
 )
-from vesper_cobranca.asaas.api import ApiAsaas
+from vesper_cobranca.asaas.api import ApiAsaas, segmento_de_caminho
 from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas, IdForaDoFormato
 from vesper_cobranca.asaas.modelos import ClienteAsaas, CobrancaAsaas, Rejeitado
 from vesper_cobranca.config import URL_SANDBOX, ConfiguracaoInvalida, Segredo
@@ -392,3 +393,58 @@ def test_resposta_com_id_ou_customer_fora_do_formato_e_resposta_invalida(campo, 
 
     assert erro.value.motivo == "resposta_invalida"
     assert MARCADOR not in str(erro.value) + repr(erro.value) + repr(erro.value.args)
+
+
+# Segurança, PR dos ids (CA3): a segunda camada. O id entra na URL codificado como segmento de
+# caminho, mesmo já validado.
+def test_os_segmentos_medidos_cobrem_os_mesmos_casos():
+    assert tuple(SEGMENTOS) == CASOS
+
+
+@pytest.mark.parametrize("caso", CASOS)
+def test_segmento_de_caminho(caso):
+    assert segmento_de_caminho(fora_do_formato("pay_")[caso]) == SEGMENTOS[caso]
+
+
+# O `quote` não mexe em ponto, e o httpx resolve o segmento: vazio, `.` e `..` sairiam como
+# `/v3/payments/`, `/v3/payments` e `/v3`. E um surrogate isolado não tem UTF-8.
+@pytest.mark.parametrize(
+    "valor", ["", ".", "..", "pay_\ud800"], ids=["vazio", "um_ponto", "dois_pontos", "surrogate_isolado"]
+)
+def test_segmento_de_caminho_recusa_o_que_a_codificacao_nao_segura(valor):
+    with pytest.raises(IdForaDoFormato) as erro:
+        segmento_de_caminho(valor)
+
+    assert erro.value.motivo == "id_fora_do_formato"
+    # Nenhuma exceção encadeada à vista: o UnicodeEncodeError carrega o valor recusado.
+    assert erro.value.__cause__ is None
+    assert erro.value.__context__ is None or erro.value.__suppress_context__ is True
+
+
+def _sem_a_validacao(monkeypatch) -> None:
+    """Desliga SÓ a primeira camada: todo id válido só tem caracteres que o `quote` não muda, então
+    pela API pública a codificação não teria prova própria."""
+    monkeypatch.setattr("vesper_cobranca.asaas.api.id_de_cobranca_valido", lambda valor: True)
+
+
+@pytest.mark.parametrize("caso", CASOS)
+def test_codificacao_segura_o_id_mesmo_sem_a_validacao(monkeypatch, caso):
+    _sem_a_validacao(monkeypatch)
+    api, vistas = _api_que_anota()
+
+    with pytest.raises(FalhaAsaas):
+        api.obter_cobranca(fora_do_formato("pay_")[caso])
+
+    # raw_path, e não path: o path vem decodificado.
+    assert [r.url.raw_path for r in vistas] == [b"/v3/payments/" + SEGMENTOS[caso].encode("ascii")]
+
+
+@pytest.mark.parametrize("valor", ["", ".", ".."], ids=["vazio", "um_ponto", "dois_pontos"])
+def test_sem_a_validacao_vazio_e_ponto_nao_saem(monkeypatch, valor):
+    _sem_a_validacao(monkeypatch)
+    api, vistas = _api_que_anota()
+
+    with pytest.raises(FalhaAsaas) as erro:
+        api.obter_cobranca(valor)
+
+    assert (erro.value.motivo, [r.url.raw_path for r in vistas]) == ("id_fora_do_formato", [])

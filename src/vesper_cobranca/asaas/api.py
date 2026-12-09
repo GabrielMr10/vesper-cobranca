@@ -7,6 +7,7 @@ Corpo lido com `json_sem_float` (valores monetários como Decimal).
 from collections.abc import Callable
 from datetime import date
 from typing import Any, Protocol, TypeVar
+from urllib.parse import quote
 
 import httpx
 
@@ -84,8 +85,10 @@ class ApiAsaas(LeitorAsaas):
         # o `planejar` e para o `enviar`, que lê do banco lembretes de linhas antigas.
         if not id_de_cobranca_valido(asaas_id):
             raise IdForaDoFormato()
+        # Segunda camada, independente da primeira: o id vai codificado como um segmento.
+        caminho = f"payments/{segmento_de_caminho(asaas_id)}"
         try:
-            corpo = self._get(f"payments/{asaas_id}", {})
+            corpo = self._get(caminho, {})
         except FalhaAsaas as falha:
             if falha.motivo == "http_404":
                 raise CobrancaNaoEncontrada() from None
@@ -156,6 +159,23 @@ class ApiAsaas(LeitorAsaas):
                 # seguir seria laço infinito gastando a cota de requisições da conta.
                 raise FalhaAsaas("paginacao_inconsistente")
             offset += len(pagina)
+
+
+def segmento_de_caminho(valor: str) -> str:
+    """Segunda camada: o valor como UM segmento de caminho, com tudo codificado (`safe=""`).
+
+    Vale mesmo para um id já validado. Três valores a codificação não segura, porque o `quote`
+    não mexe em ponto e o httpx resolve o segmento: vazio, `.` e `..` sairiam como
+    `/v3/payments/`, `/v3/payments` e `/v3`. Eles são recusados aqui, e também o valor que o
+    UTF-8 não codifica (surrogate isolado). A exceção não leva o valor.
+    """
+    try:
+        segmento = quote(valor, safe="")
+    except UnicodeEncodeError:
+        raise IdForaDoFormato() from None
+    if segmento in ("", ".", ".."):
+        raise IdForaDoFormato()
+    return segmento
 
 
 def _id_do_registro(registro: Any) -> str | None:
