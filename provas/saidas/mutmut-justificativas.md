@@ -272,3 +272,170 @@ e `janela.x_dentro_da_janela__mutmut_18`. O mutante do fuso da máquina
 
 O `rodar.ps1` agora grava o `mutmut.txt` com quebra de linha LF. O `WriteAllLines` gravava
 CRLF, e a guarda do repositório lê a árvore de trabalho e recusa o CR.
+
+---
+
+# Segurança, PR dos ids — formato dos ids do Asaas e caminho da URL
+
+Ambiente e comando iguais aos anteriores: container `python:3.13-slim` (Python 3.13.18, Linux
+x86_64, mutmut 3.10.0) com `TZ=America/Sao_Paulo`, e os testes trocam o fuso para Asia/Tokyo.
+Arquivos mutados: os dez de antes e os quatro do Asaas: `asaas/ids.py` (novo), `asaas/erros.py`,
+`asaas/modelos.py` e `asaas/api.py`. Os três últimos entram no mutmut pela primeira vez, então a
+rodada cobre também o código antigo deles. O planejamento, a orquestração do envio e a CLI não
+são lógica pura: quem os prova é a P1 (os mutantes `ids-a` a `ids-i`) e os testes de integração.
+
+| rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
+|---|---|---|---|---|---|---|
+| 1ª (parou na coleta, nenhum mutante testado) | 1005 | 0 | 0 | 0 | 0 | 0 |
+| 2ª (um teste fora da seleção) | 1005 | 956 | 49 | 0 | 0 | 0 |
+| 3ª (com os testes novos) | 1005 | 999 | 6 | 0 | 0 | 0 |
+| **4ª** (a listagem passa a trazer a checagem) | **1005** | **999** | **6** | 0 | 0 | 0 |
+
+## A 1ª rodada parou antes de testar: um teste confere a linha e o nome da função
+
+Com `asaas/api.py` na lista, o mutmut parou em "failed to collect stats" e deixou os 1005
+mutantes como "not checked". O teste que falhou foi
+`test_local_do_erro.py::test_erro_nascido_numa_biblioteca_aponta_a_linha_do_projeto_que_a_chamou`.
+Ele confere que `cli.local_do_erro` aponta a **linha** e o **nome** da função `ApiAsaas._get`.
+
+Causa, medida dentro do container:
+
+- o mutmut grava a função original e cada mutante no mesmo arquivo. O trecho que o teste procura
+  (`resposta = self._http.get(caminho, params=parametros)`) aparece 15 vezes no arquivo
+  instrumentado e 1 vez no original;
+- o quadro do erro passa a se chamar `ApiAsaas.xǁApiAsaasǁ_get__mutmut_orig`, e não
+  `ApiAsaas._get`.
+
+O teste mede a identidade do código, que é o que a ferramenta reescreve: ele não tem como passar
+no código instrumentado. É o único nessa situação. Rodada sem parar na primeira falha, a suíte
+unitária contra o código instrumentado dá 1 falha e 916 aprovados.
+
+Decisão: esse teste fica fora da seleção do mutmut (`--deselect` em
+`pytest_add_cli_args_test_selection`, no `pyproject.toml`). O teste não mudou e continua na suíte
+e no CI. O alvo dele, `cli.local_do_erro`, não está entre os arquivos mutados. O custo: um
+mutante de `ApiAsaas._get` que só ele mataria apareceria como sobrevivente, à vista. Os 18
+mutantes de `_get` morreram.
+
+## Os 47 sobreviventes novos da 2ª rodada
+
+Eram 29 em `api.py`, 17 em `modelos.py` e 1 em `erros.py`. Os 6 mutantes de `ids.py` morreram
+já na 2ª rodada. Dos 47, 43 não eram equivalentes: quase todos em código antigo, que nunca
+tinha passado pelo mutmut. Cada um foi aplicado à mão, o teste novo dele ficou vermelho, e sem o
+mutante o teste passa.
+
+| onde | mutantes | o que nenhum teste unitário conferia | teste novo |
+|---|---|---|---|
+| `ApiAsaas.__init__`, URL do sandbox | 2, 3, 4, 6 | a barra no fim é aceita; espaço, quebra de linha ou letra no fim são recusados; o texto da recusa | `test_url_do_sandbox_com_barra_no_fim_e_aceita`, `test_api_recusa_url_do_sandbox_com_sobra_no_fim` |
+| `ApiAsaas.__init__`, tamanho da página | 8, 9, 11, 12, 13 | 1 e 100 são aceitos; o texto da recusa | `test_tamanho_de_pagina_nos_limites_do_asaas_e_aceito`, `test_tamanho_de_pagina_fora_do_limite_diz_o_limite` |
+| `ApiAsaas.__init__`, tempo limite | 1, 18, 23, 36 | 10 segundos por padrão, e o valor escolhido chega ao transporte | `test_tempo_limite_de_cada_requisicao` |
+| `ApiAsaas.__init__`, redirecionamento | 37 | uma resposta 302 não é seguida | `test_redirecionamento_nao_e_seguido` |
+| `ApiAsaas.__init__`, headers | 27, 29, 30, 31, 32, 33, 34, 35 | o nome e o valor exatos de `access_token`, `User-Agent` e `Accept` | `test_headers_saem_com_o_nome_e_o_valor_exatos` |
+| `ApiAsaas._listar`, envelope | 17, 18 | só `data` inválido, só `hasMore` inválido, e corpo que não é objeto | `test_envelope_fora_do_esperado_e_resposta_invalida` |
+| `ApiAsaas._listar`, progresso da paginação | 37 | o servidor que alterna duas páginas (A, B, A) | `test_servidor_que_alterna_duas_paginas_nao_vira_laco_infinito` |
+| `FalhaAsaas.__init__` | 1 | a mensagem da exceção é o motivo | `test_erros_asaas.py::test_a_mensagem_da_falha_e_o_motivo` |
+| `_objeto` | 2, 3, 4, 5 | o texto do motivo | `test_registro_que_nao_e_objeto_diz_o_motivo` |
+| `_texto_opcional` | 5, 8 | o texto do motivo, com o nome do campo | `test_motivo_do_cliente_rejeitado` |
+| `_data` | 7, 9 | o texto do motivo | `test_motivo_da_cobranca_rejeitada` |
+| `cobranca_de_json` | 42, 43, 44, 47, 50, 51, 61, 62, 63 | o texto dos motivos de `status` e de `deleted` | `test_motivo_da_cobranca_rejeitada` |
+
+Três observações:
+
+- **o redirecionamento.** O código já usava `follow_redirects=False`; faltava o teste. Medido com
+  o httpx 0.29.0: com `True`, a segunda requisição vai para o host do `Location` e leva o header
+  `access_token`.
+- **o progresso da paginação** (`_listar`, mutante 37) é código deste PR: `ids_brutos_vistos |=
+  ids_da_pagina` virou `=`. Com o mutante, um servidor que alterna duas páginas com
+  `hasMore=true` não é detectado, e a listagem não termina.
+- **a caixa do nome dos headers** (27, 29, 30, 32, 33). Pelo HTTP, o nome de um header não
+  diferencia maiúsculas de minúsculas, então esses cinco seriam equivalentes para um servidor que
+  segue a norma. Os bytes enviados mudam, e por isso o teste fixa os nomes como a documentação do
+  Asaas escreve, em vez de eu justificar a equivalência.
+
+O motivo de uma rejeição vai para o terminal (`registro_rejeitado | <motivo>`) e para o log: o
+texto é comportamento, e agora tem teste.
+
+## Os 4 sobreviventes novos: equivalentes (justificados)
+
+### `vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_25` e `__mutmut_20`
+
+```diff
+-        follow_redirects=False,
+-    )
++        )
+```
+
+```diff
+-        follow_redirects=False,
++        follow_redirects=None,
+```
+
+**Por que são equivalentes.** No httpx 0.29.0, a versão fixada no `uv.lock`, o padrão de
+`httpx.Client` já é `follow_redirects: bool = False`: sem o argumento (mutante 25), o cliente
+fica no mesmo estado. Com `None` (mutante 20), o único uso do valor é o `if follow_redirects:`
+de `Client._send_handling_redirects`, e `None` cai no mesmo ramo que `False`. Medido: com
+`False`, com `None` e sem o argumento, a resposta 302 volta como está e só uma requisição sai.
+`test_redirecionamento_nao_e_seguido` passa nos dois mutantes e mata o mutante 37 (`True`).
+
+**Por que o código não foi simplificado.** O `False` explícito registra a decisão no lugar em
+que ela vale. Se uma versão futura do httpx mudar o padrão, o mutante 25 deixa de ser
+equivalente, e o teste novo falha na troca da versão.
+
+### `vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_7`
+
+```diff
+-        corpo = self._get(caminho, {})
++        corpo = self._get(caminho, None)
+```
+
+**Por que é equivalente.** O valor vai para `self._http.get(caminho, params=...)`. Medido com
+o httpx 0.29.0: `params={}` e `params=None` diferem quando o caminho traz uma query crua
+(`payments/pay_1?x=1` sai como `/v3/payments/pay_1` com `{}` e com a query com `None`). O
+caminho montado aqui é `payments/<segmento>`, e o segmento vem de `segmento_de_caminho`, que
+codifica `?` como `%3F` e `#` como `%23`: nunca há query crua. Para `payments/pay_1`,
+`payments/pay_Mq7Zx9Kd%3Fx%3D1` e `payments/pay_a%23b`, as duas formas geram o mesmo
+`raw_path` e a mesma URL.
+`test_obter_cobranca_com_id_conhecido_pede_o_caminho_exato`, que compara o caminho byte a byte,
+passa nos dois.
+
+**Por que o código não foi simplificado.** `_get` declara `parametros: dict[str, Any]`, e a
+listagem sempre passa um dicionário. Aceitar `None` só para eliminar o mutante afrouxaria o tipo.
+
+### `vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_6`
+
+```diff
+-        segmento = quote(valor, safe="")
++        segmento = quote(valor, safe="XXXX")
+```
+
+**Por que é equivalente.** `safe` só acrescenta caracteres que o `quote` deixa sem codificar. O
+`X` é uma letra ASCII, e o `quote` nunca codifica letras, dígitos nem `_`, `.`, `-` e `~`. O
+conjunto de caracteres preservados é o mesmo nos dois códigos, e a saída é igual para toda
+entrada. Os 22 casos de `test_segmento_de_caminho` passam nos dois.
+
+`vesper_cobranca.status.x_mapear_status__mutmut_8` e
+`vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18` continuam equivalentes, pelos
+motivos já dados acima.
+
+## O que o mutmut não muta
+
+Os dois padrões (`pay_[A-Za-z0-9_]{1,64}` e `cus_[A-Za-z0-9_]{1,64}`) são constantes do módulo
+`asaas/ids.py`, e o mutmut só muta funções. `ids.py` tem 6 mutantes, 3 por função, todos mortos.
+Quem prova os padrões é a P1: `ids-d` (`match` com `$`), `ids-e` (`\w`), `ids-f` (limite 65) e
+`ids-g` (`IGNORECASE`).
+
+## Resultado
+
+Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts, zero suspeitos. São 378
+mutantes a mais que no PR A (1005, eram 627): 371 nos quatro módulos do Asaas e 7 em
+`checagem.py`, o único arquivo já mutado que mudou neste PR. `mutmut.txt` lista cada um dos
+mutantes do Asaas e da checagem com o status.
+
+| módulo | mutantes | mortos | equivalentes |
+|---|---|---|---|
+| `asaas/ids.py` | 6 | 6 | 0 |
+| `asaas/erros.py` | 8 | 8 | 0 |
+| `asaas/modelos.py` | 171 | 171 | 0 |
+| `asaas/api.py` | 186 | 182 | 4 |
+
+Os 6 sobreviventes são equivalentes justificados: os 2 de antes e os 4 desta seção. O mutante do
+fuso da máquina (`janela.x_dentro_da_janela__mutmut_9`) continua `killed`.

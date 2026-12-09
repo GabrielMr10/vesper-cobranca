@@ -1,19 +1,20 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
 == Fuso do container: -0300 (os testes trocam para Asia/Tokyo, ver tests/conftest.py) ==
-== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py | testes: tests/unit ==
+== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py, asaas/{ids,erros,modelos,api}.py | testes: tests/unit ==
+== Fora da rodada (ver pyproject.toml): test_local_do_erro.py::test_erro_nascido_numa_biblioteca_aponta_a_linha_do_projeto_que_a_chamou, que confere a linha e o nome de ApiAsaas._get; a instrumentação do mutmut muda os dois ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠙ Running clean tests
-⠹ Running clean tests
+⠦ Running clean tests
+⠧ Running clean tests
     done
-⠸ Running forced fail test
+⠇ Running forced fail test
     done
 Running mutation testing
-⠼ 627/627  🎉 625 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-25.35 mutations/second
+⠏ 1005/1005  🎉 999 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0
+17.05 mutations/second
 == Contagem por status ==
-total: 627
-killed: 625
-survived: 2
+total: 1005
+killed: 999
+survived: 6
 timeout: 0
 no_tests: 0
 suspicious: 0
@@ -23,6 +24,10 @@ check_was_interrupted_by_user: 0
 == Mutantes que NÃO morreram ==
     vesper_cobranca.status.x_mapear_status__mutmut_8: survived
     vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_20: survived
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_25: survived
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_7: survived
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_6: survived
 == Diffs ==
 ---- vesper_cobranca.status.x_mapear_status__mutmut_8
 # vesper_cobranca.status.x_mapear_status__mutmut_8: survived
@@ -48,6 +53,54 @@ check_was_interrupted_by_user: 0
 -    hora = time(local.hour, local.minute, local.second, local.microsecond)
 +    hora = time(local.hour, local.minute, local.second, )
      return INICIO <= hora < FIM
+---- vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_20
+# vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_20: survived
+--- src/vesper_cobranca/asaas/api.py
++++ src/vesper_cobranca/asaas/api.py
+@@ -21,5 +21,5 @@
+         },
+         timeout=httpx.Timeout(timeout_s),
+         transport=transporte,
+-        follow_redirects=False,
++        follow_redirects=None,
+     )
+---- vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_25
+# vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_25: survived
+--- src/vesper_cobranca/asaas/api.py
++++ src/vesper_cobranca/asaas/api.py
+@@ -21,5 +21,4 @@
+         },
+         timeout=httpx.Timeout(timeout_s),
+         transport=transporte,
+-        follow_redirects=False,
+-    )
++        )
+---- vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_7
+# vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_7: survived
+--- src/vesper_cobranca/asaas/api.py
++++ src/vesper_cobranca/asaas/api.py
+@@ -6,7 +6,7 @@
+     # Segunda camada, independente da primeira: o id vai codificado como um segmento.
+     caminho = f"payments/{segmento_de_caminho(asaas_id)}"
+     try:
+-        corpo = self._get(caminho, {})
++        corpo = self._get(caminho, None)
+     except FalhaAsaas as falha:
+         if falha.motivo == "http_404":
+             raise CobrancaNaoEncontrada() from None
+---- vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_6
+# vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_6: survived
+--- src/vesper_cobranca/asaas/api.py
++++ src/vesper_cobranca/asaas/api.py
+@@ -7,7 +7,7 @@
+     UTF-8 não codifica (surrogate isolado). A exceção não leva o valor.
+     """
+     try:
+-        segmento = quote(valor, safe="")
++        segmento = quote(valor, safe="XXXX")
+     except UnicodeEncodeError:
+         raise IdForaDoFormato() from None
+     if segmento in ("", ".", ".."):
 == Mutante do fuso da máquina (astimezone(FUSO_SP) -> astimezone(None)): tem de morrer ==
     vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_9: killed
 == Mutantes do portão do número autorizado (Incremento 2.1): todos têm de morrer ==
@@ -177,3 +230,536 @@ check_was_interrupted_by_user: 0
     vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_14: killed
     vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_15: killed
     vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_16: killed
+== Mutantes do PR dos ids (asaas/ids.py, erros.py, modelos.py, api.py e checagem.py), com o status ==
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_1: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_2: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_3: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_4: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_5: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_6: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_7: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_8: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_9: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_10: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_11: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_12: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_13: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_14: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_15: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_16: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_17: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_18: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_19: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_20: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_21: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_22: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_23: killed
+    vesper_cobranca.checagem.x__nao_planejar__mutmut_24: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_1: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_2: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_3: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_4: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_5: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_6: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_7: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_8: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_9: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_10: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_11: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_12: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_13: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_14: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_15: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_16: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_17: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_18: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_19: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_20: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_21: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_22: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_23: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_24: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_25: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_26: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_27: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_28: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_29: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_30: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_31: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_32: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_33: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_34: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_35: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_36: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_37: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_38: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_39: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_40: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_41: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_42: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_43: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_44: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_45: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_46: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_47: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_48: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_49: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_50: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_51: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_52: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_53: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_54: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_55: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_56: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_57: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_58: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_59: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_60: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_61: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_62: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_63: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_64: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_65: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_66: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_67: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_68: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_69: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_70: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_71: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_72: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_73: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_74: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_75: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_76: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_77: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_78: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_79: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_80: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_81: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_82: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_83: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_84: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_85: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_86: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_87: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_88: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_89: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_90: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_91: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_92: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_93: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_94: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_95: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_96: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_97: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_98: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_99: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_100: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_101: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_102: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_103: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_104: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_105: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_106: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_107: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_108: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_109: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_110: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_111: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_112: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_113: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_114: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_115: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_116: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_117: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_118: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_119: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_120: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_121: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_122: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_123: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_124: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_125: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_126: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_127: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_128: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_129: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_130: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_131: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_132: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_133: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_134: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_135: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_136: killed
+    vesper_cobranca.checagem.x_decidir_com_checagem__mutmut_137: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_1: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_2: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_3: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_4: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_5: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_6: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_7: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_8: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_9: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_10: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_11: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_12: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_13: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_14: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_15: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_16: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_17: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_18: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_19: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_20: survived
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_21: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_22: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_23: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_24: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_25: survived
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_26: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_27: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_28: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_29: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_30: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_31: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_32: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_33: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_34: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_35: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_36: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_37: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_1: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_2: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_3: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_4: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_5: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_6: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_7: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_8: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_9: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_clientes__mutmut_10: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_1: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_2: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_3: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_4: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_5: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_6: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_7: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_8: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_9: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_10: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_11: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_12: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_13: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_14: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_15: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_16: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁlistar_cobrancas__mutmut_17: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_1: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_2: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_3: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_4: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_5: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_6: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_7: survived
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_8: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_9: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_10: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_11: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_12: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_13: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_14: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_15: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_16: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_1: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_2: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_3: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_4: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_5: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_6: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_7: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_8: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_9: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_10: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_11: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_12: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_13: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_14: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_15: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_16: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_17: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_get__mutmut_18: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_1: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_2: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_3: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_4: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_5: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_6: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_7: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_8: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_9: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_10: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_11: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_12: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_13: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_14: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_15: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_16: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_17: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_18: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_19: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_20: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_21: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_22: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_23: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_24: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_25: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_26: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_27: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_28: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_29: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_30: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_31: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_32: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_33: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_34: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_35: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_36: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_37: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_38: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_39: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_40: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_41: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_42: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_43: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_44: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_45: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_46: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_47: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_48: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_49: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_50: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_51: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_52: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_53: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_54: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_55: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_56: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_57: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_58: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_59: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_60: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_61: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_62: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_63: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_64: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_65: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_66: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_67: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_68: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_69: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_70: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_71: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_72: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_73: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_74: killed
+    vesper_cobranca.asaas.api.xǁApiAsaasǁ_listar__mutmut_75: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_1: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_2: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_3: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_4: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_5: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_6: survived
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_7: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_8: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_9: killed
+    vesper_cobranca.asaas.api.x_segmento_de_caminho__mutmut_10: killed
+    vesper_cobranca.asaas.api.x__id_do_registro__mutmut_1: killed
+    vesper_cobranca.asaas.api.x__id_do_registro__mutmut_2: killed
+    vesper_cobranca.asaas.api.x__id_do_registro__mutmut_3: killed
+    vesper_cobranca.asaas.erros.xǁFalhaAsaasǁ__init____mutmut_1: killed
+    vesper_cobranca.asaas.erros.xǁFalhaAsaasǁ__init____mutmut_2: killed
+    vesper_cobranca.asaas.erros.xǁCobrancaNaoEncontradaǁ__init____mutmut_1: killed
+    vesper_cobranca.asaas.erros.xǁCobrancaNaoEncontradaǁ__init____mutmut_2: killed
+    vesper_cobranca.asaas.erros.xǁCobrancaNaoEncontradaǁ__init____mutmut_3: killed
+    vesper_cobranca.asaas.erros.xǁIdForaDoFormatoǁ__init____mutmut_1: killed
+    vesper_cobranca.asaas.erros.xǁIdForaDoFormatoǁ__init____mutmut_2: killed
+    vesper_cobranca.asaas.erros.xǁIdForaDoFormatoǁ__init____mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__objeto__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x__objeto__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x__objeto__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__objeto__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x__objeto__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x__sem_nulo__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x__sem_nulo__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x__sem_nulo__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_6: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_7: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_8: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_9: killed
+    vesper_cobranca.asaas.modelos.x__texto_obrigatorio__mutmut_10: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_6: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_7: killed
+    vesper_cobranca.asaas.modelos.x__id__mutmut_8: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_6: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_7: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_8: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_9: killed
+    vesper_cobranca.asaas.modelos.x__texto_opcional__mutmut_10: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_6: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_7: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_8: killed
+    vesper_cobranca.asaas.modelos.x__data__mutmut_9: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_6: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_7: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_8: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_9: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_10: killed
+    vesper_cobranca.asaas.modelos.x__link_tolerante__mutmut_11: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_6: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_7: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_8: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_9: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_10: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_11: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_12: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_13: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_14: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_15: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_16: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_17: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_18: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_19: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_20: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_21: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_22: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_23: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_24: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_25: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_26: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_27: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_28: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_29: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_30: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_31: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_32: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_33: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_34: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_35: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_36: killed
+    vesper_cobranca.asaas.modelos.x_cliente_de_json__mutmut_37: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_1: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_2: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_3: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_4: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_5: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_6: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_7: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_8: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_9: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_10: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_11: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_12: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_13: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_14: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_15: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_16: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_17: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_18: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_19: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_20: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_21: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_22: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_23: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_24: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_25: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_26: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_27: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_28: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_29: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_30: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_31: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_32: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_33: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_34: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_35: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_36: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_37: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_38: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_39: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_40: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_41: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_42: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_43: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_44: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_45: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_46: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_47: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_48: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_49: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_50: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_51: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_52: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_53: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_54: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_55: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_56: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_57: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_58: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_59: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_60: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_61: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_62: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_63: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_64: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_65: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_66: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_67: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_68: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_69: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_70: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_71: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_72: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_73: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_74: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_75: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_76: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_77: killed
+    vesper_cobranca.asaas.modelos.x_cobranca_de_json__mutmut_78: killed
+    vesper_cobranca.asaas.ids.x_id_de_cobranca_valido__mutmut_1: killed
+    vesper_cobranca.asaas.ids.x_id_de_cobranca_valido__mutmut_2: killed
+    vesper_cobranca.asaas.ids.x_id_de_cobranca_valido__mutmut_3: killed
+    vesper_cobranca.asaas.ids.x_id_de_cliente_valido__mutmut_1: killed
+    vesper_cobranca.asaas.ids.x_id_de_cliente_valido__mutmut_2: killed
+    vesper_cobranca.asaas.ids.x_id_de_cliente_valido__mutmut_3: killed

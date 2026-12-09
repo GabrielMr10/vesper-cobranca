@@ -451,3 +451,139 @@ def test_sem_a_validacao_vazio_e_ponto_nao_saem(monkeypatch, valor):
 
     assert [r.url.raw_path for r in vistas] == []
     assert erro.value.motivo == "id_fora_do_formato"
+
+
+# P2 (mutmut): `asaas/api.py` entrou na mutação neste PR. Os testes abaixo seguram o que os
+# sobreviventes da primeira rodada mostraram sem teste, a maior parte em código antigo.
+_LISTA_VAZIA = {"object": "list", "hasMore": False, "totalCount": 0, "limit": 100, "offset": 0, "data": []}
+
+
+def _api_que_responde(responder, **opcoes) -> ApiAsaas:
+    return ApiAsaas(URL_SANDBOX, Segredo(CANARIO), transporte=httpx.MockTransport(responder), **opcoes)
+
+
+@pytest.mark.parametrize("sobra", ["/", "//"], ids=["uma_barra", "duas_barras"])
+def test_url_do_sandbox_com_barra_no_fim_e_aceita(sobra):
+    fake = _fake_com_cobrancas(1)
+    ApiAsaas(URL_SANDBOX + sobra, Segredo(CANARIO), transporte=fake.transporte()).listar_clientes()
+    assert [(r.url.host, r.url.path) for r in fake.requisicoes] == [("api-sandbox.asaas.com", "/v3/customers")]
+
+
+@pytest.mark.parametrize(
+    "sobra", [" ", "\n", "X", "/x", "?x=1"], ids=["espaco", "quebra_de_linha", "letra", "caminho", "query"]
+)
+def test_api_recusa_url_do_sandbox_com_sobra_no_fim(sobra):
+    with pytest.raises(ConfiguracaoInvalida) as erro:
+        ApiAsaas(URL_SANDBOX + sobra, Segredo(CANARIO), transporte=FakeAsaas().transporte())
+    assert str(erro.value) == "só o sandbox do Asaas é permitido (https://api-sandbox.asaas.com/v3)"
+
+
+@pytest.mark.parametrize("tamanho", [1, 100])
+def test_tamanho_de_pagina_nos_limites_do_asaas_e_aceito(tamanho):
+    fake = _fake_com_cobrancas(1)
+    _api(fake, tamanho_pagina=tamanho).listar_cobrancas(DE, ATE)
+    assert [r.url.params["limit"] for r in _listagens(fake, "/v3/payments")] == [str(tamanho)]
+
+
+@pytest.mark.parametrize("tamanho", [0, 101])
+def test_tamanho_de_pagina_fora_do_limite_diz_o_limite(tamanho):
+    with pytest.raises(ValueError) as erro:
+        ApiAsaas(URL_SANDBOX, Segredo(CANARIO), transporte=FakeAsaas().transporte(), tamanho_pagina=tamanho)
+    assert str(erro.value) == "tamanho_pagina deve estar entre 1 e 100"
+
+
+@pytest.mark.parametrize("opcoes, segundos", [({}, 10), ({"timeout_s": 3}, 3)], ids=["padrao", "escolhido"])
+def test_tempo_limite_de_cada_requisicao(opcoes, segundos):
+    vistas: list[httpx.Request] = []
+
+    def anotar(requisicao: httpx.Request) -> httpx.Response:
+        vistas.append(requisicao)
+        return httpx.Response(200, json=_LISTA_VAZIA)
+
+    _api_que_responde(anotar, **opcoes).listar_clientes()
+
+    assert [r.extensions["timeout"] for r in vistas] == [
+        {"connect": segundos, "read": segundos, "write": segundos, "pool": segundos}
+    ]
+
+
+def test_redirecionamento_nao_e_seguido():
+    # Seguir o redirecionamento repetiria o header `access_token` para outro host (medido com o
+    # httpx 0.29 e `follow_redirects=True`).
+    vistas: list[httpx.Request] = []
+
+    def redirecionar(requisicao: httpx.Request) -> httpx.Response:
+        vistas.append(requisicao)
+        if requisicao.url.host == "api-sandbox.asaas.com":
+            return httpx.Response(302, headers={"Location": "https://outro.example/v3/customers"})
+        return httpx.Response(200, json=_LISTA_VAZIA)
+
+    api = _api_que_responde(redirecionar)
+    with pytest.raises(FalhaAsaas) as erro:
+        api.listar_clientes()
+
+    assert erro.value.motivo == "http_302"
+    assert [r.url.host for r in vistas] == ["api-sandbox.asaas.com"]
+
+
+def test_headers_saem_com_o_nome_e_o_valor_exatos():
+    fake = _fake_com_cobrancas(1)
+    _api(fake).listar_clientes()
+
+    [requisicao] = fake.requisicoes
+    nossos = (b"access_token", b"user-agent", b"accept")
+    assert {nome: valor for nome, valor in requisicao.headers.raw if nome.lower() in nossos} == {
+        b"access_token": CANARIO.encode(),
+        b"User-Agent": b"vesper-cobranca/0.1",
+        b"Accept": b"application/json",
+    }
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        b"[]",
+        b'"texto"',
+        b"null",
+        b'{"data": {}, "hasMore": false}',
+        b'{"hasMore": false}',
+        b'{"data": [], "hasMore": "false"}',
+        b'{"data": [], "hasMore": 1}',
+        b'{"data": [], "hasMore": null}',
+        b'{"data": []}',
+    ],
+    ids=[
+        "lista", "texto", "nulo", "data_objeto", "sem_data",
+        "hasmore_texto", "hasmore_numero", "hasmore_nulo", "sem_hasmore",
+    ],
+)
+def test_envelope_fora_do_esperado_e_resposta_invalida(corpo):
+    api = _api_que_responde(lambda _requisicao: httpx.Response(200, content=corpo))
+    with pytest.raises(FalhaAsaas) as erro:
+        api.listar_clientes()
+    assert erro.value.motivo == "resposta_invalida"
+
+
+def test_servidor_que_alterna_duas_paginas_nao_vira_laco_infinito():
+    # hasMore=true alternando A, B, A...: a terceira página não traz registro novo. O progresso
+    # da paginação conta todo id já visto, não só os da página anterior.
+    paginas = [
+        [{"object": "customer", "id": "cus_1", "name": "Ana"}, {"object": "customer", "id": "cus_2", "name": "Bia"}],
+        [{"object": "customer", "id": "cus_3", "name": "Caio"}, {"object": "customer", "id": "cus_4", "name": "Duda"}],
+    ]
+    chamadas: list[str] = []
+
+    def alternar(requisicao: httpx.Request) -> httpx.Response:
+        chamadas.append(requisicao.url.params.get("offset"))
+        if len(chamadas) > 20:
+            raise AssertionError("laço infinito na paginação")
+        corpo = {"object": "list", "hasMore": True, "totalCount": 999, "limit": 2, "offset": 0,
+                 "data": paginas[(len(chamadas) - 1) % 2]}
+        return httpx.Response(200, json=corpo)
+
+    api = _api_que_responde(alternar, tamanho_pagina=2)
+    with pytest.raises(FalhaAsaas) as erro:
+        api.listar_clientes()
+
+    assert erro.value.motivo == "paginacao_inconsistente"
+    assert chamadas == ["0", "2", "4"]

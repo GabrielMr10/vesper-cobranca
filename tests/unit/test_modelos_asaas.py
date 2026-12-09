@@ -268,3 +268,51 @@ def test_cobrancas_conhecidas_sao_convertidas(valor):
 def test_clientes_conhecidos_sao_convertidos(valor):
     assert cliente_de_json(_cliente(id=valor)).asaas_id == valor
     assert cobranca_de_json(_cobranca(customer=valor)).cliente_asaas_id == valor
+
+
+# P2 (mutmut): o motivo da rejeição vai para o terminal (`registro_rejeitado | <motivo>`) e para
+# o log. Os testes abaixo conferem o texto exato dos motivos que nenhum teste conferia.
+@pytest.mark.parametrize("dados", [None, [], "pay_1", 1], ids=["nulo", "lista", "texto", "numero"])
+def test_registro_que_nao_e_objeto_diz_o_motivo(dados):
+    for converter in (cobranca_de_json, cliente_de_json):
+        with pytest.raises(RegistroInvalido) as erro:
+            converter(dados)
+        assert str(erro.value) == "registro não é um objeto JSON"
+
+
+@pytest.mark.parametrize(
+    "alteracoes, motivo",
+    [
+        ({"status": 7}, "status inválido"),
+        ({"status": "PEN\x00DING"}, "status contém caractere nulo"),
+        ({"deleted": "sim"}, "deleted inválido"),
+        ({"deleted": None}, "deleted inválido"),
+        ({"dueDate": None}, "dueDate ausente ou fora do formato AAAA-MM-DD"),
+        ({"dueDate": "13/03/2026"}, "dueDate ausente ou fora do formato AAAA-MM-DD"),
+        ({"dueDate": "2026-02-30"}, "dueDate não é uma data válida"),
+    ],
+    ids=[
+        "status_numero", "status_com_nulo", "deleted_texto", "deleted_nulo",
+        "vencimento_nulo", "vencimento_br", "vencimento_inexistente",
+    ],
+)
+def test_motivo_da_cobranca_rejeitada(alteracoes, motivo):
+    with pytest.raises(RegistroInvalido) as erro:
+        cobranca_de_json(_cobranca(**alteracoes))
+    assert str(erro.value) == motivo
+
+
+@pytest.mark.parametrize(
+    "alteracoes, motivo",
+    [
+        ({"email": 5}, "email inválido"),
+        ({"mobilePhone": 47999998888}, "mobilePhone inválido"),
+        ({"email": "a\x00b"}, "email contém caractere nulo"),
+        ({"mobilePhone": "a\x00b"}, "mobilePhone contém caractere nulo"),
+    ],
+    ids=["email_numero", "celular_numero", "email_com_nulo", "celular_com_nulo"],
+)
+def test_motivo_do_cliente_rejeitado(alteracoes, motivo):
+    with pytest.raises(RegistroInvalido) as erro:
+        cliente_de_json(_cliente(**alteracoes))
+    assert str(erro.value) == motivo
