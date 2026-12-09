@@ -171,3 +171,31 @@ lugar.
 ## Resultado
 
 Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts.
+
+---
+
+# Incremento 2.1 — o portão do número autorizado
+
+Ambiente e comando iguais aos do Incremento 2: container `python:3.13-slim` (Python 3.13.18,
+Linux x86_64, mutmut 3.10.0) com `TZ=America/Sao_Paulo` (o script mostra `Fuso do container:
+-0300`), e os testes trocam o fuso para Asia/Tokyo. Arquivos mutados: os mesmos nove. O único
+código novo neles é `portao_numero_autorizado` em `envio/portoes.py`. A autorização
+(`autorizacao.py`), a migração e a orquestração não são lógica pura: quem as prova é a P1 (os
+mutantes `numero-a` a `numero-d` e o `envio-ca1` refeito) e os testes de integração.
+
+| rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
+|---|---|---|---|---|---|---|
+| **única** (container em America/Sao_Paulo) | **543** | **541** | **2** | 0 | 0 | 0 |
+
+Os 10 mutantes novos são de `portao_numero_autorizado`, e morreram todos (`mutmut.txt` lista os
+10 como `killed`). O teste unitário desse portão é `test_portoes.py::test_portao_numero_autorizado`.
+Ele compara o `Barrado` inteiro (motivo, detalhe e `falha=True`) para o número diferente e para o
+número autorizado nulo, e exige `None` para o número igual.
+
+Os 2 sobreviventes são os mesmos equivalentes já justificados acima:
+`status.x_mapear_status__mutmut_8` e `janela.x_dentro_da_janela__mutmut_18`. O mutante do fuso da
+máquina (`janela.x_dentro_da_janela__mutmut_9`) continua `killed`.
+
+## Resultado
+
+Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts.

@@ -34,3 +34,5 @@ else
 fi
 echo "== Mutante do fuso da máquina (astimezone(FUSO_SP) -> astimezone(None)): tem de morrer =="
 mutmut results --all true 2>&1 | grep "x_dentro_da_janela__mutmut_9:" || echo "(não encontrado)"
+echo "== Mutantes do portão do número autorizado (Incremento 2.1): todos têm de morrer =="
+mutmut results --all true 2>&1 | grep "x_portao_numero_autorizado__mutmut_" || echo "(não encontrado)"
