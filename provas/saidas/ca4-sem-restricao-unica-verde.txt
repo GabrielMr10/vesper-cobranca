@@ -2,5 +2,5 @@ MUTANTE ca4-sem-restricao-unica DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.46s
+1 passed in 0.44s
 

@@ -5,7 +5,7 @@ set -eu
 cd /app
 echo "== $(mutmut --version) | $(python --version) | $(uname -sm) =="
 echo "== Fuso do container: $(date +%z) (os testes trocam para Asia/Tokyo, ver tests/conftest.py) =="
-echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit =="
+echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py | testes: tests/unit =="
 codigo=0
 mutmut run > /tmp/mutmut-run.log 2>&1 || codigo=$?
 echo "== mutmut run terminou com código ${codigo} (últimas linhas do log) =="
@@ -36,3 +36,7 @@ echo "== Mutante do fuso da máquina (astimezone(FUSO_SP) -> astimezone(None)): 
 mutmut results --all true 2>&1 | grep "x_dentro_da_janela__mutmut_9:" || echo "(não encontrado)"
 echo "== Mutantes do portão do número autorizado (Incremento 2.1): todos têm de morrer =="
 mutmut results --all true 2>&1 | grep "x_portao_numero_autorizado__mutmut_" || echo "(não encontrado)"
+echo "== Mutantes do código puro do PR A de segurança (saneamento, validar_parametro, unidades_utf16, portao_corpo), com o status =="
+mutmut results --all true 2>&1 \
+    | grep -E "vesper_cobranca\.saneamento\.|x_validar_parametro__mutmut_|x_unidades_utf16__mutmut_|x_portao_corpo__mutmut_" \
+    || echo "(não encontrado)"

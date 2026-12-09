@@ -7,7 +7,7 @@ falhas de asserção com o sintoma esperado ["Left contains one more item: '+551
 F                                                                        [100%]
 ================================== FAILURES ===================================
 _______________ test_telefone_muda_durante_a_execucao_nao_envia _______________
-tests\integracao\test_envio.py:597: in test_telefone_muda_durante_a_execucao_nao_envia
+tests\integracao\test_envio.py:598: in test_telefone_muda_durante_a_execucao_nao_envia
     assert _destinos(enviador) == []
 E   AssertionError: assert ['+5511999990000'] == []
 E     
@@ -17,11 +17,11 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_telefone_muda_durante_a_execucao_nao_envia
-1 failed in 0.60s
+1 failed in 0.73s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio.py::test_reautorizado_com_outro_numero_durante_a_execucao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.46s
+1 passed in 0.62s
 

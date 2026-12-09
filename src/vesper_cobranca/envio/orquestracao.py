@@ -5,7 +5,8 @@ Fluxo (todo acesso ao banco restrito a `empresa_id`; nenhuma conexão aberta dur
 2. Lê os lembretes `whatsapp`/`planejado` de hoje, com o envio anterior (se houver).
 3. Por lembrete, em ordem: envio anterior (nunca reenviar), autorização e opt-out, telefone,
    número autorizado = destino (a autorização vale só para o número que autorizou), re-checagem
-   no Asaas (a cobrança ainda é do mesmo cliente), link, parâmetros, janela de novo, reserva
+   no Asaas (a cobrança ainda é do mesmo cliente), link, parâmetros (sem caractere barrado),
+   corpo montado até 1024 unidades UTF-16, janela de novo, reserva
    `pendente` condicional (lidos de novo do banco: o lembrete ainda `planejado`, o cliente ainda
    autorizado e sem opt-out, o número autorizado ainda o destino e o telefone ainda o texto lido
    no início), envio, e `enviado`/`falhou`.
@@ -36,6 +37,7 @@ from vesper_cobranca.envio.portoes import (
     portao_autorizacao,
     portao_checagem,
     portao_cliente,
+    portao_corpo,
     portao_link,
     portao_numero_autorizado,
     portao_parametros,
@@ -261,11 +263,14 @@ def _processar(
     parametros = portao_parametros(lembrete.nome, atual.valor_centavos, atual.vencimento, link)
     if isinstance(parametros, Barrado):
         return parametros
+    modelo = MODELO_POR_ETAPA[lembrete.etapa]
+    barrado = portao_corpo(modelo, parametros)
+    if barrado is not None:
+        return barrado
 
     if not dentro_da_janela(relogio.agora()):
         return FORA_DA_JANELA
 
-    modelo = MODELO_POR_ETAPA[lembrete.etapa]
     reserva = _reservar(
         engine,
         empresa_id,

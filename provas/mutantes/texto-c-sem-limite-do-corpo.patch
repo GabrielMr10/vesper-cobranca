@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index 1b73f1a..b5f9b42 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -264,9 +264,6 @@ def _processar(
+     if isinstance(parametros, Barrado):
+         return parametros
+     modelo = MODELO_POR_ETAPA[lembrete.etapa]
+-    barrado = portao_corpo(modelo, parametros)
+-    if barrado is not None:
+-        return barrado
+ 
+     if not dentro_da_janela(relogio.agora()):
+         return FORA_DA_JANELA

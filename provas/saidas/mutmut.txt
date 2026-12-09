@@ -1,18 +1,18 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
 == Fuso do container: -0300 (os testes trocam para Asia/Tokyo, ver tests/conftest.py) ==
-== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit ==
+== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py | testes: tests/unit ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠦ Running clean tests
-⠧ Running clean tests
+⠙ Running clean tests
+⠹ Running clean tests
     done
-⠇ Running forced fail test
+⠸ Running forced fail test
     done
 Running mutation testing
-⠏ 543/543  🎉 541 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-34.57 mutations/second
+⠼ 627/627  🎉 625 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+25.35 mutations/second
 == Contagem por status ==
-total: 543
-killed: 541
+total: 627
+killed: 625
 survived: 2
 timeout: 0
 no_tests: 0
@@ -35,8 +35,8 @@ check_was_interrupted_by_user: 0
 -    interno = MAPA_STATUS_ASAAS.get(status_asaas) if status_asaas is not None else None
 +    interno = MAPA_STATUS_ASAAS.get(status_asaas) if (status_asaas is not None) or True else None
      if interno is None:
-         exibicao = "<ausente>" if status_asaas is None else repr(status_asaas)
-         log.error("status_desconhecido cobranca=%s status=%s", cobranca_id, exibicao)
+         # Entre aspas, para um espaço nas pontas aparecer. Sem repr: quem escapa é o formatador do
+         # log, uma vez só (um repr antes faria um caractere invisível sair com a barra dobrada,
 ---- vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18
 # vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
 --- src/vesper_cobranca/envio/janela.py
@@ -61,3 +61,119 @@ check_was_interrupted_by_user: 0
     vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_8: killed
     vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_9: killed
     vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_10: killed
+== Mutantes do código puro do PR A de segurança (saneamento, validar_parametro, unidades_utf16, portao_corpo), com o status ==
+    vesper_cobranca.saneamento.x_barrado__mutmut_1: killed
+    vesper_cobranca.saneamento.x_barrado__mutmut_2: killed
+    vesper_cobranca.saneamento.x_escape__mutmut_1: killed
+    vesper_cobranca.saneamento.x_escape__mutmut_2: killed
+    vesper_cobranca.saneamento.x_escape__mutmut_3: killed
+    vesper_cobranca.saneamento.x_escape__mutmut_4: killed
+    vesper_cobranca.saneamento.x_escape__mutmut_5: killed
+    vesper_cobranca.saneamento.x_primeiro_barrado__mutmut_1: killed
+    vesper_cobranca.saneamento.x_primeiro_barrado__mutmut_2: killed
+    vesper_cobranca.saneamento.x_primeiro_barrado__mutmut_3: killed
+    vesper_cobranca.saneamento.x_primeiro_barrado__mutmut_4: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_1: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_2: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_3: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_4: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_5: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_6: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_7: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_8: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_9: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_10: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_11: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_12: killed
+    vesper_cobranca.saneamento.x_juntar_espacos__mutmut_13: killed
+    vesper_cobranca.saneamento.x_marcar_para_terminal__mutmut_1: killed
+    vesper_cobranca.saneamento.x_marcar_para_terminal__mutmut_2: killed
+    vesper_cobranca.saneamento.x_marcar_para_terminal__mutmut_3: killed
+    vesper_cobranca.saneamento.x_marcar_para_terminal__mutmut_4: killed
+    vesper_cobranca.saneamento.x_marcar_para_terminal__mutmut_5: killed
+    vesper_cobranca.saneamento.x__escapar__mutmut_1: killed
+    vesper_cobranca.saneamento.x__escapar__mutmut_2: killed
+    vesper_cobranca.saneamento.x__escapar__mutmut_3: killed
+    vesper_cobranca.saneamento.x__escapar__mutmut_4: killed
+    vesper_cobranca.saneamento.x__escapar__mutmut_5: killed
+    vesper_cobranca.saneamento.x__escapar__mutmut_6: killed
+    vesper_cobranca.saneamento.x__escapar__mutmut_7: killed
+    vesper_cobranca.saneamento.x_escapar_para_log__mutmut_1: killed
+    vesper_cobranca.saneamento.x_escapar_para_log__mutmut_2: killed
+    vesper_cobranca.saneamento.x_escapar_para_log__mutmut_3: killed
+    vesper_cobranca.saneamento.x_para_terminal__mutmut_1: killed
+    vesper_cobranca.saneamento.x_para_terminal__mutmut_2: killed
+    vesper_cobranca.saneamento.x__juntar_se_texto__mutmut_1: killed
+    vesper_cobranca.saneamento.x__juntar_se_texto__mutmut_2: killed
+    vesper_cobranca.saneamento.x__juntar_se_texto__mutmut_3: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_1: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_2: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_3: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_4: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_5: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_6: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_7: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_8: killed
+    vesper_cobranca.saneamento.xǁFormatoDeLogSaneadoǁformat__mutmut_9: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_1: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_2: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_3: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_4: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_5: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_6: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_7: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_8: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_9: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_10: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_11: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_12: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_13: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_14: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_15: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_16: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_17: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_18: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_19: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_20: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_21: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_22: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_23: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_24: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_25: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_26: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_27: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_28: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_29: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_30: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_31: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_32: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_33: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_34: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_35: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_36: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_37: killed
+    vesper_cobranca.envio.modelos.x_validar_parametro__mutmut_38: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_1: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_2: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_3: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_4: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_5: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_6: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_7: killed
+    vesper_cobranca.envio.modelos.x_unidades_utf16__mutmut_8: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_1: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_2: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_3: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_4: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_5: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_6: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_7: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_8: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_9: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_10: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_11: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_12: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_13: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_14: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_15: killed
+    vesper_cobranca.envio.portoes.x_portao_corpo__mutmut_16: killed

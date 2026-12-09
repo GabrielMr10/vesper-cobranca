@@ -16,6 +16,7 @@ import sqlalchemy as sa
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.textos_externos import MALICIOSOS
 from vesper_cobranca import cli
 from vesper_cobranca.cli import CODIGO_OK, CODIGO_USO, PERGUNTA_CELULAR, main
 
@@ -315,3 +316,16 @@ def test_saida_e_log_sem_telefone_em_todos_os_ramos(banco, vesper_id, url_banco,
     capturado = capsys.readouterr()
     assert _sem_numero("\n".join(saidas), capturado.out, capturado.err, caplog.text)
     assert "ana@example.com" not in caplog.text
+
+
+# Segurança, PR A (CA1): id com caractere barrado é erro de uso, sem eco do que foi digitado.
+@pytest.mark.parametrize("comando", ["autorizar-whatsapp", "revogar-whatsapp"])
+@pytest.mark.parametrize("cru", [cru for cru, _, _ in MALICIOSOS.values()], ids=list(MALICIOSOS))
+def test_id_com_caractere_barrado_e_erro_de_uso_sem_eco(banco, vesper_id, url_banco, comando, cru):
+    _cliente(banco, vesper_id)
+    leitor = _Leitor()
+
+    codigo, linhas = _rodar(url_banco, comando, "cus_1" + cru, leitor=leitor)
+
+    assert (codigo, linhas) == (CODIGO_USO, [f"Uso inválido: {_ID_FORA_DO_FORMATO}", USO])
+    assert leitor.chamadas == 0

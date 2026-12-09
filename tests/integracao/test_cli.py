@@ -12,6 +12,7 @@ import sqlalchemy as sa
 import vesper_cobranca
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.textos_externos import LEGITIMOS, MALICIOSOS, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 
 HOJE = date(2026, 3, 10)
@@ -309,3 +310,62 @@ def test_erro_inesperado_sai_com_1_sem_vazar_dados(banco, url_banco, capsys, cap
         f"erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/asaas/api.py linha={linha} "
         "funcao=ApiAsaas._get"
     ]
+
+
+# Segurança, PR A (CA1, CA4, M9): texto vindo de fora sai marcado com "?", nunca cru.
+_MALICIOSOS = list(MALICIOSOS.values())
+
+
+@pytest.mark.parametrize(("cru", "terminal", "log"), _MALICIOSOS, ids=list(MALICIOSOS))
+def test_nome_externo_sai_marcado(banco, url_banco, cru, terminal, log):
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome=cru, telefone="11911112222", email="ana@example.com")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_OK
+    assert f"pay_1 | {terminal} | R$ 1.234,50 | {HOJE.isoformat()} | D0 | whatsapp | novo" in saida.split("\n")
+    assert linhas_com_barrado(saida) == []
+
+
+def test_espacos_de_fora_saem_como_um_espaco_comum(banco, url_banco):
+    # A camada do valor (`_texto`) junta os espaços: o não separável, o duplo e o ideográfico
+    # saem como um espaço comum, sem marcador.
+    fake = FakeAsaas()
+    fake.adicionar_cliente(
+        "cus_1", nome="Ana\u00a0 Maria\u3000Souza", telefone="11911112222", email="ana@example.com"
+    )
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_OK
+    linha = f"pay_1 | Ana Maria Souza | R$ 1.234,50 | {HOJE.isoformat()} | D0 | whatsapp | novo"
+    assert linha in saida.split("\n")
+
+
+@pytest.mark.parametrize(("cru", "terminal", "log"), _MALICIOSOS, ids=list(MALICIOSOS))
+def test_id_externo_sai_marcado(banco, url_banco, cru, terminal, log):
+    # Cobrança de cliente inexistente: rejeitada na sincronização, sem reconsulta pela URL.
+    fake = _fake()
+    fake.adicionar_cobranca("pay_" + cru, "cus_9", HOJE)
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_FALHA
+    assert f"pay_{terminal} | registro_rejeitado | cliente_ausente" in saida.split("\n")
+    assert linhas_com_barrado(saida) == []
+    assert [r.url.path for r in fake.requisicoes if "/payments/" in r.url.path] == []
+
+
+@pytest.mark.parametrize("nome", LEGITIMOS)
+def test_texto_legitimo_sai_igual(banco, url_banco, nome):
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome=nome, telefone="11911112222", email="ana@example.com")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_OK
+    assert f"pay_1 | {nome} | R$ 1.234,50 | {HOJE.isoformat()} | D0 | whatsapp | novo" in saida.split("\n")

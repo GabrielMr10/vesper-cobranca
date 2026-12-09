@@ -1,0 +1,25 @@
+MUTANTE texto-e-guarda-desligada: a guarda do repositório nunca acha caractere barrado (conteúdo e nome)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_texto_versionado.py::test_guarda_aponta_arquivo_linha_e_codigo
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["Right contains one more item: 'a.md:2:5: U+202E'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_guarda_aponta_arquivo_linha_e_codigo __________________
+tests\guarda\test_texto_versionado.py:81: in test_guarda_aponta_arquivo_linha_e_codigo
+    assert achados(tmp_path) == ["a.md:2:5: U+202E"]
+E   AssertionError: assert [] == ['a.md:2:5: U+202E']
+E     
+E     Right contains one more item: 'a.md:2:5: U+202E'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_texto_versionado.py::test_guarda_aponta_arquivo_linha_e_codigo
+1 failed in 0.39s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_texto_versionado.py::test_repositorio_sem_caractere_invisivel_literal
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.82s
+

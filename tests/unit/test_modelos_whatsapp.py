@@ -9,10 +9,12 @@ import pytest
 from vesper_cobranca.envio.modelos import (
     CATEGORIA,
     IDIOMA,
+    LIMITE_DO_CORPO,
     MODELO_POR_ETAPA,
     ParametroInvalido,
     montar_parametros,
     renderizar,
+    unidades_utf16,
     validar_parametro,
 )
 from vesper_cobranca.regra import Etapa
@@ -166,3 +168,57 @@ def test_todo_separador_de_linha_do_python_e_recusado():
         with pytest.raises(ParametroInvalido) as erro:
             validar_parametro(3, "Ana" + separador + "Souza")
         assert erro.value.problema == "contém quebra de linha", hex(ord(separador))
+
+
+# ---- Segurança, PR A (CA3): caractere proibido no parâmetro e limite do corpo montado ----------
+
+_PROIBIDOS = [
+    ("Ana\x1b[2J", "U+001B"),
+    ("Ana\x07", "U+0007"),
+    ("Ana\x9b", "U+009B"),
+    ("\u202eAna", "U+202E"),
+    ("Ana\u2066", "U+2066"),
+    ("A\u200bna", "U+200B"),
+    ("A\u200dna", "U+200D"),
+    ("\ufeffAna", "U+FEFF"),
+    ("Ana\U000e0067", "U+E0067"),
+    ("Ana\ue000", "U+E000"),
+    ("Ana\U0001fae9", "U+1FAE9"),
+    ("Ana\ud800", "U+D800"),
+    ("Ana\x00", "U+0000"),
+    ("\u200b", "U+200B"),  # só o barrado: "caractere proibido", não "vazio"
+]
+
+
+@pytest.mark.parametrize("posicao", [1, 2, 3, 4])
+@pytest.mark.parametrize(("valor", "codigo"), _PROIBIDOS, ids=[c for _, c in _PROIBIDOS])
+def test_parametro_com_caractere_proibido(posicao, valor, codigo):
+    with pytest.raises(ParametroInvalido) as erro:
+        validar_parametro(posicao, valor)
+    assert str(erro.value) == f"{{{{{posicao}}}}} contém caractere proibido {codigo}"
+
+
+@pytest.mark.parametrize(
+    ("texto", "unidades"),
+    [
+        ("", 0),
+        ("Ana", 3),
+        ("ç", 1),
+        ("🙂", 2),
+        ("\U000e0067", 2),
+        ("\ud800", 1),
+        # A fronteira do plano básico: o último ponto que cabe em uma unidade e o primeiro que
+        # precisa de duas (par substituto).
+        ("\uffff", 1),
+        ("\U00010000", 2),
+    ],
+    ids=["vazio", "ana", "c_cedilha", "emoji", "tag", "surrogate", "ultimo_do_bmp", "primeiro_fora_do_bmp"],
+)
+def test_unidades_utf16(texto, unidades):
+    assert unidades_utf16(texto) == unidades
+
+
+def test_modelos_cabem_no_limite():
+    assert LIMITE_DO_CORPO == 1024
+    for modelo in MODELO_POR_ETAPA.values():
+        assert unidades_utf16(modelo.texto) <= LIMITE_DO_CORPO

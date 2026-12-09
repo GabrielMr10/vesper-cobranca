@@ -10,7 +10,14 @@ from datetime import date
 
 from vesper_cobranca.checagem import Decisao, Motivo
 from vesper_cobranca.envio.link import problema_no_link
-from vesper_cobranca.envio.modelos import ParametroInvalido, montar_parametros
+from vesper_cobranca.envio.modelos import (
+    LIMITE_DO_CORPO,
+    ModeloWhatsApp,
+    ParametroInvalido,
+    montar_parametros,
+    renderizar,
+    unidades_utf16,
+)
 from vesper_cobranca.envio.telefone import celular_e164
 from vesper_cobranca.regra import Canal, Etapa, LembreteDoDia
 
@@ -88,6 +95,15 @@ def portao_parametros(
         return montar_parametros(nome, valor_centavos, vencimento, link)
     except ParametroInvalido as erro:
         return Barrado("parametro_invalido", str(erro), True)
+
+
+def portao_corpo(modelo: ModeloWhatsApp, parametros: tuple[str, str, str, str]) -> Barrado | None:
+    """Corpo montado acima de 1024 unidades UTF-16 não envia (regra assumida). O detalhe traz só o
+    tamanho, nunca o texto."""
+    tamanho = unidades_utf16(renderizar(modelo, parametros))
+    if tamanho > LIMITE_DO_CORPO:
+        return Barrado("corpo_acima_do_limite", f"{tamanho} de {LIMITE_DO_CORPO}", True)
+    return None
 
 
 def barrado_por_envio_anterior(status: str, motivo: str | None) -> Barrado:

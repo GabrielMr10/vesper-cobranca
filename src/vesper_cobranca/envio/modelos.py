@@ -4,8 +4,12 @@ O mesmo texto está em docs/modelos-whatsapp.md (um teste garante que não diver
 "[contato]" é marcador: será preenchido ao criar os modelos na Meta.
 
 Parâmetros, nesta ordem: {{1}} nome, {{2}} valor (R$ 1.234,56), {{3}} vencimento (dd/mm/aaaa),
-{{4}} link. Regra assumida (não está nas páginas oficiais da Meta; ver a spec): nenhum parâmetro
-vazio, com quebra de linha, tab ou mais de 4 espaços seguidos.
+{{4}} link. Regras assumidas (não estão nas páginas oficiais da Meta; ver as specs):
+- nenhum parâmetro vazio, com quebra de linha, tab ou mais de 4 espaços seguidos;
+- nenhum parâmetro com caractere de controle, de formatação, surrogate, de uso privado ou não
+  atribuído (categorias Cc, Cf, Cs, Co e Cn; os separadores U+2028 e U+2029, das categorias Zl e
+  Zp, já caem em "quebra de linha"); o detalhe traz o código do primeiro, nunca o valor;
+- o corpo montado, com os parâmetros, até 1024 unidades UTF-16 (`LIMITE_DO_CORPO`).
 """
 
 import re
@@ -16,6 +20,7 @@ from types import MappingProxyType
 
 from vesper_cobranca.dinheiro import formatar_reais
 from vesper_cobranca.regra import Etapa
+from vesper_cobranca.saneamento import primeiro_barrado
 
 CATEGORIA = "Utilidade"
 IDIOMA = "pt_BR"
@@ -60,6 +65,9 @@ _QUEBRAS_DE_LINHA = frozenset(
 )
 _ESPACOS_DEMAIS = re.compile(" {5,}")  # só U+0020 conta (declarado)
 _MARCADOR = re.compile(r"\{\{([1-4])\}\}")
+# Regra assumida (ver a spec do PR A de segurança): o corpo montado, com os parâmetros, até 1024
+# unidades UTF-16. A Meta confirma 1024 para o texto do modelo; a unidade de contagem não.
+LIMITE_DO_CORPO = 1024
 
 
 class ParametroInvalido(ValueError):
@@ -80,6 +88,9 @@ def validar_parametro(posicao: int, valor: str) -> None:
         raise ParametroInvalido(posicao, "contém tab")
     if _ESPACOS_DEMAIS.search(valor):
         raise ParametroInvalido(posicao, "tem mais de 4 espaços seguidos")
+    proibido = primeiro_barrado(valor)
+    if proibido is not None:
+        raise ParametroInvalido(posicao, f"contém caractere proibido U+{ord(proibido):04X}")
 
 
 def montar_parametros(
@@ -89,6 +100,11 @@ def montar_parametros(
     for posicao, valor in enumerate(parametros, start=1):
         validar_parametro(posicao, valor)
     return parametros
+
+
+def unidades_utf16(texto: str) -> int:
+    """Tamanho em UTF-16: um caractere acima de U+FFFF conta 2. Sem codificar (surrogate não quebra)."""
+    return sum(2 if ord(caractere) > 0xFFFF else 1 for caractere in texto)
 
 
 def renderizar(modelo: ModeloWhatsApp, parametros: tuple[str, str, str, str]) -> str:

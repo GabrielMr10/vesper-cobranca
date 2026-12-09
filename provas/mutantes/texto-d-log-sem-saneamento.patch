@@ -1,0 +1,15 @@
+diff --git a/src/vesper_cobranca/saneamento.py b/src/vesper_cobranca/saneamento.py
+index bc8b021..aa8d4e9 100644
+--- a/src/vesper_cobranca/saneamento.py
++++ b/src/vesper_cobranca/saneamento.py
+@@ -81,9 +81,4 @@ class FormatoDeLogSaneado(logging.Formatter):
+     inteira uma vez só. O registro original não muda, e o caplog dos testes vê o texto cru."""
+ 
+     def format(self, record: logging.LogRecord) -> str:
+-        copia = copy.copy(record)
+-        if isinstance(copia.args, Mapping):
+-            copia.args = {chave: _juntar_se_texto(valor) for chave, valor in copia.args.items()}
+-        elif isinstance(copia.args, tuple):
+-            copia.args = tuple(_juntar_se_texto(valor) for valor in copia.args)
+-        return escapar_para_log(super().format(copia))
++        return super().format(record)
