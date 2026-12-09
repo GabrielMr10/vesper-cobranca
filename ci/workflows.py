@@ -18,6 +18,8 @@ from dataclasses import dataclass
 
 import yaml
 
+from ci.imagens import por_digest
+
 ACTIONS_PERMITIDAS = frozenset({"actions/checkout", "astral-sh/setup-uv"})
 GATILHOS_PERMITIDOS = frozenset({"push", "pull_request", "schedule"})
 
@@ -28,7 +30,6 @@ _USO = re.compile(rf"{_REFERENCIA}@{_SHA}")
 _LINHA_DE_USO = re.compile(rf"{_REFERENCIA}@{_SHA}[ \t]+#[ \t]+v[0-9]+(?:\.[0-9]+){{0,2}}")
 _VERSAO = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
-_IMAGEM = re.compile(r"[a-z0-9][a-z0-9._/-]*:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}")
 
 
 @dataclass(frozen=True)
@@ -264,7 +265,7 @@ def _imagens_por_digest(nome: str, texto: str, dados: dict) -> list[str]:
     return [
         f"{nome}: imagem sem tag e digest: {imagem}"
         for imagem in _imagens(dados)
-        if _IMAGEM.fullmatch(imagem) is None
+        if not por_digest(imagem)
     ]
 
 

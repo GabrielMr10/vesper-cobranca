@@ -571,6 +571,7 @@ def sem_digest(referencias: list[str]) -> list[str]
 - `imagens_do_dockerfile` junta primeiro as linhas continuadas com `\`, ignora comentário, lê
   `FROM` sem diferenciar maiúscula de minúscula, pula `--platform=...`, guarda o nome depois de
   `AS` como estágio, e não devolve referência que seja um estágio já declarado ou um número.
+  O `from=` de um `RUN --mount=` é lido do mesmo jeito.
 
 - [ ] **Step 1: Escrever os testes (`tests/ci/test_imagens.py`)**
 
@@ -621,6 +622,16 @@ def test_imagens_do_dockerfile():
     ]
 
 
+# O `RUN --mount=...,from=<imagem>` também traz uma imagem de fora.
+def test_imagem_de_mount_tambem_e_lida():
+    texto = (
+        f"FROM python:3.13.18-slim@sha256:{D} AS base\n"
+        "RUN --mount=type=bind,from=base,target=/a true\n"
+        "RUN --mount=type=cache,target=/c --mount=type=bind,from=alpine:3.20,target=/b true\n"
+    )
+    assert imagens_do_dockerfile(texto) == [f"python:3.13.18-slim@sha256:{D}", "alpine:3.20"]
+
+
 def test_imagens_do_compose():
     texto = "services:\n  postgres:\n    image: postgres:17.12\n  outro:\n    build: .\n"
     assert imagens_do_compose(texto) == ["postgres:17.12", "outro: sem image"]
@@ -633,7 +644,7 @@ def test_sem_digest():
 - [ ] **Step 2: Rodar e ver falhar; implementar `ci/imagens.py`; rodar e ver passar**
 
 Run: `uv run pytest tests/ci/test_imagens.py -q -p no:cacheprovider`
-Expected: primeiro `ModuleNotFoundError: No module named 'ci.imagens'`; depois, 15 passam.
+Expected: primeiro `ModuleNotFoundError: No module named 'ci.imagens'`; depois, 16 passam.
 
 - [ ] **Step 3: Escrever a guarda das imagens (`tests/guarda/test_imagens_fixadas.py`)**
 
