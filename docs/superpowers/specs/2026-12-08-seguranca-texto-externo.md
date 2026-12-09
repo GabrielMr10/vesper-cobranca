@@ -41,8 +41,8 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
 
 1. **Módulo puro de saneamento** (`src/vesper_cobranca/saneamento.py`):
    - barra os caracteres das categorias Unicode **Cc** (controle), **Cf** (formatação: inversão de
-     direção, largura zero, BOM, tags), **Cs** (surrogate), **Co** (uso privado) e **Cn** (não
-     atribuído);
+     direção, largura zero, BOM, tags), **Cs** (surrogate), **Co** (uso privado), **Cn** (não
+     atribuído), **Zl** (separador de linha, U+2028) e **Zp** (separador de parágrafo, U+2029);
    - junta os espaços;
    - acentos, ç e emoji simples continuam iguais.
 2. **Terminal:** todo texto externo impresso por `planejar`, `enviar`, `autorizar-whatsapp` e
@@ -52,8 +52,8 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
    - um parâmetro com caractere barrado é `parametro_invalido`;
    - um corpo montado acima de 1024 não envia, com motivo próprio, conferido **antes** da reserva.
 5. **Guarda do repositório:** um teste varre todos os arquivos versionados (`git ls-files`) e
-   falha se houver caractere literal das categorias Cc (exceto tab e quebra de linha), Cf, Cs, Co
-   ou Cn, apontando arquivo, linha e `U+XXXX`. Sem lista de exceções.
+   falha se houver caractere literal das categorias Cc (exceto tab e quebra de linha), Cf, Cs,
+   Co, Cn, Zl ou Zp, apontando arquivo, linha e `U+XXXX`. Sem lista de exceções.
 
 ## Fora de escopo
 
@@ -67,7 +67,14 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
   (`feat/seguranca-ids-asaas`), depois do merge deste e antes do PR B.
 - **Surrogate isolado vindo do JSON do Asaas (Cs).** O Postgres não guarda; o comportamento da
   sincronização com ele não foi medido.
-- **Homóglifos.** A guarda olha só as cinco categorias. Um caractere visível parecido com outro
+- **Texto visível vindo de fora** (decisão do dono em 2026-12-09, depois da revisão final). Este
+  PR trata só caractere invisível e de controle. Ficam para depois, e vão aos VÃOS:
+  - `chave=valor` dentro de um valor do log: será resolvido no incremento de produção, com logs
+    em JSON;
+  - `" | "` num valor, fingindo uma coluna no terminal: aceito, porque só o operador vê;
+  - link no nome do cliente chegando à mensagem: será barrado no incremento de envio real, antes
+    de qualquer envio de verdade.
+- **Homóglifos.** A guarda olha só as categorias barradas. Um caractere visível parecido com outro
   passa, por exemplo os dígitos de largura total (U+FF11, U+FF15) usados de propósito em
   `test_telefone.py` e `test_migracao_0003.py`.
 - Envio real, Meta, e-mail, produção, o PR dos ids e o PR B.
@@ -76,6 +83,11 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
 
 - **Categorias barradas:** Cc, Cf, Cs, Co e Cn (reforço A7), pela tabela do Python 3.13, que é o
   Unicode 15.1 (medido: `unicodedata.unidata_version == "15.1.0"`).
+  - **Zl e Zp também** (U+2028 e U+2029; decisão do dono em 2026-12-09, depois da revisão final).
+    Um visualizador de log no navegador trata os dois como quebra de linha, então um valor com
+    eles forjaria uma linha no log. Eles viram `?` no terminal e `\u2028` ou `\u2029` no log, nas
+    duas camadas, inclusive nos caminhos que pulam a camada do valor. A guarda do repositório
+    também os acusa.
 - **Nada é removido em silêncio** (reforço A3):
   - **terminal:** cada caractere barrado vira `?`;
   - **log:** cada caractere barrado vira o escape do Python:
@@ -88,10 +100,10 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
   A tentativa fica visível, as palavras não se juntam, e uma linha de log nunca vira duas.
 - **Duas camadas** (A3):
   - **camada do valor:** todo valor externo junta os espaços que não são barrados
-    (`juntar_espacos`). O espaço comum, o espaço não separável, U+2028 e U+2029 viram um espaço
-    comum (A4). Tab, quebra de linha e os outros espaços da categoria Cc não se juntam: são
-    barrados, e a marcação os mostra (N1). No terminal, a camada do valor também marca
-    (`para_terminal`);
+    (`juntar_espacos`). O espaço comum, o espaço não separável e os outros espaços não barrados
+    viram um espaço comum (A4). Tab, quebra de linha, os outros espaços da categoria Cc, U+2028 e
+    U+2029 não se juntam: são barrados, e a marcação os mostra (N1). No terminal, a camada do
+    valor também marca (`para_terminal`);
   - **guarda da linha:** toda linha escrita no terminal passa de novo pela marcação. Toda linha de
     log passa pelo escape **uma vez só**, na linha inteira: dobrar a barra invertida não pode
     acontecer duas vezes, senão a barra do próprio escape seria dobrada (`\u202e` viraria
@@ -131,7 +143,7 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
   - lê os arquivos da árvore de trabalho, na lista do `git ls-files`, e confere também o nome de
     cada arquivo;
   - quebra a linha só em `\n`. O `splitlines` do Python quebraria também em `\x0b`, `\x0c`,
-    `\x1c`–`\x1e`, `\x85`, U+2028 e U+2029, e os quatro primeiros sumiriam da conferência;
+    `\x1c`–`\x1e`, `\x85`, U+2028 e U+2029, e eles sumiriam da conferência;
   - todo arquivo versionado tem de ser UTF-8. Hoje não há binário; um arquivo fora do UTF-8 é um
     achado (`não é UTF-8`), não uma exceção;
   - o CR conta como qualquer Cc. O `.gitattributes` já tem `* text=auto eol=lf`, então o checkout
@@ -162,12 +174,13 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
 
 ## Critérios de aceite
 
-- **CA1.** Nenhuma linha da saída dos quatro comandos contém caractere Cc, Cf, Cs, Co ou Cn, e
-  cada caractere barrado aparece como `?`.
+- **CA1.** Nenhuma linha da saída dos quatro comandos contém caractere Cc, Cf, Cs, Co, Cn, Zl ou
+  Zp, e cada caractere barrado aparece como `?`.
   - **Textos maliciosos parametrizados:**
     - ESC/CSI (`\x1b[2J`, `\x1b[31m`), OSC terminado em BEL (`\x1b]0;x\x07`), BEL e o CSI de 8
       bits (`\x9b`);
     - U+202E, U+2066–U+2069, U+200B–U+200D e U+FEFF;
+    - os separadores de linha e de parágrafo (U+2028 e U+2029);
     - uma tag (U+E0067), uso privado (U+E000) e um não atribuído (U+1FAE9);
     - tab com quebra de linha, o texto literal `\u202e` (com a barra) e o exemplo do achado.
   - **Em nome e em ids:**
@@ -183,7 +196,10 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
   - nenhum caractere barrado; cada um sai como escape;
   - toda barra invertida sai dobrada: o texto literal `\u202e` sai `\\u202e`, e o U+202E
     verdadeiro sai `\u202e`;
-  - toda linha física começa com o carimbo de data e o nível. Uma linha nunca se parte em duas.
+  - toda linha física começa com o carimbo de data e o nível. Uma linha nunca se parte em duas;
+  - isso vale também para quem quebra a linha em U+2028 e U+2029 (visualizadores de log no
+    navegador). Os dois saem como escape em todo caminho: argumento, mensagem já formatada
+    (f-string), argumento que não é texto e texto de exceção.
 - **CA3.** Um parâmetro com caractere barrado dá `parametro_invalido` com `U+XXXX`. Um corpo
   montado acima de 1024 unidades UTF-16 dá `corpo_acima_do_limite`. Nos dois casos:
   - o enviador não é chamado e nada é gravado em `envios` (não reserva);
@@ -194,9 +210,10 @@ O envio continua **FALSO**. Nada de produção, Meta ou e-mail.
   - "João da Conceição", "Ana-Maria D'Ávila", "Zoë Ñúñez";
   - "Café ☕" e "Bia 🙂", com e sem U+FE0F.
 - **CA5.** A guarda falha se um arquivo versionado tiver caractere literal Cc (exceto tab e quebra
-  de linha), Cf, Cs, Co ou Cn, apontando `arquivo:linha:coluna: U+XXXX`.
+  de linha), Cf, Cs, Co, Cn, Zl ou Zp, apontando `arquivo:linha:coluna: U+XXXX`.
   - Num repositório criado em `tmp_path`: com o U+202E literal fica vermelha, e sem ele fica verde.
-  - O CR, o BOM, o NUL e o tab vertical também são acusados; tab e quebra de linha passam.
+  - O CR, o BOM, o NUL, o tab vertical, U+2028 e U+2029 também são acusados; tab e quebra de
+    linha passam.
   - Um arquivo fora do UTF-8 e um nome de arquivo com caractere barrado são acusados.
   - O repositório deste PR passa.
 
@@ -241,7 +258,13 @@ menos:
 - **tab e quebra de linha** em texto externo viram `?` no terminal, onde antes viravam espaço (N1);
 - **a guarda vê só o que está versionado:** um arquivo novo só é conferido depois do `git add`
   (o CI vê tudo o que foi enviado);
-- **homóglifos passam pela guarda**, como os dígitos de largura total dos testes de telefone.
+- **homóglifos passam pela guarda**, como os dígitos de largura total dos testes de telefone;
+- **texto visível vindo de fora passa** (decisão do dono em 2026-12-09):
+  - `chave=valor` dentro de um valor do log: será resolvido no incremento de produção, com logs
+    em JSON;
+  - `" | "` fingindo coluna no terminal: aceito (só o operador vê);
+  - link no nome do cliente chegando à mensagem: será barrado no incremento de envio real, antes
+    de qualquer envio de verdade.
 
 7. O que quebra se estiver errado.
 

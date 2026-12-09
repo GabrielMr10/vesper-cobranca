@@ -38,8 +38,9 @@ container; Postgres 17 (Docker local, service no CI); GitHub Actions.
   `\x1b`). As ferramentas Write e Edit transformam `\u` + 4 dígitos hexadecimais no caractere
   literal, então arquivo com esse escape vai por heredoc com delimitador entre aspas simples. A
   guarda roda antes de cada commit. Todo arquivo é gravado com LF.
-- **Categorias barradas, exatamente:** `frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})`, por
-  `unicodedata.category`.
+- **Categorias barradas, exatamente:** `frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})`,
+  por `unicodedata.category`. Zl e Zp (U+2028 e U+2029) entraram por decisão do dono em
+  2026-12-09, depois da revisão final.
 - **Marcador no terminal:** `?`, um por caractere barrado.
 - **Escape no log:**
   - `\u` + 4 dígitos hexadecimais minúsculos até U+FFFF; `\U` + 8 dígitos acima;
@@ -59,10 +60,11 @@ container; Postgres 17 (Docker local, service no CI); GitHub Actions.
 
 ## Review Focus
 
-1. **Nome legítimo com espaço não separável, espaços duplos ou U+2028** (cadastro do Asaas): no
+1. **Nome legítimo com espaço não separável ou espaços duplos** (cadastro do Asaas): no
    terminal e no log sai com um espaço comum, sem marcador; no WhatsApp, o envio acontece
    normalmente. Testes: Task 2, `test_juntar_espacos`; Task 5,
-   `test_nome_com_espaco_nao_separavel_envia`.
+   `test_nome_com_espaco_nao_separavel_envia`. O U+2028 saiu deste item: é barrado (`?` e
+   `\u2028`), e no WhatsApp sempre foi recusado como quebra de linha (regra do PR #2).
 2. **Valor só com caracteres barrados** (`"\u200b"`): no terminal sai `?`, não `-`; no WhatsApp, o
    motivo é `contém caractere proibido U+200B`, não `vazio`. Testes: Task 2,
    `test_valor_so_com_barrados`; Task 5, `test_parametro_com_caractere_proibido`.
@@ -84,7 +86,8 @@ container; Postgres 17 (Docker local, service no CI); GitHub Actions.
 
 **Interfaces:**
 - Produces (no próprio módulo de teste, sem importar o código do projeto):
-  - `CATEGORIAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})` e `PERMITIDOS = frozenset("\t\n")`;
+  - `CATEGORIAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})` e
+    `PERMITIDOS = frozenset("\t\n")`;
   - `RAIZ = Path(__file__).resolve().parents[2]`;
   - `versionados(raiz: Path) -> list[str]`: `git ls-files -z`, com `check=True`. Erro do git
     derruba o teste (falha fechada);
@@ -180,18 +183,21 @@ container; Postgres 17 (Docker local, service no CI); GitHub Actions.
     caractere barrado, mostradas com `ascii()`. Os testes das Tasks 3 e 4 conferem `== []`.
 
 - [ ] **Step 1: testes** (`tests/unit/test_saneamento.py`).
-  - `test_categorias_barradas`: `CATEGORIAS_BARRADAS == frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})`.
+  - `test_categorias_barradas`:
+    `CATEGORIAS_BARRADAS == frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})`.
     Depois, parametrizado:
     - `barrado` verdadeiro para `\x00`, `\x1b`, `\x7f`, `\x9b` (Cc); `\u00ad`, `\u200b`,
       `\u200d`, `\u202e`, `\u2066`, `\ufeff`, `\U000e0067` (Cf); `\ud800` (Cs); `\ue000`,
-      `\U000f0000` (Co); `\uffff`, `\U0001fae9` (Cn);
+      `\U000f0000` (Co); `\uffff`, `\U0001fae9` (Cn); `\u2028` (Zl), `\u2029` (Zp);
     - falso para `a`, `Ç`, `ã`, `\u0303` (Mn), `\ufe0f` (Mn), `🙂`, `☕`, `'`, `-`, `\\`, `" "`,
-      `\u00a0`, `\u2028`, `\u2029`.
+      `\u00a0`, `\u3000`.
   - `test_escape`: `\x1b` → `r"\u001b"`, `\u202e` → `r"\u202e"`, `\uffff` → `r"\uffff"`,
     `\ud800` → `r"\ud800"`, `\U000e0067` → `r"\U000e0067"`, `\U000f0000` → `r"\U000f0000"`.
   - `test_primeiro_barrado`: `"Ana"` → `None`; `"A\u200bn\x1b"` → `"\u200b"`.
   - `test_juntar_espacos`:
-    - `juntar_espacos("  Ana \u00a0 Maria\u2028Souza\u2029 ")` == `"Ana Maria Souza"`;
+    - `juntar_espacos("  Ana \u00a0 Maria\u3000Souza ")` == `"Ana Maria Souza"`;
+    - `juntar_espacos("Ana\u2028Maria\u2029Souza")` == `"Ana\u2028Maria\u2029Souza"` (barrados:
+      ficam, para a marcação);
     - `juntar_espacos("Ana \t Maria\n")` == `"Ana \t Maria\n"`;
     - `juntar_espacos("")` == `""`.
   - `test_guardas_de_linha_nao_juntam_espacos`:
