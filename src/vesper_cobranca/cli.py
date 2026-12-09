@@ -49,7 +49,7 @@ from vesper_cobranca.envio.link import HOSTS_DE_FATURA
 from vesper_cobranca.envio.orquestracao import ForaDaJanela, RelatorioDeEnvio, enviar_lembretes
 from vesper_cobranca.planejamento import RelatorioDoDia, planejar
 from vesper_cobranca.relogio import FUSO_SP, Relogio, RelogioDoSistema
-from vesper_cobranca.saneamento import marcar_para_terminal, para_terminal
+from vesper_cobranca.saneamento import FormatoDeLogSaneado, marcar_para_terminal, para_terminal
 from vesper_cobranca.sincronizacao import FalhaSincronizacao
 
 CODIGO_OK = 0
@@ -431,14 +431,20 @@ def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
         _escrever(saida, linha)
 
 
-def configurar_log() -> None:
-    """Log em stderr, nível INFO, `evento chave=valor`; httpx só a partir de WARNING."""
-    logging.basicConfig(
-        level=logging.INFO,
-        stream=sys.stderr,
-        format="%(asctime)s %(levelname)s %(name)s %(message)s",
-    )
+def configurar_log(fluxo: TextIO | None = None) -> logging.Handler:
+    """Log em `fluxo` (stderr por padrão), nível INFO, `evento chave=valor`; httpx só a partir de
+    WARNING.
+
+    O formatador saneia a linha inteira: cada caractere barrado vira escape (`\\u202e`) e a barra
+    invertida sai dobrada, então texto vindo de fora nunca forja nem parte uma linha de log.
+    """
+    handler = logging.StreamHandler(sys.stderr if fluxo is None else fluxo)
+    handler.setFormatter(FormatoDeLogSaneado("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    raiz = logging.getLogger()
+    raiz.addHandler(handler)
+    raiz.setLevel(logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    return handler
 
 
 def executar() -> None:
