@@ -296,7 +296,18 @@ def test_o_que_parece_ruim_e_e_aceito(regra, texto):
     assert problemas(regra, "ci.yml", texto) == []
 
 
-@pytest.mark.parametrize("texto", ["a: [1", "a: 1\n---\nb: 2\n", "- a\n- b\n", ""], ids=["quebrado", "dois_documentos", "lista_no_topo", "vazio"])
+INVALIDOS = [
+    ("quebrado", "a: [1"),
+    ("dois_documentos", "a: 1\n---\nb: 2\n"),
+    ("lista_no_topo", "- a\n- b\n"),
+    ("vazio", ""),
+    ("sem_jobs", "name: CI\n"),
+    ("job_em_texto", "jobs:\n  a: texto\n"),
+    ("passo_em_texto", "jobs:\n  a:\n    steps:\n      - texto\n"),
+]
+
+
+@pytest.mark.parametrize("texto", [t for _, t in INVALIDOS], ids=[i for i, _ in INVALIDOS])
 @pytest.mark.parametrize("regra", sorted(NOMES))
 def test_yaml_invalido_e_problema_em_toda_regra(regra, texto):
     assert problemas(regra, "ci.yml", texto) == ["ci.yml: YAML inválido"]
@@ -316,12 +327,13 @@ Expected: erro de coleta, `ModuleNotFoundError: No module named 'ci'`.
 - [ ] **Step 4: Implementar `ci/__init__.py` e `ci/workflows.py`**
 
 O YAML entra só por `yaml.safe_load`, dentro de um `try` que transforma `yaml.YAMLError` em
-`YAML inválido`. A chave dos gatilhos é procurada como `"on"` e como `True`.
+`YAML inválido`. A chave dos gatilhos é procurada como `"on"` e como `True`. Também é `YAML inválido` o que
+não tem a forma de um workflow: sem `jobs`, job que não é objeto, passo que não é objeto.
 
 - [ ] **Step 5: Rodar e ver passar**
 
 Run: `uv run pytest tests/ci/test_regras_de_workflow.py -q -p no:cacheprovider`
-Expected: todos passam (1 + 8 + 49 + 8 + 32 + 1 = 99).
+Expected: todos passam (1 + 8 + 49 + 8 + 56 + 1 = 123).
 
 - [ ] **Step 6: Escrever os testes do YAML seguro**
 
