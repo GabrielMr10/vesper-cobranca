@@ -762,12 +762,13 @@ def problemas_de_validade(excecoes: Sequence[Excecao], hoje: date) -> list[str]
   `arquivo de exceções inválido` (TOML quebrado, ou chave no topo que não seja `excecao`);
   `exceção {n}: campo faltando: {campo}`; `exceção {n}: campo desconhecido: {campo}`;
   `exceção {n}: id fora do formato` (o id casa por inteiro com
-  `(PYSEC|GHSA|CVE)-[A-Za-z0-9-]{1,40}`); `exceção {n}: justificativa com menos de 20 caracteres`
+  `(PYSEC|GHSA|CVE)-[A-Za-z0-9-]{1,40}`); `exceção {n}: pacote em branco` (vazio, só espaços ou
+  fora do tipo texto); `exceção {n}: justificativa com menos de 20 caracteres`
   (conta depois de tirar os espaços das pontas); `exceção {n}: validade não é uma data` (só a
   data do TOML; texto e data com hora são recusados); `exceção {n}: id repetido`.
 - A leitura para no primeiro motivo. Em cada entrada, a ordem é: campo desconhecido; campo
   faltando (o primeiro, na ordem `id`, `pacote`, `justificativa`, `validade`); formato do id;
-  justificativa; validade; id repetido.
+  pacote; justificativa; validade; id repetido.
 - A data com hora do TOML chega como `datetime`, que é subclasse de `date`: a conferência é
   pelo tipo exato.
 - `problemas_de_validade`, exatamente:
@@ -864,6 +865,8 @@ RUINS = [
     ("sem_id", BOA.replace(ID, ""), "exceção 1: campo faltando: id"),
     ("id_fora_do_formato", BOA.replace(ID, 'id = "qualquer coisa"\n'), "exceção 1: id fora do formato"),
     ("sem_pacote", BOA.replace(PACOTE, ""), "exceção 1: campo faltando: pacote"),
+    ("pacote_em_branco", BOA.replace(PACOTE, 'pacote = "  "\n'), "exceção 1: pacote em branco"),
+    ("pacote_que_nao_e_texto", BOA.replace(PACOTE, "pacote = 5\n"), "exceção 1: pacote em branco"),
     ("campo_a_mais", BOA + 'dono = "alguém"\n', "exceção 1: campo desconhecido: dono"),
     ("id_repetido", BOA + BOA, "exceção 2: id repetido"),
     ("toml_quebrado", "[[excecao]\n", "arquivo de exceções inválido"),
@@ -899,7 +902,7 @@ def test_validade(hoje, esperado):
 - [ ] **Step 3: Rodar e ver falhar; implementar `ci/excecoes.py`; rodar e ver passar**
 
 Run: `uv run pytest tests/ci/test_excecoes.py -q -p no:cacheprovider`
-Expected: primeiro `ModuleNotFoundError: No module named 'ci.excecoes'`; depois, 20 passam.
+Expected: primeiro `ModuleNotFoundError: No module named 'ci.excecoes'`; depois, 22 passam.
 
 - [ ] **Step 4: Escrever os testes da auditoria (`tests/ci/test_auditar.py`)**
 
@@ -1069,9 +1072,9 @@ Numa pasta temporária fora do repositório (`$PROVA`), com um script que grava 
 | | Comando | Expected |
 |---|---|---|
 | 1 | `uv run --frozen --group auditoria python -m ci.auditar` | código 0; `auditoria aprovada: {n} pacotes, 0 exceções em uso` |
-| 2 | `... -m ci.auditar --requisitos $PROVA/vulneravel.txt --excecoes $PROVA/vazio.toml` | código 1; as linhas de `flask 0.5` com `PYSEC-2018-66` e `PYSEC-2019-179`; `auditoria reprovada` |
-| 3 | o mesmo, com `--excecoes $PROVA/validas.toml` (as duas, validade daqui a 30 dias) | código 0; `auditoria aprovada: 1 pacotes, 2 exceções em uso` |
-| 4 | o mesmo, com `--excecoes $PROVA/vencidas.toml` (validade ontem) | código 1; duas linhas `exceção vencida: ...` |
+| 2 | `... -m ci.auditar --requisitos $PROVA/vulneravel.txt --excecoes $PROVA/vazio.toml` | código 1; as quatro linhas de `flask 0.5` (`PYSEC-2018-66`, `PYSEC-2019-179`, `PYSEC-2023-62`, `PYSEC-2026-2151`, medido em 2026-12-09); `auditoria reprovada` |
+| 3 | o mesmo, com `--excecoes $PROVA/validas.toml` (as quatro, validade daqui a 30 dias) | código 0; `auditoria aprovada: 1 pacotes, 4 exceções em uso` |
+| 4 | o mesmo, com `--excecoes $PROVA/vencidas.toml` (validade ontem) | código 1; quatro linhas `exceção vencida: ...` |
 
 `$PROVA/vulneravel.txt` tem uma linha:
 `flask==0.5 --hash=sha256:20e176b1db0e2bfe92d869f7b5d0ee3e5d6cb60e793755aaf2284bd78a6202ea`

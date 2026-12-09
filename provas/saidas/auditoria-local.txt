@@ -1,0 +1,91 @@
+Prova local da auditoria de dependências (python -m ci.auditar)
+Data: 2026-12-09 (America/Sao_Paulo). pip-audit do grupo `auditoria` do uv.lock.
+$PROVA é uma pasta temporária fora do repositório, apagada no fim.
+
+--- $PROVA/vulneravel.txt
+flask==0.5 --hash=sha256:20e176b1db0e2bfe92d869f7b5d0ee3e5d6cb60e793755aaf2284bd78a6202ea
+
+--- $PROVA/vazio.toml
+(vazio)
+
+--- $PROVA/validas.toml
+[[excecao]]
+id = "PYSEC-2018-66"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2027-01-08
+
+[[excecao]]
+id = "PYSEC-2019-179"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2027-01-08
+
+[[excecao]]
+id = "PYSEC-2023-62"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2027-01-08
+
+[[excecao]]
+id = "PYSEC-2026-2151"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2027-01-08
+
+--- $PROVA/vencidas.toml
+[[excecao]]
+id = "PYSEC-2018-66"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2026-12-08
+
+[[excecao]]
+id = "PYSEC-2019-179"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2026-12-08
+
+[[excecao]]
+id = "PYSEC-2023-62"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2026-12-08
+
+[[excecao]]
+id = "PYSEC-2026-2151"
+pacote = "flask"
+justificativa = "Prova local: pacote que não é instalado em lugar nenhum."
+validade = 2026-12-08
+
+=== 1. O uv.lock de hoje, com as exceções do repositório
+$ uv run --frozen --group auditoria python -m ci.auditar
+auditoria aprovada: 55 pacotes, 0 exceções em uso
+código de saída: 0
+
+=== 2. Versão sabidamente vulnerável, sem exceção
+$ uv run --frozen --group auditoria python -m ci.auditar --requisitos $PROVA/vulneravel.txt --excecoes $PROVA/vazio.toml
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2018-66 (corrigida em: 0.12.3)
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2019-179 (corrigida em: 1.0)
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2023-62 (corrigida em: 2.2.5, 2.3.2)
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2026-2151 (corrigida em: 3.1.3)
+auditoria reprovada
+código de saída: 1
+
+=== 3. A mesma versão, com exceções válidas
+$ uv run --frozen --group auditoria python -m ci.auditar --requisitos $PROVA/vulneravel.txt --excecoes $PROVA/validas.toml
+auditoria aprovada: 1 pacotes, 4 exceções em uso
+código de saída: 0
+
+=== 4. A mesma versão, com exceções vencidas
+$ uv run --frozen --group auditoria python -m ci.auditar --requisitos $PROVA/vulneravel.txt --excecoes $PROVA/vencidas.toml
+exceção vencida: PYSEC-2018-66 (flask), validade 2026-12-08
+exceção vencida: PYSEC-2019-179 (flask), validade 2026-12-08
+exceção vencida: PYSEC-2023-62 (flask), validade 2026-12-08
+exceção vencida: PYSEC-2026-2151 (flask), validade 2026-12-08
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2018-66 (corrigida em: 0.12.3)
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2019-179 (corrigida em: 1.0)
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2023-62 (corrigida em: 2.2.5, 2.3.2)
+vulnerabilidade sem exceção: flask 0.5 PYSEC-2026-2151 (corrigida em: 3.1.3)
+auditoria reprovada
+código de saída: 1
