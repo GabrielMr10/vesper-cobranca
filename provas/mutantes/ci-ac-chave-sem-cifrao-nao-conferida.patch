@@ -1,0 +1,13 @@
+diff --git a/ci/gitleaks.py b/ci/gitleaks.py
+index d89f1c5..51fa658 100644
+--- a/ci/gitleaks.py
++++ b/ci/gitleaks.py
+@@ -206,7 +206,7 @@ def avaliar_prova(codigo: int, saida: str, relatorio: str, chaves: Mapping[str,
+         return 1, ["relatório ilegível"]
+     # Pelo que vem depois do "aact_": pega a chave impressa sem o "$" (como no aviso do docker
+     # compose) e sem o prefixo.
+-    corpos = [chave.partition("aact_")[2] or chave for chave in chaves.values()]
++    corpos = list(chaves.values())  # MUTANTE
+     if any(corpo in saida or corpo in relatorio for corpo in corpos):
+         return 1, ["a saída ou o relatório traz uma chave em claro"]
+     detectadas = {

@@ -1,13 +1,13 @@
 diff --git a/ci/gitleaks.py b/ci/gitleaks.py
-index b1dbba9..c0a9484 100644
+index d89f1c5..cd380ae 100644
 --- a/ci/gitleaks.py
 +++ b/ci/gitleaks.py
-@@ -112,7 +112,7 @@ def instalar(destino: Path, plataforma: str, baixar: Callable[[str], bytes]) ->
- def comando_da_varredura(binario: Path, repositorio: Path, relatorio: Path | None = None) -> list[str]:
-     """O comando que varre o histórico inteiro do repositório, com a saída redigida."""
+@@ -128,7 +128,7 @@ def comando_da_varredura(binario: Path, repositorio: Path, relatorio: Path | Non
+     aparece de novo no merge que o trouxe.
+     """
      comando = [
 -        str(binario), "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner",
 +        str(binario), "git", "--config", str(CONFIGURACAO), "--no-banner",  # MUTANTE
-         "--log-opts=--all", "--exit-code", "1",
+         "--log-opts=--all --diff-merges=first-parent", "--exit-code", "1",
      ]
      if relatorio is not None:

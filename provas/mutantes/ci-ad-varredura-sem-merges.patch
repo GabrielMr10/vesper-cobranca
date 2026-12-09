@@ -1,0 +1,13 @@
+diff --git a/ci/gitleaks.py b/ci/gitleaks.py
+index d89f1c5..63e48fb 100644
+--- a/ci/gitleaks.py
++++ b/ci/gitleaks.py
+@@ -129,7 +129,7 @@ def comando_da_varredura(binario: Path, repositorio: Path, relatorio: Path | Non
+     """
+     comando = [
+         str(binario), "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner",
+-        "--log-opts=--all --diff-merges=first-parent", "--exit-code", "1",
++        "--log-opts=--all", "--exit-code", "1",  # MUTANTE
+     ]
+     if relatorio is not None:
+         comando += ["--report-format", "json", "--report-path", str(relatorio)]
