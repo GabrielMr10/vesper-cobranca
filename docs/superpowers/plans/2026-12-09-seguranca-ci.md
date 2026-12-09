@@ -1935,6 +1935,23 @@ decisões registradas. O revisor não recebe o histórico da sessão.
 Achado crítico ou importante: um teste que o reproduz, vermelho, depois verde, e a suíte
 inteira. Achado menor: vai ao relatório.
 
+**Feito na execução (revisão final, 2026-12-09).** O revisor novo achou 0 críticos, 5
+importantes e 21 menores. A passada de correção, cada uma com o teste vermelho antes:
+
+- `uses_por_sha` confere, um por um, que cada `uses` lido do YAML é o de uma linha `uses:` (um
+  `uses` escondido mais uma linha-isca davam a mesma contagem);
+- nona regra, `sem_desligamento` (nenhum `if` nem `continue-on-error` em job ou passo), e a
+  guarda `test_os_jobs_rodam_os_comandos_combinados`, que fixa os comandos dos três jobs;
+- a auditoria reprova relatório vazio ou sem algum dos pacotes pedidos;
+- as chaves falsas trazem no corpo um caractere de cada tipo da classe da regra;
+- `varrer` imprime, por achado, regra, arquivo, linha, commit e impressão digital, e nunca o
+  segredo, o trecho, o autor ou a mensagem;
+- README: o nome do arquivo do gitleaks sai de `VERSAO`; a imagem do uv no Dependabot fica como
+  não confirmada.
+
+A P1 ganha cinco mutantes (`ci-w`, `ci-x`, `ci-y`, `ci-z`, `ci-aa`) e fica com **60**. Onde a
+tabela abaixo diz 55/55, vale 60/60.
+
 - [ ] **Step 3: Verificação do zero**
 
 Nesta ordem, com o `--env-file` vazio:
