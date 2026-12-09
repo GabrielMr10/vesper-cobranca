@@ -19,6 +19,9 @@ uma guarda, com mutante na P1, impede que cada trava volte atrás.
 
 **Spec:** `docs/superpowers/specs/2026-12-09-seguranca-ci.md`
 
+**Aprovação:** o dono aprovou em 2026-12-09, com D1 a D10 como recomendados e dois acréscimos
+(A1 e A2 na spec), já incorporados às Tasks 5, 7 e 8.
+
 ## Global Constraints
 
 - Tudo dos incrementos anteriores continua valendo: relógio injetado, fuso de São Paulo, falha
@@ -35,7 +38,7 @@ uma guarda, com mutante na P1, impede que cada trava volte atrás.
     expressão. Quando a asserção falha, o pytest mostra o valor de cada argumento e de cada
     variável dela, e a saída da P1 é versionada: a chave entraria no repositório. A chave é
     montada dentro de um auxiliar que recebe o nome da forma (`producao`, `sandbox`,
-    `formato_antigo`) e devolve um booleano ou um resultado sem a chave. Os ids e os valores de
+    `formato_antigo`, e os mesmos três com `_sem_cifrao`) e devolve um booleano ou um resultado sem a chave. Os ids e os valores de
     `parametrize` também são só os nomes.
   - Mensagem de achado nunca traz o trecho que casou; traz só o caminho do arquivo.
 - **gitleaks local só no modo `git`, sobre um clone em pasta temporária.** Nunca o modo `dir`,
@@ -1126,7 +1129,7 @@ def endereco(plataforma: str) -> str                   # https://github.com/gitl
 def conferir_sha256(conteudo: bytes, esperado: str) -> None
 def instalar(destino: Path, plataforma: str, baixar: Callable[[str], bytes]) -> Path
 def comando_da_varredura(binario: Path, repositorio: Path, relatorio: Path | None = None) -> list[str]
-def chaves_falsas() -> dict[str, str]                  # "producao", "sandbox", "formato_antigo"; montadas por concatenação
+def chaves_falsas() -> dict[str, str]                  # seis: três formas, com e sem o "$"; montadas por concatenação
 def avaliar_prova(codigo: int, saida: str, relatorio: str, chaves: Mapping[str, str]) -> tuple[int, list[str]]
 def sem_justificativa(texto_do_gitleaksignore: str) -> list[str]
 def main(argumentos: Sequence[str] | None = None) -> int
@@ -1141,8 +1144,11 @@ def main(argumentos: Sequence[str] | None = None) -> int
   `[binario, "git", "--config", CONFIGURACAO, "--redact", "--no-banner", "--log-opts=--all", "--exit-code", "1"]`,
   mais `["--report-format", "json", "--report-path", relatorio]` quando há relatório, e o
   repositório por último. Tudo como texto.
-- `chaves_falsas`: cada chave é `"$" + "aact_" + <"prod_", "hmlg_" ou nada> + <corpo de 24 caracteres de base64>`,
-  com um corpo diferente para cada forma.
+- `chaves_falsas` devolve seis chaves, cada uma com um corpo diferente:
+  - três com o `$`: `"$" + "aact_" + <"prod_", "hmlg_" ou nada> + <corpo de 24 caracteres de base64>`,
+    com os nomes `producao`, `sandbox` e `formato_antigo`;
+  - três sem o `$`, como o `docker compose` imprime (acréscimo A1 do dono), com os nomes
+    `producao_sem_cifrao`, `sandbox_sem_cifrao` e `formato_antigo_sem_cifrao`.
 - `avaliar_prova` recebe o código de saída do gitleaks, o que ele escreveu e o relatório JSON
   (lista de achados com `RuleID` e `File`; a prova grava cada chave no arquivo
   `<forma>.txt`, numa linha `ASAAS_API_KEY=<chave>`). As conferências são feitas nesta ordem, e
@@ -1153,14 +1159,14 @@ def main(argumentos: Sequence[str] | None = None) -> int
     em `relatorio`;
   - `regra asaas-api-key: não detectou: {formas, em ordem alfabética, separadas por vírgula}`.
 
-  Se todas passarem: `regra asaas-api-key: 3 de 3 chaves falsas detectadas; saída redigida`
-  (código 0). Nenhuma linha traz a chave.
+  Se todas passarem: `regra asaas-api-key: {n} de {n} chaves falsas detectadas; saída redigida`
+  (código 0), com `n` igual ao número de chaves recebidas. Nenhuma linha traz a chave.
 - `sem_justificativa`: no `.gitleaksignore`, toda linha de impressão digital (linha que não é
   vazia nem comentário) tem na linha de cima um comentário que começa com `# justificativa:`.
   Devolve as impressões digitais sem ela.
 - `main`: `instalar <destino>`, `varrer <binario> <repositorio>` (devolve o código do gitleaks)
   e `provar-regra <binario>`. O `provar-regra` cria um repositório git numa pasta temporária
-  (`tempfile.TemporaryDirectory`), grava as três chaves, faz o commit com
+  (`tempfile.TemporaryDirectory`), grava as seis chaves, faz o commit com
   `git -c user.name=prova -c user.email=prova@example.invalid`, roda o comando da varredura com
   relatório e imprime as linhas de `avaliar_prova`.
 
@@ -1276,20 +1282,25 @@ def test_comando_da_varredura():
 
 
 def _forma_de(chave: str) -> str:
-    prefixo = "$" + "aact_"
-    if not chave.startswith(prefixo) or len(chave) < len(prefixo) + 16:
+    cifrao = chave.startswith("$")
+    resto = chave[1:] if cifrao else chave
+    if not resto.startswith("aact_") or len(resto) < len("aact_") + 16:
         return "fora_do_formato"
-    resto = chave[len(prefixo):]
-    return "producao" if resto.startswith("prod_") else "sandbox" if resto.startswith("hmlg_") else "formato_antigo"
+    corpo = resto[len("aact_"):]
+    forma = "producao" if corpo.startswith("prod_") else "sandbox" if corpo.startswith("hmlg_") else "formato_antigo"
+    return forma if cifrao else forma + "_sem_cifrao"
+
+
+TODAS = ["formato_antigo", "formato_antigo_sem_cifrao", "producao", "producao_sem_cifrao", "sandbox", "sandbox_sem_cifrao"]
 
 
 # A chave nunca entra numa asserção: na falha, o pytest mostraria o valor dela.
-def test_chaves_falsas_tem_as_tres_formas_e_sao_diferentes():
+def test_chaves_falsas_tem_as_tres_formas_com_e_sem_o_cifrao():
     chaves = chaves_falsas()
     formas = {nome: _forma_de(chave) for nome, chave in chaves.items()}
     diferentes = len(set(chaves.values()))
-    assert formas == {"formato_antigo": "formato_antigo", "producao": "producao", "sandbox": "sandbox"}
-    assert diferentes == 3
+    assert formas == {nome: nome for nome in TODAS}
+    assert diferentes == 6
 
 
 def _relatorio(*formas: str) -> str:
@@ -1301,16 +1312,16 @@ def _avaliar(codigo: int, saida: str, relatorio: str) -> tuple[int, list[str]]:
 
 
 def test_prova_aprovada():
-    assert _avaliar(1, "3 leaks found", _relatorio("producao", "sandbox", "formato_antigo")) == (
-        0, ["regra asaas-api-key: 3 de 3 chaves falsas detectadas; saída redigida"],
+    assert _avaliar(1, "6 leaks found", _relatorio(*TODAS)) == (
+        0, ["regra asaas-api-key: 6 de 6 chaves falsas detectadas; saída redigida"],
     )
 
 
 PROVAS_RUINS = [
     ("codigo_zero", 0, "no leaks found", "[]", "o gitleaks não apontou nada (código 0)"),
     ("relatorio_quebrado", 1, "", "não é json", "relatório ilegível"),
-    ("faltou_uma", 1, "", _relatorio("producao", "formato_antigo"), "regra asaas-api-key: não detectou: sandbox"),
-    ("outra_regra", 1, "", json.dumps([{"RuleID": "generic-api-key", "File": "producao.txt"}]), "regra asaas-api-key: não detectou: formato_antigo, producao, sandbox"),
+    ("faltou_uma", 1, "", _relatorio(*[f for f in TODAS if f != "sandbox_sem_cifrao"]), "regra asaas-api-key: não detectou: sandbox_sem_cifrao"),
+    ("outra_regra", 1, "", json.dumps([{"RuleID": "generic-api-key", "File": "producao.txt"}]), "regra asaas-api-key: não detectou: " + ", ".join(TODAS)),
 ]
 
 
@@ -1322,9 +1333,9 @@ def test_prova_reprovada(codigo, saida, relatorio, linha):
 @pytest.mark.parametrize("onde", ["saida", "relatorio"])
 def test_chave_em_claro_reprova(onde):
     chaves = chaves_falsas()
-    completo = _relatorio("producao", "sandbox", "formato_antigo")
-    saida = "achado: " + chaves["sandbox"] if onde == "saida" else ""
-    relatorio = completo.replace("REDACTED", chaves["sandbox"], 1) if onde == "relatorio" else completo
+    completo = _relatorio(*TODAS)
+    saida = "variable is not set: " + chaves["sandbox_sem_cifrao"] if onde == "saida" else ""
+    relatorio = completo.replace("REDACTED", chaves["sandbox_sem_cifrao"], 1) if onde == "relatorio" else completo
     codigo, linhas = avaliar_prova(1, saida, relatorio, chaves)
     assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
 
@@ -1365,11 +1376,16 @@ def _regex() -> re.Pattern[str] | None:
     return re.compile(regras[0]["regex"]) if len(regras) == 1 else None
 
 
+FORMAS = ["producao", "sandbox", "formato_antigo", "producao_sem_cifrao", "sandbox_sem_cifrao", "formato_antigo_sem_cifrao"]
+
+
 def _pega(forma: str) -> bool:
     """A chave é montada aqui dentro: a asserção só vê o nome da forma, nunca a chave."""
     chave = chaves_falsas()[forma]
+    # Com o "$", como num arquivo de configuração; sem ele, como no aviso do docker compose.
+    texto = f"ASAAS_API_KEY='{chave}'" if chave.startswith("$") else f'The "{chave}" variable is not set.'
     regex = _regex()
-    achado = regex.search(f"ASAAS_API_KEY='{chave}'") if regex is not None else None
+    achado = regex.search(texto) if regex is not None else None
     return achado is not None and achado.group(0) == chave
 
 
@@ -1378,8 +1394,8 @@ def _casa(texto: str) -> bool:
     return regex is not None and regex.search(texto) is not None
 
 
-def _casa_com_corpo_de(tamanho: int) -> bool:
-    return _casa(PREFIXO + "a" * tamanho)
+def _casa_com_corpo_de(tamanho: int, cifrao: bool) -> bool:
+    return _casa(("$" if cifrao else "") + "aact_" + "a" * tamanho)
 
 
 def test_a_configuracao_estende_as_regras_padrao():
@@ -1390,21 +1406,31 @@ def test_a_regra_existe_uma_vez():
     assert _regex() is not None, "regra asaas-api-key ausente ou repetida"
 
 
-# Alvo do mutante ci-t: [sandbox] fica vermelho, [producao] continua verde.
-@pytest.mark.parametrize("forma", ["producao", "sandbox", "formato_antigo"])
+# Alvo de dois mutantes: ci-t ([sandbox] vermelho, [producao] verde) e
+# ci-v ([sandbox_sem_cifrao] vermelho, [sandbox] verde).
+@pytest.mark.parametrize("forma", FORMAS)
 def test_regra_pega_a_chave(forma):
     assert _pega(forma), f"a regra não pegou a chave de {forma}"
 
 
-def test_o_corpo_precisa_de_16_caracteres():
-    assert not _casa_com_corpo_de(15)
-    assert _casa_com_corpo_de(16)
+@pytest.mark.parametrize("cifrao", [True, False], ids=["com_cifrao", "sem_cifrao"])
+def test_o_corpo_precisa_de_16_caracteres(cifrao):
+    assert not _casa_com_corpo_de(15, cifrao)
+    assert _casa_com_corpo_de(16, cifrao)
 
 
 @pytest.mark.parametrize(
     "texto",
-    [PREFIXO + "...", PREFIXO + "prod_", PREFIXO + "hmlg_", "aact_" + "a" * 30, PREFIXO + "[A-Za-z0-9]"],
-    ids=["modelo_do_readme", "so_prefixo_de_producao", "so_prefixo_de_sandbox", "sem_o_cifrao", "a_propria_regex"],
+    [
+        PREFIXO + "...", PREFIXO + "prod_", PREFIXO + "hmlg_",
+        "aact_" + "...", "aact_" + "prod_", "aact_" + "hmlg_",
+        PREFIXO + "[A-Za-z0-9]",
+    ],
+    ids=[
+        "modelo_do_readme", "so_prefixo_de_producao", "so_prefixo_de_sandbox",
+        "modelo_sem_cifrao", "so_prefixo_de_producao_sem_cifrao", "so_prefixo_de_sandbox_sem_cifrao",
+        "a_propria_regex",
+    ],
 )
 def test_modelo_e_prefixo_nao_casam(texto):
     assert not _casa(texto)
@@ -1426,8 +1452,8 @@ def test_gitleaksignore_do_repositorio_tem_justificativa():
 Run: `uv run pytest tests/guarda/test_regra_do_asaas.py -q -p no:cacheprovider`
 Expected: primeiro, falha por `FileNotFoundError` do `.gitleaks.toml`. Depois de criar o arquivo
 (o conteúdo da spec: `[extend] useDefault = true` e a regra `asaas-api-key` com a regex
-`\$aact_[A-Za-z0-9_+/=-]{16,}` em texto literal do TOML, entre três aspas simples, e
-`keywords = ["aact_"]`), 13 passam.
+`\$?aact_[A-Za-z0-9_+/=-]{16,}` em texto literal do TOML, entre três aspas simples, e
+`keywords = ["aact_"]`), 19 passam.
 
 - [ ] **Step 5: Provas locais com o binário de verdade (Windows x64)**
 
@@ -1438,7 +1464,7 @@ Numa pasta temporária fora do repositório (`$PROVA`), com a evidência gravada
 | 1 | `uv run python -m ci.gitleaks instalar $PROVA/gitleaks` | código 0; imprime o caminho do binário |
 | 2 | um script de poucas linhas que chama `instalar` com um `baixar` que troca o último byte do arquivo baixado | `HashDiferente: SHA-256 diferente do versionado`; a pasta de destino fica vazia |
 | 3 | `git clone --quiet --no-local . $PROVA/clone`, depois `uv run python -m ci.gitleaks varrer $PROVA/gitleaks/gitleaks.exe $PROVA/clone` | código 0; nenhum achado |
-| 4 | `uv run python -m ci.gitleaks provar-regra $PROVA/gitleaks/gitleaks.exe` | código 0; `regra asaas-api-key: 3 de 3 chaves falsas detectadas; saída redigida` |
+| 4 | `uv run python -m ci.gitleaks provar-regra $PROVA/gitleaks/gitleaks.exe` | código 0; `regra asaas-api-key: 6 de 6 chaves falsas detectadas; saída redigida` |
 
 - Se a execução 3 apontar algo:
   - **segredo real: parar e avisar o dono** (Global Constraints);
@@ -1524,7 +1550,7 @@ git push
 
 Run: `gh run watch --exit-status`
 Expected: verde nos três jobs. No log do job `segredos`: nenhum achado no histórico, e a linha
-`regra asaas-api-key: 3 de 3 chaves falsas detectadas; saída redigida`.
+`regra asaas-api-key: 6 de 6 chaves falsas detectadas; saída redigida`.
 
 ---
 
@@ -1753,7 +1779,8 @@ def test_dependabot_semanal_e_agrupado():
 Run: `uv run pytest tests/guarda/test_dependabot.py -q -p no:cacheprovider`
 Expected: primeiro `FileNotFoundError`; depois, passa. O arquivo começa com um comentário:
 "PR do Dependabot nunca é incorporado automaticamente: passa por revisão humana, e a
-conferência da cadeia é rodada de novo."
+conferência da cadeia é rodada de novo. O diff de provas/saidas/cadeia-de-suprimentos.txt é
+revisado em todo PR."
 
 - [ ] **Step 3: A seção do README**
 
@@ -1766,6 +1793,9 @@ conferência da cadeia é rodada de novo."
 - as exceções da auditoria: o formato, a validade de até 90 dias, e o que reprova;
 - o que fazer quando o gitleaks aponta algo: não colar o segredo em lugar nenhum, trocar a
   chave, e só então tratar o histórico, com aprovação do dono;
+- **a evidência da conferência é autodeclarada** (acréscimo A2 do dono): a guarda vê a linha
+  `OK`, e não prova que a ferramenta a escreveu. O diff de
+  `provas/saidas/cadeia-de-suprimentos.txt` é revisado em todo PR, inclusive nos do Dependabot;
 - **PR do Dependabot nunca é incorporado automaticamente.**
 
 - [ ] **Step 4: Suíte, guarda e commit**
@@ -1777,11 +1807,11 @@ git commit -m "ci: Dependabot semanal e agrupado, e a seção de segurança do C
 
 ---
 
-### Task 8: P1 — os vinte e um mutantes do CI
+### Task 8: P1 — os vinte e dois mutantes do CI
 
 **Files:**
-- Create: `provas/mutantes/ci-a-action-por-tag.patch` até `ci-u-historico-raso.patch`
-- Modify: `provas/rodar_provas.py` (vinte e uma entradas em `MUTANTES`, e as constantes dos alvos)
+- Create: `provas/mutantes/ci-a-action-por-tag.patch` até `ci-v-regra-do-asaas-exige-cifrao.patch`
+- Modify: `provas/rodar_provas.py` (vinte e duas entradas em `MUTANTES`, e as constantes dos alvos)
 - Regenerado pela execução: `provas/saidas/ci-*-vermelho.txt`, `ci-*-verde.txt`, `resumo.txt`
 
 **Interfaces:**
@@ -1809,8 +1839,9 @@ git commit -m "ci: Dependabot semanal e agrupado, e a seção de segurança do C
 | `ci-q-achado-ignorado` | em `ci/auditar.py`, as vulnerabilidades sem exceção deixam de entrar no resultado | `tests/ci/test_auditar.py::test_vulnerabilidade_sem_excecao_reprova` | `(0, ['auditoria aprovada` | `::test_lock_limpo_aprova` |
 | `ci-r-gitleaks-sem-sha256` | `conferir_sha256` devolve sem comparar | `tests/ci/test_gitleaks.py::test_arquivo_com_outro_sha256_e_recusado` | `None == 'HashDiferente: SHA-256 diferente do versionado'` | `::test_sha256_certo_passa` |
 | `ci-s-varredura-sem-redact` | o comando perde o `--redact` | `::test_comando_da_varredura` | a lista sem `'--redact'` | `::test_endereco_e_o_release_oficial` |
-| `ci-t-regra-do-asaas-so-producao` | no `.gitleaks.toml`, a regex vira `\$aact_prod_[A-Za-z0-9_+/=-]{16,}` | `tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox]` | `a regra não pegou a chave de sandbox` | `::test_regra_pega_a_chave[producao]` |
+| `ci-t-regra-do-asaas-so-producao` | no `.gitleaks.toml`, a regex vira `\$?aact_prod_[A-Za-z0-9_+/=-]{16,}` | `tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox]` | `a regra não pegou a chave de sandbox` | `::test_regra_pega_a_chave[producao]` |
 | `ci-u-historico-raso` | sai o `fetch-depth: 0` do checkout do job `segredos` | `tests/guarda/test_workflows.py::test_o_job_que_varre_segredos_baixa_o_historico_inteiro` | `checkout do job segredos sem fetch-depth: 0` | `W[checkout_sem_credencial]` |
+| `ci-v-regra-do-asaas-exige-cifrao` | no `.gitleaks.toml`, a regex volta a `\$aact_[A-Za-z0-9_+/=-]{16,}`, com o `$` obrigatório | `tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox_sem_cifrao]` | `a regra não pegou a chave de sandbox_sem_cifrao` | `::test_regra_pega_a_chave[sandbox]` |
 
 - O mutante `ci-n` usa `Loader=yaml.SafeLoader` de propósito: o comportamento não muda, e por
   isso `W[uses_por_sha]` continua verde. O que fica vermelho é só a guarda do YAML seguro.
@@ -1824,7 +1855,7 @@ git commit -m "ci: Dependabot semanal e agrupado, e a seção de segurança do C
 Aplicar a mudança à mão, rodar o alvo e ver o vermelho por asserção; anotar o texto exato;
 rodar o "continua verde"; gerar o patch com `git diff`; desfazer com `git checkout`.
 
-- [ ] **Step 2: As vinte e uma entradas em `provas/rodar_provas.py`**
+- [ ] **Step 2: As vinte e duas entradas em `provas/rodar_provas.py`**
 
 Cada uma com `bug`, `vermelhos`, `sintomas` (o texto anotado) e `verdes_com_mutante`.
 
@@ -1835,11 +1866,11 @@ Expected: passa.
 
 ```bash
 git add provas/mutantes provas/rodar_provas.py
-git commit -m "test: os vinte e um mutantes do CI na P1"
+git commit -m "test: os vinte e dois mutantes do CI na P1"
 ```
 
 Run: `uv run python provas/rodar_provas.py`
-Expected: código 0, 54/54 OK. Em cada saída, N = M em
+Expected: código 0, 55/55 OK. Em cada saída, N = M em
 `falhas de asserção com o sintoma esperado [...]: N (de M falhas)`. Os 33 de antes não mudam de
 alvo nem de sintoma; nenhum patch antigo toca arquivo deste PR.
 
@@ -1850,7 +1881,7 @@ Expected: verde, com as saídas novas na área de preparação.
 
 ```bash
 git add provas/saidas
-git commit -m "test: P1 com os vinte e um mutantes do CI (54 no total)"
+git commit -m "test: P1 com os vinte e um mutantes do CI (55 no total)"
 ```
 
 ---
@@ -1879,7 +1910,7 @@ Nesta ordem, com o `--env-file` vazio:
 | `docker compose --env-file <vazio> down -v` e `up -d --wait` | `Healthy`, com a imagem por digest |
 | `uv sync --frozen` | sem mudança no lock |
 | `uv run pytest -q -p no:cacheprovider` | tudo verde, 0 pulados, 1 fora da seleção (o de sandbox) |
-| `uv run python provas/rodar_provas.py` | código 0, 54/54 |
+| `uv run python provas/rodar_provas.py` | código 0, 55/55 |
 | `powershell -NoProfile -File provas/mutmut/rodar.ps1` (nunca junto com a P1) | 1005 mutantes, 999 mortos, 6 sobreviventes, os mesmos seis equivalentes |
 | `uv run --frozen --group auditoria python -m ci.auditar` | código 0 |
 | `uv run python -m ci.conferir_cadeia --saida provas/saidas/cadeia-de-suprimentos.txt` | código 0, oito `OK` |

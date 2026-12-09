@@ -4,7 +4,8 @@ Branch `feat/seguranca-ci`, a partir da `main` depois do merge do PR #5 (`85b490
 `main`, **sem merge**. É o terceiro e último PR de segurança, depois do texto externo (PR #4) e
 dos ids do Asaas (PR #5).
 
-**Estado: aguardando a aprovação do dono.** Este commit traz só a spec e o plano.
+**Estado: aprovado pelo dono em 2026-12-09**, com os dez pontos D1 a D10 como recomendados e
+dois acréscimos (seção "Acréscimos do dono na aprovação").
 
 ## Objetivo
 
@@ -70,6 +71,8 @@ pontos que o prompt de hoje não repete. **Mantenho todos**, por já estarem apr
 São acréscimos ou escolhas que o prompt não fixa. A spec e o plano já estão escritos com a
 recomendação. Se algum for recusado, tiro a regra, o teste e o mutante correspondentes.
 
+**Decisão do dono (2026-12-09): ficam os dez, como recomendados.**
+
 | | Ponto | Recomendação | Custo de não fazer |
 |---|---|---|---|
 | D1 | **Injeção em `run:`.** O prompt barra `${{ github.event.* }}`. Isso não cobre `github.head_ref` (o nome da branch, que quem abre o PR escolhe) nem `inputs.*` | Barrar **qualquer** `${{ }}` dentro de `run:`. Valor dinâmico passa por `env:`. O workflow de hoje não tem nenhuma expressão em `run:` | Uma interpolação de `github.head_ref` passaria pela guarda |
@@ -82,6 +85,21 @@ recomendação. Se algum for recusado, tiro a regra, o teste e o mutante corresp
 | D8 | **Exceções da auditoria.** Validade de no máximo 90 dias. Exceção que não corresponde a nenhuma vulnerabilidade atual também reprova | Fazer | Uma exceção com validade em 2099 equivale a não ter validade, e o arquivo acumula entradas mortas |
 | D9 | **Binário do gitleaks em duas plataformas.** Linux x64 (CI) e Windows x64 (prova local), cada um com o SHA-256 versionado. A prova com o binário de verdade é um passo do CI e um comando local, não um teste do pytest | Fazer | Um teste do pytest que dependesse do binário teria de ser pulado onde ele não existe, e a P5 proíbe teste pulado |
 | D10 | **mutmut fora das ferramentas de CI.** Elas ficam no pacote `ci/`, fora de `src/`, e o mutmut do projeto só muta `src/` | Não incluir neste PR. A lógica (exceções, SHA-256, auditoria, `yaml.load`) ganha mutantes de código na P1 | Incluir significa configurar o mutmut para um pacote fora de `src/`, o que não medi |
+
+## Acréscimos do dono na aprovação (2026-12-09)
+
+- **A1 — o `$` da regra do Asaas é opcional.** O vazamento real deste projeto veio do aviso do
+  `docker compose`, que trata `$aact_...` como nome de variável e imprime a chave **sem** o `$`.
+  - A regra pega as três formas (produção, sandbox e formato antigo), com e sem o `$`: seis.
+  - O modelo do README e os prefixos sozinhos continuam sem casar, com e sem o `$`.
+  - Nenhum arquivo versionado casa com a regra. Medido antes de executar, já sem o `$`: nenhum
+    arquivo e nenhum commit do histórico casa.
+  - A prova com o binário de verdade usa as seis chaves falsas.
+  - A P1 ganha um mutante: a regra volta a exigir o `$`.
+- **A2 — a evidência da conferência (D5) é autodeclarada.** A guarda vê a linha `OK`; ela não
+  prova que foi a ferramenta que a escreveu. Vai aos VÃOS, com a regra de processo: **o diff de
+  `provas/saidas/cadeia-de-suprimentos.txt` é revisado em todo PR, inclusive nos do
+  Dependabot.** A regra fica no README, no comentário do `dependabot.yml` e no relatório do PR.
 
 ## Valores medidos em 2026-12-09
 
@@ -344,21 +362,23 @@ que anda. Quem a amarra ao repositório é a guarda D5.
   [[rules]]
   id = "asaas-api-key"
   description = "Chave de API do Asaas (produção, sandbox ou formato antigo)"
-  regex = '''\$aact_[A-Za-z0-9_+/=-]{16,}'''
+  regex = '''\$?aact_[A-Za-z0-9_+/=-]{16,}'''
   keywords = ["aact_"]
   ```
 
   Ela pega `$aact_prod_...`, `$aact_hmlg_...` e o formato antigo sem os dois. Exige 16 ou mais
   caracteres de corpo, então o modelo `$aact_...` do README e do `.env.exemplo` não dispara.
+  O `$` é opcional (A1): a chave impressa sem ele, como no aviso do `docker compose`, também é
+  pega.
 - **O teste da regra** (`tests/guarda/test_regra_do_asaas.py`) lê a regex do `.gitleaks.toml` e
   monta as chaves falsas em tempo de execução, por concatenação. Confere que:
-  - as três formas casam, e o corpo de 15 caracteres não casa;
-  - o modelo do README e os prefixos sozinhos não casam;
+  - as três formas casam, com e sem o `$` (seis casos), e o corpo de 15 caracteres não casa;
+  - o modelo do README e os prefixos sozinhos não casam, com e sem o `$`;
   - **nenhum arquivo versionado casa com a regra**.
 
   A regex só usa o que o Go e o Python leem igual (classe de caracteres e contagem).
 - **A prova com o binário de verdade** (`provar-regra`): cria um repositório git numa pasta
-  temporária, grava as três chaves falsas, faz o commit e roda o gitleaks com a configuração
+  temporária, grava as seis chaves falsas, faz o commit e roda o gitleaks com a configuração
   versionada. Exige código 1, a regra `asaas-api-key` no relatório para cada chave, e que
   nenhuma chave apareça na saída nem no relatório. Roda no CI a cada execução e localmente.
 - **Achado no histórico (B2):**
@@ -384,7 +404,8 @@ grupo que junta tudo (`patterns: ["*"]`):
 - o merge automático está desligado no repositório (`allow_auto_merge=false`, lido pela API);
 - nenhum workflow tem permissão de escrita, e a guarda garante isso: nenhum job consegue
   aprovar ou incorporar um PR;
-- o README registra a regra: PR do Dependabot passa por revisão humana, como qualquer outro.
+- o README registra a regra: PR do Dependabot passa por revisão humana, como qualquer outro, e o diff
+  de `provas/saidas/cadeia-de-suprimentos.txt` é revisado (A2).
 
 **O que o Dependabot não atualiza** (pela documentação lida ou por não constar nela), e fica à
 mão, com o passo a passo no README:
@@ -434,9 +455,9 @@ merge.
   - Binário com SHA-256 diferente do versionado não é extraído.
   - Do arquivo baixado só sai o binário, mesmo que haja outro membro ou um caminho com `../`.
   - O comando da varredura tem `git`, `--redact` e `--log-opts=--all`.
-  - A regra do Asaas pega as três formas e não pega os modelos. Nenhum arquivo versionado casa
+  - A regra do Asaas pega as três formas, com e sem o `$`, e não pega os modelos. Nenhum arquivo versionado casa
     com ela.
-  - A prova com o binário de verdade detecta as três chaves falsas, com a saída redigida.
+  - A prova com o binário de verdade detecta as seis chaves falsas, com a saída redigida.
   - O job `segredos` usa `fetch-depth: 0`, e um teste da guarda confere isso.
 - **CA8 (Dependabot).** Quatro ecossistemas, semanais, agrupados, com os dois `ignore`. Merge
   automático desligado no repositório, registrado.
@@ -457,7 +478,7 @@ merge.
 ## Provas exigidas
 
 - **P1.** Mutação manual: vermelho por asserção do teste-alvo, com o sintoma declarado, e verde
-  sem o bug. Vinte e um mutantes novos; os quatro primeiros são os do prompt.
+  sem o bug. Vinte e dois mutantes novos; os quatro primeiros são os do prompt.
 
   | Mutante | Bug | Teste que fica vermelho |
   |---|---|---|
@@ -482,10 +503,11 @@ merge.
   | `ci-s-varredura-sem-redact` | o comando perde o `--redact` | comando da varredura |
   | `ci-t-regra-do-asaas-so-producao` | a regex passa a exigir `prod_` | a regra pega a chave de sandbox; a de produção continua verde |
   | `ci-u-historico-raso` | sai o `fetch-depth: 0` do job `segredos` | o job que varre segredos baixa o histórico inteiro |
+  | `ci-v-regra-do-asaas-exige-cifrao` | a regex volta a exigir o `$` | a regra pega a chave de sandbox sem o `$`; a com `$` continua verde |
 
   O texto exato de cada sintoma é fixado ao ver o vermelho e vai para `provas/rodar_provas.py`.
   Onde couber, a coluna "continua verde com o mutante" mostra que as outras regras não mudaram.
-  A P1 inteira termina com código 0, com 54 mutantes.
+  A P1 inteira termina com código 0, com 55 mutantes.
 - **P2.** mutmut no container, agora construído com as imagens por digest. Nenhum módulo de
   `src/` muda neste PR: o resultado tem de ser o do PR #5 (1005, 999, 6 equivalentes).
 - **P3.** CI verde do zero, com os três jobs, nas execuções de push e de pull request.
@@ -509,6 +531,9 @@ conferência da cadeia. 6. VÃOS DECLARADOS, com pelo menos:
   e o `checksum` do uv, a versão e os SHA-256 do gitleaks;
 - **a conferência não roda no CI.** A guarda D5 só garante que o que está fixado é o que foi
   conferido; conferir de novo é um comando, rodado por uma pessoa;
+- **a evidência da conferência é autodeclarada (A2).** A guarda vê a linha `OK`, e não prova que
+  a ferramenta a escreveu: quem editar o arquivo à mão passa pela guarda. Por isso o diff de
+  `provas/saidas/cadeia-de-suprimentos.txt` é revisado em todo PR, inclusive nos do Dependabot;
 - **configuração do repositório:** proteção da `main` e alertas do Dependabot ficam fora do
   código. Os alertas estão desligados;
 - **o Python do CI e a imagem do runner** não são fixados;
@@ -519,7 +544,7 @@ conferência da cadeia. 6. VÃOS DECLARADOS, com pelo menos:
 - **uma vulnerabilidade nova deixa a `main` vermelha sem mudança de código.** É o
   comportamento pedido;
 - **mutmut fora das ferramentas de CI** (D10);
-- **a regra do Asaas** é uma suposição sobre o formato da chave: prefixo `$aact_` e 16 ou mais
+- **a regra do Asaas** é uma suposição sobre o formato da chave: prefixo `aact_`, com ou sem o `$`, e 16 ou mais
   caracteres de base64. Não li a chave real para conferir;
 - **o gitleaks só olha o que entra no git.** Um segredo num arquivo ignorado, como o `.env`, não
   é varrido, de propósito.
