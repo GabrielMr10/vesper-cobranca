@@ -109,3 +109,35 @@ mais novo que o Unicode do Python em uso (15.1 no 3.13) conta como não atribuí
 O repositório tem uma guarda (`tests/guarda/test_texto_versionado.py`). Ela falha se algum
 arquivo versionado tiver um desses caracteres **literal**, apontando arquivo, linha, coluna e
 `U+XXXX`. Em código, teste ou documento, escreva sempre o escape (`\u202e`, `\x1b`).
+
+## Ids do Asaas
+
+O id de cobrança e o id de cliente só entram no sistema se estiverem no formato:
+
+- cobrança: `pay_` seguido de 1 a 64 caracteres entre letras sem acento, dígitos e `_`;
+- cliente: `cus_` seguido de 1 a 64 caracteres entre letras sem acento, dígitos e `_`.
+
+É uma lista de caracteres permitidos, não o formato exato. A documentação do Asaas não define o
+formato: o
+[changelog dos identificadores](https://docs.asaas.com/changelog/altera%C3%A7%C3%A3o-no-formato-dos-identificadores-de-cobran%C3%A7as)
+mostra `pay_1_a1B2c3D4e5F6g7` como exemplo e pede para tratar o id como valor opaco.
+
+O formato é conferido em dois lugares, e o valor recusado nunca é repetido no terminal nem no log:
+
+- **sincronização:** o `id` do cliente e o `id` e o `customer` da cobrança. Fora do formato, o
+  registro não entra no banco e o `planejar` sai com código 1. A linha em "Não planejadas" é
+  `- | registro_rejeitado | id fora do formato`. Quando o problema é o `customer`, ela traz o id
+  da cobrança: `pay_2 | registro_rejeitado | customer fora do formato`;
+- **reconsulta:** antes de qualquer requisição ao Asaas. No `enviar`, uma cobrança já gravada com
+  id fora do formato não é consultada nem enviada, e o comando sai com código 1. A linha em "Não
+  enviados" é `<lembrete> | - | D0 | id_fora_do_formato | -`: o número do lembrete acha a
+  cobrança no banco.
+
+Mesmo validado, o id vai para a URL codificado como um segmento de caminho.
+
+**Risco aceito.** Se o Asaas passar a usar um caractere fora da lista (um hífen, por exemplo), as
+cobranças novas com ele são rejeitadas e ficam sem lembrete até o código mudar. Cada etapa (3 dias
+antes, no dia e 3 dias depois do vencimento) só é planejada no dia exato dela: as etapas cujo dia
+passar nesse intervalo não são planejadas depois. A falha aparece na saída, no log
+(`registro_rejeitado`) e no código 1, mas só para quem olhar: em produção, `registro_rejeitado`
+precisa virar alerta. A linha não diz qual é o registro, porque o valor recusado não é repetido.
