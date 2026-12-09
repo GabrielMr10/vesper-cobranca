@@ -1,0 +1,171 @@
+import hashlib
+import io
+import json
+import tarfile
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from ci import gitleaks
+from ci.gitleaks import (
+    CONFIGURACAO, HashDiferente, SemBinario, avaliar_prova, chaves_falsas, comando_da_varredura,
+    conferir_sha256, endereco, instalar, plataforma, sem_justificativa,
+)
+
+
+def motivo(funcao) -> str | None:
+    try:
+        funcao()
+    except (HashDiferente, SemBinario) as erro:
+        return f"{type(erro).__name__}: {erro}"
+    return None
+
+
+def _tar(membros: dict[str, bytes]) -> bytes:
+    saida = io.BytesIO()
+    with tarfile.open(fileobj=saida, mode="w:gz") as arquivo:
+        for nome, conteudo in membros.items():
+            info = tarfile.TarInfo(nome)
+            info.size = len(conteudo)
+            arquivo.addfile(info, io.BytesIO(conteudo))
+    return saida.getvalue()
+
+
+def _zip(membros: dict[str, bytes]) -> bytes:
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w") as arquivo:
+        for nome, conteudo in membros.items():
+            arquivo.writestr(nome, conteudo)
+    return saida.getvalue()
+
+
+MEMBROS = {"README.md": b"leia", "../fora.txt": b"fora", "sub/{nome}": b"outro", "{nome}": b"binario"}
+
+
+def _com_o_sha256_de(monkeypatch, plataforma_: str, conteudo: bytes) -> None:
+    arquivo, _, nome = gitleaks.BINARIOS[plataforma_]
+    monkeypatch.setitem(gitleaks.BINARIOS, plataforma_, (arquivo, hashlib.sha256(conteudo).hexdigest(), nome))
+
+
+def test_plataforma():
+    assert plataforma("Linux", "x86_64") == "linux_x64"
+    assert plataforma("Windows", "AMD64") == "windows_x64"
+    assert motivo(lambda: plataforma("Darwin", "arm64")) == "SemBinario: sem binário para Darwin arm64"
+
+
+def test_endereco_e_o_release_oficial():
+    assert endereco("linux_x64") == "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+    assert endereco("windows_x64") == "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip"
+
+
+def test_sha256_certo_passa():
+    assert conferir_sha256(b"abc", hashlib.sha256(b"abc").hexdigest()) is None
+
+
+# Alvo do mutante ci-r.
+def test_arquivo_com_outro_sha256_e_recusado():
+    assert motivo(lambda: conferir_sha256(b"abc", "0" * 64)) == "HashDiferente: SHA-256 diferente do versionado"
+
+
+def test_instalar_nao_extrai_quando_o_sha256_nao_bate(tmp_path):
+    destino = tmp_path / "destino"
+    conteudo = _tar({"gitleaks": b"binario"})
+    assert motivo(lambda: instalar(destino, "linux_x64", lambda _: conteudo)) == "HashDiferente: SHA-256 diferente do versionado"
+    assert not destino.exists() or list(destino.iterdir()) == []
+
+
+@pytest.mark.parametrize(("plataforma_", "empacotar"), [("linux_x64", _tar), ("windows_x64", _zip)], ids=["tar", "zip"])
+def test_instalar_extrai_so_o_binario(tmp_path, monkeypatch, plataforma_, empacotar):
+    nome = gitleaks.BINARIOS[plataforma_][2]
+    conteudo = empacotar({caminho.format(nome=nome): dados for caminho, dados in MEMBROS.items()})
+    _com_o_sha256_de(monkeypatch, plataforma_, conteudo)
+    destino = tmp_path / "pasta" / "destino"
+    pedidos = []
+
+    binario = instalar(destino, plataforma_, lambda url: pedidos.append(url) or conteudo)
+
+    assert pedidos == [endereco(plataforma_)]
+    assert binario == destino / nome
+    assert binario.read_bytes() == b"binario"
+    assert [p.name for p in destino.iterdir()] == [nome]
+    assert not (tmp_path / "pasta" / "fora.txt").exists()
+
+
+def test_arquivo_sem_o_binario_na_raiz_e_recusado(tmp_path, monkeypatch):
+    conteudo = _tar({"sub/gitleaks": b"outro", "README.md": b"leia"})
+    _com_o_sha256_de(monkeypatch, "linux_x64", conteudo)
+    assert motivo(lambda: instalar(tmp_path / "d", "linux_x64", lambda _: conteudo)) == "SemBinario: o arquivo não traz gitleaks na raiz"
+
+
+# Alvo do mutante ci-s.
+def test_comando_da_varredura():
+    assert comando_da_varredura(Path("g"), Path("r")) == [
+        "g", "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner", "--log-opts=--all", "--exit-code", "1", "r",
+    ]
+    assert comando_da_varredura(Path("g"), Path("r"), Path("s.json"))[-5:] == ["--report-format", "json", "--report-path", "s.json", "r"]
+
+
+def _forma_de(chave: str) -> str:
+    cifrao = chave.startswith("$")
+    resto = chave[1:] if cifrao else chave
+    if not resto.startswith("aact_") or len(resto) < len("aact_") + 16:
+        return "fora_do_formato"
+    corpo = resto[len("aact_"):]
+    forma = "producao" if corpo.startswith("prod_") else "sandbox" if corpo.startswith("hmlg_") else "formato_antigo"
+    return forma if cifrao else forma + "_sem_cifrao"
+
+
+TODAS = ["formato_antigo", "formato_antigo_sem_cifrao", "producao", "producao_sem_cifrao", "sandbox", "sandbox_sem_cifrao"]
+
+
+# A chave nunca entra numa asserção: na falha, o pytest mostraria o valor dela.
+def test_chaves_falsas_tem_as_tres_formas_com_e_sem_o_cifrao():
+    chaves = chaves_falsas()
+    formas = {nome: _forma_de(chave) for nome, chave in chaves.items()}
+    diferentes = len(set(chaves.values()))
+    assert formas == {nome: nome for nome in TODAS}
+    assert diferentes == 6
+
+
+def _relatorio(*formas: str) -> str:
+    return json.dumps([{"RuleID": "asaas-api-key", "File": f"{forma}.txt", "Secret": "REDACTED"} for forma in formas])
+
+
+def _avaliar(codigo: int, saida: str, relatorio: str) -> tuple[int, list[str]]:
+    return avaliar_prova(codigo, saida, relatorio, chaves_falsas())
+
+
+def test_prova_aprovada():
+    assert _avaliar(1, "6 leaks found", _relatorio(*TODAS)) == (
+        0, ["regra asaas-api-key: 6 de 6 chaves falsas detectadas; saída redigida"],
+    )
+
+
+PROVAS_RUINS = [
+    ("codigo_zero", 0, "no leaks found", "[]", "o gitleaks não apontou nada (código 0)"),
+    ("relatorio_quebrado", 1, "", "não é json", "relatório ilegível"),
+    ("faltou_uma", 1, "", _relatorio(*[f for f in TODAS if f != "sandbox_sem_cifrao"]), "regra asaas-api-key: não detectou: sandbox_sem_cifrao"),
+    ("outra_regra", 1, "", json.dumps([{"RuleID": "generic-api-key", "File": "producao.txt"}]), "regra asaas-api-key: não detectou: " + ", ".join(TODAS)),
+]
+
+
+@pytest.mark.parametrize(("codigo", "saida", "relatorio", "linha"), [c[1:] for c in PROVAS_RUINS], ids=[c[0] for c in PROVAS_RUINS])
+def test_prova_reprovada(codigo, saida, relatorio, linha):
+    assert _avaliar(codigo, saida, relatorio) == (1, [linha])
+
+
+@pytest.mark.parametrize("onde", ["saida", "relatorio"])
+def test_chave_em_claro_reprova(onde):
+    chaves = chaves_falsas()
+    completo = _relatorio(*TODAS)
+    saida = "variable is not set: " + chaves["sandbox_sem_cifrao"] if onde == "saida" else ""
+    relatorio = completo.replace("REDACTED", chaves["sandbox_sem_cifrao"], 1) if onde == "relatorio" else completo
+    codigo, linhas = avaliar_prova(1, saida, relatorio, chaves)
+    assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
+
+
+def test_gitleaksignore_exige_justificativa():
+    texto = "# justificativa: exemplo de documentação, não é segredo\naaa:arquivo.md:regra:3\n\nbbb:outro.md:regra:9\n# comentário solto\nccc:x:y:1\n"
+    assert sem_justificativa(texto) == ["bbb:outro.md:regra:9", "ccc:x:y:1"]
+    assert sem_justificativa("") == []

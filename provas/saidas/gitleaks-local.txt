@@ -1,0 +1,30 @@
+Provas locais da varredura de segredos (python -m ci.gitleaks), com o binário de verdade
+Data: 2026-12-09 (America/Sao_Paulo). gitleaks 8.30.1, Windows x64.
+$PROVA é uma pasta temporária fora do repositório, apagada no fim.
+As chaves da execução 4 são falsas e montadas na hora; a saída é redigida (--redact).
+
+=== 1. Instalar: o SHA-256 do arquivo baixado é o versionado
+$ uv run --frozen python -m ci.gitleaks instalar $PROVA/gitleaks
+gitleaks 8.30.1 instalado em $PROVA\gitleaks\gitleaks.exe (SHA-256 conferido)
+código de saída: 0
+
+=== 2. Instalar um arquivo com o último byte trocado
+(chamada direta a ci.gitleaks.instalar, com o arquivo baixado e um bit do último byte invertido)
+HashDiferente: SHA-256 diferente do versionado
+arquivos na pasta de destino: []
+
+(clone do repositório em $PROVA/clone: 106 commits em todas as referências)
+(5 dos 106 são commits de merge, sem diff próprio; o gitleaks conta os outros 101)
+
+=== 3. Varrer o histórico inteiro, num clone
+$ uv run --frozen python -m ci.gitleaks varrer $PROVA/gitleaks/gitleaks.exe $PROVA/clone
+3:51PM INF Unknown SCM platform. Use --platform to include links in findings. host=
+3:51PM INF 101 commits scanned.
+3:51PM INF scanned ~1859990 bytes (1.86 MB) in 421ms
+3:51PM INF no leaks found
+código de saída: 0
+
+=== 4. Provar a regra do Asaas com seis chaves falsas
+$ uv run --frozen python -m ci.gitleaks provar-regra $PROVA/gitleaks/gitleaks.exe
+regra asaas-api-key: 6 de 6 chaves falsas detectadas; saída redigida
+código de saída: 0

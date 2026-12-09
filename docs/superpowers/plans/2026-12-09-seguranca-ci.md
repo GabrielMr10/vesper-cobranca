@@ -1177,7 +1177,8 @@ def main(argumentos: Sequence[str] | None = None) -> int
     `producao_sem_cifrao`, `sandbox_sem_cifrao` e `formato_antigo_sem_cifrao`.
 - `avaliar_prova` recebe o código de saída do gitleaks, o que ele escreveu e o relatório JSON
   (lista de achados com `RuleID` e `File`; a prova grava cada chave no arquivo
-  `<forma>.txt`, numa linha `ASAAS_API_KEY=<chave>`). As conferências são feitas nesta ordem, e
+  `<forma>.txt`: com o `$`, na linha `ASAAS_API_KEY=<chave>`; sem ele, no texto do aviso do
+  `docker compose`, `The "<chave>" variable is not set.`). As conferências são feitas nesta ordem, e
   a primeira que falhar encerra, com uma linha só e código 1:
   - `o gitleaks não apontou nada (código {codigo})`, quando o código não é 1;
   - `relatório ilegível`;
