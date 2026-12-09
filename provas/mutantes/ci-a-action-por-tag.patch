@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b7f2fb2..c25294f 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -33,7 +33,7 @@ jobs:
+     env:
+       VESPER_TEST_DATABASE_URL: postgresql+psycopg://vesper:vesper@127.0.0.1:5434/vesper_teste
+     steps:
+-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: actions/checkout@v7
+         with:
+           persist-credentials: false
+ 

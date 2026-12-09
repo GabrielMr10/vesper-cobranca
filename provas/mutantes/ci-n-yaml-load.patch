@@ -1,0 +1,13 @@
+diff --git a/ci/workflows.py b/ci/workflows.py
+index 45a77f3..bc1f656 100644
+--- a/ci/workflows.py
++++ b/ci/workflows.py
+@@ -47,7 +47,7 @@ class _Invalido(Exception):
+ 
+ def _carregar(texto: str) -> dict:
+     try:
+-        dados = yaml.safe_load(texto)
++        dados = yaml.load(texto, Loader=yaml.SafeLoader)  # MUTANTE
+     except yaml.YAMLError:
+         raise _Invalido from None
+     if not isinstance(dados, dict):

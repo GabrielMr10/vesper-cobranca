@@ -1,0 +1,13 @@
+diff --git a/ci/auditar.py b/ci/auditar.py
+index 6f651b5..2e945b2 100644
+--- a/ci/auditar.py
++++ b/ci/auditar.py
+@@ -146,7 +146,7 @@ def executar(
+                 (pacote, vulnerabilidade.id),
+                 f"vulnerabilidade sem exceção: {pacote} {versao} {vulnerabilidade.id} (corrigida em: {correcao})",
+             )
+-    linhas += [sem_excecao[chave] for chave in sorted(sem_excecao)]
++    linhas += []  # MUTANTE: as vulnerabilidades sem exceção não entram no resultado
+     linhas += [f"exceção sem uso: {excecao.id} ({excecao.pacote})" for excecao in validas if excecao.id not in em_uso]
+     if linhas:
+         return 1, [*linhas, "auditoria reprovada"]

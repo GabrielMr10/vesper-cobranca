@@ -1,0 +1,14 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b7f2fb2..c16565a 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -44,6 +44,9 @@ jobs:
+           python-version: "3.13"
+           enable-cache: false
+ 
++      - name: Mostrar o título do PR
++        run: echo "${{ github.event.pull_request.title }}"
++
+       - name: Garantir que o CI não tem chave do Asaas
+         run: |
+           if [ -n "${ASAAS_API_KEY:-}" ]; then
