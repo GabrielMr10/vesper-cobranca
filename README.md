@@ -91,10 +91,12 @@ existe apenas no modo falso; no envio real, o link não poderá ir para a saída
 
 Nome, ids e qualquer outro texto vindo do Asaas ou do banco nunca chegam crus ao terminal, ao log
 ou à mensagem de WhatsApp. São barrados os caracteres das categorias Unicode Cc (controle), Cf
-(formatação: inversão de direção, largura zero, BOM, tags), Cs (surrogate), Co (uso privado) e Cn
-(não atribuído). Nada é removido em silêncio:
+(formatação: inversão de direção, largura zero, BOM, tags), Cs (surrogate), Co (uso privado), Cn
+(não atribuído), Zl e Zp (os separadores de linha e de parágrafo, U+2028 e U+2029, que um
+visualizador de log no navegador trata como quebra de linha). Nada é removido em silêncio:
 
-- **terminal:** cada caractere barrado aparece como `?`. Tab e quebra de linha também;
+- **terminal:** cada caractere barrado aparece como `?`. Tab, quebra de linha, U+2028 e U+2029
+  também;
 - **log:** cada caractere barrado aparece como escape (`\u202e`, ou `\U000e0067` acima de U+FFFF),
   e toda barra invertida sai dobrada. O texto literal `\u202e` aparece como `\\u202e` e nunca se
   confunde com o escape. Cada linha física do log é um registro;

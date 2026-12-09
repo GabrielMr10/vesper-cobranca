@@ -23,7 +23,8 @@ Vesper. Neste incremento o envio é falso, e nada chama a Meta.
   delas é quebrada:
   - nenhum parâmetro vazio, com quebra de linha, tab ou mais de 4 espaços seguidos;
   - nenhum caractere de controle, de formatação, surrogate, de uso privado ou não atribuído em
-    parâmetro (categorias Unicode Cc, Cf, Cs, Co e Cn);
+    parâmetro (categorias Unicode Cc, Cf, Cs, Co e Cn; os separadores U+2028 e U+2029 já caem
+    em "quebra de linha");
   - o corpo montado, com os parâmetros, tem até 1024 unidades UTF-16 (um caractere acima de
     U+FFFF conta 2). A Meta confirma 1024 para o texto do modelo; para o corpo montado e a
     unidade de contagem, as páginas lidas em 2026-12-08 não dizem.

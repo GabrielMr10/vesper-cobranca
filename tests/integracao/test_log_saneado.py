@@ -64,6 +64,8 @@ def _linhas_fisicas(fluxo: io.StringIO) -> list[str]:
     linhas = linhas[:-1]
     assert [linha for linha in linhas if not _INICIO.match(linha)] == []
     assert linhas_com_barrado(fluxo.getvalue()) == []
+    # Quem quebra a linha também em U+2028, U+2029, \x85 e afins vê os mesmos registros.
+    assert fluxo.getvalue().splitlines() == linhas
     return linhas
 
 

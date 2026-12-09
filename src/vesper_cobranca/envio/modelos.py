@@ -7,7 +7,8 @@ Parâmetros, nesta ordem: {{1}} nome, {{2}} valor (R$ 1.234,56), {{3}} venciment
 {{4}} link. Regras assumidas (não estão nas páginas oficiais da Meta; ver as specs):
 - nenhum parâmetro vazio, com quebra de linha, tab ou mais de 4 espaços seguidos;
 - nenhum parâmetro com caractere de controle, de formatação, surrogate, de uso privado ou não
-  atribuído (categorias Cc, Cf, Cs, Co e Cn); o detalhe traz o código do primeiro, nunca o valor;
+  atribuído (categorias Cc, Cf, Cs, Co e Cn; os separadores U+2028 e U+2029, das categorias Zl e
+  Zp, já caem em "quebra de linha"); o detalhe traz o código do primeiro, nunca o valor;
 - o corpo montado, com os parâmetros, até 1024 unidades UTF-16 (`LIMITE_DO_CORPO`).
 """
 

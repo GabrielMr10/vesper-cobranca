@@ -1,8 +1,10 @@
 r"""Saneamento do texto que vem de fora (Asaas ou banco) antes do terminal e do log.
 
 Barrados: os caracteres das categorias Unicode Cc (controle), Cf (formatação: inversão de
-direção, largura zero, BOM, tags), Cs (surrogate), Co (uso privado) e Cn (não atribuído), pela
-tabela do Python em uso (3.13: Unicode 15.1). Nada é removido em silêncio:
+direção, largura zero, BOM, tags), Cs (surrogate), Co (uso privado), Cn (não atribuído), Zl
+(separador de linha, U+2028) e Zp (separador de parágrafo, U+2029), pela tabela do Python em uso
+(3.13: Unicode 15.1). Os dois separadores entram porque um visualizador de log no navegador os
+trata como quebra de linha: um valor com eles forjaria um registro. Nada é removido em silêncio:
 
 - no terminal, cada barrado vira ``?``;
 - no log, cada barrado vira o escape do Python (``\u202e``; ``\U000e0067`` acima de U+FFFF), e
@@ -12,8 +14,9 @@ tabela do Python em uso (3.13: Unicode 15.1). Nada é removido em silêncio:
 Duas camadas:
 
 - **valor:** ``juntar_espacos`` junta num espaço comum os espaços que não são barrados (espaço,
-  espaço não separável, U+2028, U+2029). Tab, quebra de linha e os outros espaços da categoria
-  Cc ficam, para a marcação mostrá-los. No terminal, ``para_terminal`` também marca;
+  espaço não separável, espaço ideográfico). Tab, quebra de linha, os outros espaços da
+  categoria Cc, U+2028 e U+2029 ficam, para a marcação mostrá-los. No terminal,
+  ``para_terminal`` também marca;
 - **linha:** toda linha do terminal passa de novo por ``marcar_para_terminal``. Toda linha de log
   passa por ``escapar_para_log`` uma vez só, na linha inteira (argumento, mensagem e texto de
   exceção): dobrar a barra não é idempotente.
@@ -28,7 +31,7 @@ import logging
 import unicodedata
 from collections.abc import Mapping
 
-CATEGORIAS_BARRADAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})
+CATEGORIAS_BARRADAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
 MARCADOR = "?"
 
 

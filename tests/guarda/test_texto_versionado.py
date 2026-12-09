@@ -2,9 +2,11 @@ r"""Guarda do repositório: nenhum caractere invisível literal em arquivo versi
 
 É o padrão "Trojan Source": um caractere de controle, de formatação (inversão de direção, largura
 zero, BOM, tag), surrogate, de uso privado ou não atribuído faz o que se lê diferir do que existe.
+O mesmo vale para os separadores de linha e de parágrafo (U+2028, U+2029): editores e
+visualizadores os desenham como quebra de linha, e o Python não.
 Cada arquivo de ``git ls-files`` é lido da árvore de trabalho e conferido caractere a caractere,
-junto com o próprio nome. As categorias Cc (exceto tab e quebra de linha), Cf, Cs, Co e Cn são
-proibidas, sem lista de exceções. Quem precisa de um desses caracteres escreve o escape
+junto com o próprio nome. As categorias Cc (exceto tab e quebra de linha), Cf, Cs, Co, Cn, Zl e
+Zp são proibidas, sem lista de exceções. Quem precisa de um desses caracteres escreve o escape
 (``\u202e``, ``\x1b``).
 
 As linhas vêm de ``split("\n")``. O ``splitlines`` quebraria também em ``\x0b``, ``\x0c``,
@@ -22,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-CATEGORIAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})
+CATEGORIAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
 PERMITIDOS = frozenset("\t\n")
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -92,8 +94,13 @@ def test_guarda_aponta_arquivo_linha_e_codigo(tmp_path: Path) -> None:
         ("x\ue000\n", "a.md:1:2: U+E000"),
         ("x\U000e0067\n", "a.md:1:2: U+E0067"),
         ("x\U0001fae9\n", "a.md:1:2: U+1FAE9"),
+        ("x\u2028y\n", "a.md:1:2: U+2028"),
+        ("x\u2029y\n", "a.md:1:2: U+2029"),
     ],
-    ids=["cr", "bom", "nulo", "tab_vertical", "uso_privado", "tag", "nao_atribuido"],
+    ids=[
+        "cr", "bom", "nulo", "tab_vertical", "uso_privado", "tag", "nao_atribuido",
+        "separador_de_linha", "separador_de_paragrafo",
+    ],
 )
 def test_guarda_nao_tem_excecao(tmp_path: Path, conteudo: str, achado: str) -> None:
     _repositorio(tmp_path, "a.md", conteudo.encode())

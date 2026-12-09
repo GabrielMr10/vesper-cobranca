@@ -41,5 +41,5 @@ def test_cli_so_escreve_pelo_ponto_unico() -> None:
 def test_escrever_marca_a_linha_inteira() -> None:
     # A guarda da linha protege a linha que esquecer o `_texto`: marca o que chegou cru.
     destino = io.StringIO()
-    cli._escrever(destino, "a\x1b[2J\u202eb\U000e0067")
-    assert destino.getvalue() == "a?[2J?b?\n"
+    cli._escrever(destino, "a\x1b[2J\u202eb\U000e0067\u2028c")
+    assert destino.getvalue() == "a?[2J?b??c\n"

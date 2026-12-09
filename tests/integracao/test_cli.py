@@ -330,11 +330,11 @@ def test_nome_externo_sai_marcado(banco, url_banco, cru, terminal, log):
 
 
 def test_espacos_de_fora_saem_como_um_espaco_comum(banco, url_banco):
-    # A camada do valor (`_texto`) junta os espaços: o não separável, o duplo e o U+2028 saem
-    # como um espaço comum, sem marcador.
+    # A camada do valor (`_texto`) junta os espaços: o não separável, o duplo e o ideográfico
+    # saem como um espaço comum, sem marcador.
     fake = FakeAsaas()
     fake.adicionar_cliente(
-        "cus_1", nome="Ana\u00a0 Maria\u2028Souza", telefone="11911112222", email="ana@example.com"
+        "cus_1", nome="Ana\u00a0 Maria\u3000Souza", telefone="11911112222", email="ana@example.com"
     )
     fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
 

@@ -43,7 +43,7 @@ def _formatar(msg: str, args=(), exc_info=None) -> str:
 
 
 def test_categorias_barradas() -> None:
-    assert CATEGORIAS_BARRADAS == frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})
+    assert CATEGORIAS_BARRADAS == frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
     assert MARCADOR == "?"
 
 
@@ -55,6 +55,7 @@ def test_categorias_barradas() -> None:
         "\ud800",
         "\ue000", "\U000f0000",
         "\uffff", "\U0001fae9",
+        "\u2028", "\u2029",
     ],
     ids=_codigo,
 )
@@ -64,7 +65,7 @@ def test_barrado(caractere: str) -> None:
 
 @pytest.mark.parametrize(
     "caractere",
-    ["a", "Ç", "ã", "\u0303", "\ufe0f", "🙂", "☕", "'", "-", "\\", " ", "\u00a0", "\u2028", "\u2029"],
+    ["a", "Ç", "ã", "\u0303", "\ufe0f", "🙂", "☕", "'", "-", "\\", " ", "\u00a0", "\u3000"],
     ids=_codigo,
 )
 def test_nao_barrado(caractere: str) -> None:
@@ -80,6 +81,8 @@ def test_nao_barrado(caractere: str) -> None:
         ("\ud800", r"\ud800"),
         ("\U000e0067", r"\U000e0067"),
         ("\U000f0000", r"\U000f0000"),
+        ("\u2028", r"\u2028"),
+        ("\u2029", r"\u2029"),
     ],
     ids=lambda valor: _codigo(valor) if len(valor) == 1 else "escape",
 )
@@ -93,7 +96,9 @@ def test_primeiro_barrado() -> None:
 
 
 def test_juntar_espacos() -> None:
-    assert juntar_espacos("  Ana \u00a0 Maria\u2028Souza\u2029 ") == "Ana Maria Souza"
+    assert juntar_espacos("  Ana \u00a0 Maria\u3000Souza ") == "Ana Maria Souza"
+    # Os separadores de linha e de parágrafo são barrados: ficam, para a marcação mostrá-los.
+    assert juntar_espacos("Ana\u2028Maria\u2029Souza") == "Ana\u2028Maria\u2029Souza"
     assert juntar_espacos("Ana \t Maria\n") == "Ana \t Maria\n"
     assert juntar_espacos("") == ""
 
@@ -152,6 +157,34 @@ def test_formato_de_log_saneia_argumentos_em_dicionario() -> None:
 
 def test_formato_de_log_saneia_mensagem_sem_argumentos() -> None:
     assert _formatar("evento id=Ana\x1b[2J C:\\x") == r"evento id=Ana\u001b[2J C:\\x"
+
+
+def test_separadores_de_linha_sao_marcados_no_terminal() -> None:
+    assert marcar_para_terminal("Ana\u2028Maria\u2029Souza") == "Ana?Maria?Souza"
+    assert para_terminal("Ana \u2028 Maria") == "Ana ? Maria"
+
+
+def test_separadores_de_linha_sao_escapados_em_todo_caminho_do_log() -> None:
+    # Um visualizador de log no navegador quebra a linha em U+2028 e U+2029: um valor com eles
+    # forjaria um registro. A guarda da linha escapa também nos caminhos que pulam a camada do
+    # valor (f-string, argumento que não é texto, texto da exceção).
+    forjado = "Ana\u20282026-12-09 12:00:00,000 ERROR vesper_cobranca.cli forjada\u2029fim"
+    try:
+        raise ValueError(forjado)
+    except ValueError:
+        excecao = sys.exc_info()
+    caminhos = {
+        "argumento": _formatar("evento nome=%s", (forjado,)),
+        "f-string": _formatar(f"evento nome={forjado}"),
+        "argumento_que_nao_e_texto": _formatar("evento erro=%s", (ValueError(forjado),)),
+        "excecao": _formatar("evento", exc_info=excecao),
+    }
+    esperado = r"evento nome=Ana\u20282026-12-09 12:00:00,000 ERROR vesper_cobranca.cli forjada\u2029fim"
+    assert caminhos["argumento"] == esperado
+    assert caminhos["f-string"] == esperado
+    for caminho, texto in caminhos.items():
+        assert texto.splitlines() == [texto], caminho
+        assert r"\u2028" in texto and r"\u2029" in texto, caminho
 
 
 def test_formato_de_log_distingue_escape_de_texto_literal() -> None:

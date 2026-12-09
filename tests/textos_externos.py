@@ -30,6 +30,7 @@ MALICIOSOS: dict[str, tuple[str, str, str]] = {
     "uso_privado": ("Ana\ue000", "Ana?", r"Ana\ue000"),
     "nao_atribuido": ("Ana\U0001fae9", "Ana?", r"Ana\U0001fae9"),
     "tab_quebra": ("Ana\tMaria\nSouza", "Ana?Maria?Souza", r"Ana\u0009Maria\u000aSouza"),
+    "separadores": ("Ana\u2028Maria\u2029Souza", "Ana?Maria?Souza", r"Ana\u2028Maria\u2029Souza"),
     "barra_invertida": ("Ana\\u202eLTDA", "Ana\\u202eLTDA", r"Ana\\u202eLTDA"),
 }
 
@@ -45,7 +46,7 @@ LEGITIMOS = (
     "Bia 🙂",
 )
 
-_CATEGORIAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})
+_CATEGORIAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
 
 
 def linhas_com_barrado(texto: str) -> list[str]:
