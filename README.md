@@ -158,3 +158,92 @@ produção, `registro_rejeitado` precisa virar alerta. Dois limites do que apare
   clientes não tem janela de datas. Uma cobrança rejeitada faz o mesmo enquanto o vencimento
   estiver na janela de 7 dias. Esse 1 constante pode esconder outra falha de quem acompanha só o
   código de saída.
+
+## Segurança do CI e das dependências
+
+O CI não confia em nome que pode mudar de conteúdo. Cada action, imagem e binário é fixado pelo
+conteúdo, e uma guarda (`tests/guarda`) fica vermelha se alguma dessas travas voltar atrás.
+
+| O que | Onde está fixado | Quem atualiza |
+|---|---|---|
+| Actions (`checkout`, `setup-uv`), por SHA do commit | `.github/workflows/ci.yml` | Dependabot |
+| Dependências Python, incluído o pip-audit | `uv.lock` | Dependabot |
+| Imagem do Python e imagem do uv, por digest | `provas/mutmut/Dockerfile` | Dependabot |
+| Postgres local, por digest | `docker-compose.yml` | Dependabot |
+| Postgres do CI, por digest | `.github/workflows/ci.yml` (`services`) | à mão |
+| uv do CI: versão e SHA-256 (`checksum`) | `.github/workflows/ci.yml` (`setup-uv`) | à mão |
+| gitleaks: versão e SHA-256 de cada plataforma | `ci/gitleaks.py` | à mão |
+
+O token do CI só lê (`permissions: contents: read`), o `checkout` não deixa credencial no
+disco, e nenhum `run:` interpola `${{ }}`: valor dinâmico passa por `env:`.
+
+### Atualizar o que fica à mão
+
+- **Postgres do CI:** copie a referência do `docker-compose.yml` para o `services` do workflow.
+  A guarda exige que as duas sejam iguais.
+- **uv do CI:** troque `version` e `checksum` no `setup-uv` dos três jobs. O `checksum` é o
+  SHA-256 de `uv-x86_64-unknown-linux-gnu.tar.gz` no release oficial. A versão tem de ser a
+  mesma da imagem do uv no Dockerfile, e a guarda confere isso.
+- **gitleaks:** troque `VERSAO` e os dois SHA-256 em `ci/gitleaks.py`, com os valores do
+  arquivo de checksums do release oficial.
+
+### Depois de qualquer atualização, conferir de novo
+
+```bash
+uv run python -m ci.conferir_cadeia --saida provas/saidas/cadeia-de-suprimentos.txt
+```
+
+A conferência lê o que está fixado e confirma cada item na fonte oficial, só com leitura: o SHA
+da action contra a tag do repositório oficial (seguindo a tag anotada até o commit, e exigindo
+que o repositório não seja um fork), o digest da imagem no registro oficial e o SHA-256 do
+binário no release oficial. A guarda exige uma linha `OK` nesse arquivo para cada item fixado.
+Por isso um PR que muda um SHA ou um digest, inclusive do Dependabot, fica vermelho até alguém
+rodar a conferência.
+
+**A evidência é autodeclarada.** A guarda vê a linha `OK`; ela não prova que foi a ferramenta
+que a escreveu. Por isso **o diff de `provas/saidas/cadeia-de-suprimentos.txt` é revisado em
+todo PR, inclusive nos do Dependabot**: uma linha nova ali tem de vir de uma execução da
+conferência, nunca de edição à mão.
+
+**PR do Dependabot nunca é incorporado automaticamente.** Passa por revisão humana, como
+qualquer outro.
+
+### Auditoria das dependências
+
+```bash
+uv run --frozen --group auditoria python -m ci.auditar
+```
+
+Audita o `uv.lock` inteiro, de todos os grupos e para todas as plataformas. Vulnerabilidade
+conhecida reprova. O risco aceito vai para `ci/excecoes-da-auditoria.toml`, uma entrada por
+vulnerabilidade, com `id`, `pacote`, `justificativa` e `validade`. Também reprovam: exceção
+vencida, exceção com validade a mais de 90 dias, exceção que não corresponde a nenhuma
+vulnerabilidade de hoje e pacote que o pip-audit não conseguiu auditar.
+
+Uma vulnerabilidade publicada depois do último push deixa a `main` vermelha sem mudança de
+código, na execução agendada de segunda-feira. É o comportamento esperado.
+
+### Varredura de segredos
+
+O CI varre o histórico inteiro com o gitleaks, com a saída redigida. Além das regras padrão,
+há uma regra para a chave do Asaas, com ou sem o `$` do começo: o `docker compose` trata
+`$aact_...` como nome de variável e imprime a chave sem o `$` no aviso.
+
+Localmente, a varredura roda sobre um **clone numa pasta temporária**, nunca sobre a pasta do
+projeto, para o `.env` ficar fora do alcance da ferramenta:
+
+```bash
+uv run python -m ci.gitleaks instalar <pasta temporária>/gitleaks
+git clone --quiet --no-local . <pasta temporária>/clone
+uv run python -m ci.gitleaks varrer <pasta temporária>/gitleaks/gitleaks <pasta temporária>/clone
+```
+
+Se a varredura apontar algo:
+
+1. não cole o segredo em lugar nenhum (issue, PR, conversa);
+2. se for um segredo de verdade, troque a chave no provedor antes de qualquer outra coisa;
+3. o histórico só é reescrito com aprovação do dono do repositório;
+4. se for falso positivo, a impressão digital vai para o `.gitleaksignore`, com a linha
+   `# justificativa: ...` logo acima. A guarda recusa impressão digital sem justificativa.
+
+O gitleaks só olha o que entra no git. Um arquivo ignorado, como o `.env`, não é varrido.
