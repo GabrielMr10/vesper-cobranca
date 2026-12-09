@@ -21,11 +21,11 @@ WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_000
 WARNING  vesper_cobranca.sincronizacao:sincronizacao.py:135 registro_rejeitado asaas_id=pay_Guto\x1b[2J\x1b]0;x\x07 \u202eLTDA motivo=cliente_ausente\nINFO     vesper_cobranca.planejamento:planejamento.py:139 planejamento_concluido hoje=2026-03-10 na_lista=0 novos=0 cancelados=0 nao_planejadas=1 falha=True
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_log_saneado.py::test_linhas_de_log_saem_escapadas[achado]
-1 failed in 0.70s
+1 failed in 0.40s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_cli.py::test_nome_externo_sai_marcado[achado]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.52s
+1 passed in 0.34s
 

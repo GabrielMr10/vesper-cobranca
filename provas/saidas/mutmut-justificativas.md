@@ -214,7 +214,8 @@ CLI, o handler do log e a orquestração não são lógica pura: quem as prova �
 |---|---|---|---|---|---|---|
 | 1ª | 628 | 611 | 2 | 0 | 0 | 15 |
 | 2ª (ids de teste só com ASCII simples) | 628 | 624 | 4 | 0 | 0 | 0 |
-| **3ª** (casos na fronteira do plano básico) | **628** | **626** | **2** | 0 | 0 | 0 |
+| 3ª (casos na fronteira do plano básico) | 628 | 626 | 2 | 0 | 0 | 0 |
+| **4ª** (depois da revisão final: `status.py` sem o `repr`) | **627** | **625** | **2** | 0 | 0 | 0 |
 
 ## Os 15 suspeitos da 1ª rodada: ids de teste com aspas e barras
 
@@ -238,10 +239,16 @@ Nenhum caso caía em U+FFFF ou em U+10000. Entraram dois casos em
 `"\U00010000"` conta 2 (`primeiro_fora_do_bmp`). Com cada mutante aplicado à mão, o caso dele
 falhou (1 falha, 7 passam). Sem o mutante, os 8 passam. Na 3ª rodada os dois morreram.
 
+## A 4ª rodada: o `status.py` mudou na revisão final
+
+A revisão final achou o log do status desconhecido escapado duas vezes: `repr` e depois o
+formatador. O status passou a ir entre aspas, sem `repr`, e o total caiu de 628 para 627. A 4ª
+rodada é a da verificação do zero, sobre o código final.
+
 ## Resultado
 
-Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts, zero suspeitos. São 85
-mutantes a mais que no Incremento 2.1 (628, eram 543). Os 115 mutantes do código puro deste PR
+Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts, zero suspeitos. São 84
+mutantes a mais que no Incremento 2.1 (627, eram 543). Os 115 mutantes do código puro deste PR
 morreram todos, e `mutmut.txt` lista cada um com o status:
 
 | função | mutantes |

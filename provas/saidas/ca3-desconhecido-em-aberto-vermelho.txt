@@ -7,7 +7,7 @@ falhas de asserção com o sintoma esperado ['Drill down into differing attribut
 FFFFFF                                                                   [100%]
 ================================== FAILURES ===================================
 _________ test_desconhecido_ou_ausente_bloqueia_com_alerta[inventado] _________
-tests\unit\test_status.py:69: in test_desconhecido_ou_ausente_bloqueia_com_alerta
+tests\unit\test_status.py:70: in test_desconhecido_ou_ausente_bloqueia_com_alerta
     assert resultado == StatusMapeado(BLOQUEADA, desconhecido=True)
 E   AssertionError: assert StatusMapeado...nhecido=False) == StatusMapeado...onhecido=True)
 E     
@@ -20,9 +20,9 @@ E       - bloqueada...
 E     
 E     ...Full output truncated, use '-vv' to show
 ------------------------------ Captured log call ------------------------------
-ERROR    vesper_cobranca.status:status.py:61 status_desconhecido cobranca=pay_9 status='PAGO_POR_MARCIANOS'
+ERROR    vesper_cobranca.status:status.py:64 status_desconhecido cobranca=pay_9 status='PAGO_POR_MARCIANOS'
 __________ test_desconhecido_ou_ausente_bloqueia_com_alerta[ausente] __________
-tests\unit\test_status.py:69: in test_desconhecido_ou_ausente_bloqueia_com_alerta
+tests\unit\test_status.py:70: in test_desconhecido_ou_ausente_bloqueia_com_alerta
     assert resultado == StatusMapeado(BLOQUEADA, desconhecido=True)
 E   AssertionError: assert StatusMapeado...nhecido=False) == StatusMapeado...onhecido=True)
 E     
@@ -35,9 +35,9 @@ E       - bloqueada...
 E     
 E     ...Full output truncated, use '-vv' to show
 ------------------------------ Captured log call ------------------------------
-ERROR    vesper_cobranca.status:status.py:61 status_desconhecido cobranca=pay_9 status=<ausente>
+ERROR    vesper_cobranca.status:status.py:64 status_desconhecido cobranca=pay_9 status=<ausente>
 ___________ test_desconhecido_ou_ausente_bloqueia_com_alerta[vazio] ___________
-tests\unit\test_status.py:69: in test_desconhecido_ou_ausente_bloqueia_com_alerta
+tests\unit\test_status.py:70: in test_desconhecido_ou_ausente_bloqueia_com_alerta
     assert resultado == StatusMapeado(BLOQUEADA, desconhecido=True)
 E   AssertionError: assert StatusMapeado...nhecido=False) == StatusMapeado...onhecido=True)
 E     
@@ -50,9 +50,9 @@ E       - bloqueada...
 E     
 E     ...Full output truncated, use '-vv' to show
 ------------------------------ Captured log call ------------------------------
-ERROR    vesper_cobranca.status:status.py:61 status_desconhecido cobranca=pay_9 status=''
+ERROR    vesper_cobranca.status:status.py:64 status_desconhecido cobranca=pay_9 status=''
 _________ test_desconhecido_ou_ausente_bloqueia_com_alerta[minusculo] _________
-tests\unit\test_status.py:69: in test_desconhecido_ou_ausente_bloqueia_com_alerta
+tests\unit\test_status.py:70: in test_desconhecido_ou_ausente_bloqueia_com_alerta
     assert resultado == StatusMapeado(BLOQUEADA, desconhecido=True)
 E   AssertionError: assert StatusMapeado...nhecido=False) == StatusMapeado...onhecido=True)
 E     
@@ -65,9 +65,9 @@ E       - bloqueada...
 E     
 E     ...Full output truncated, use '-vv' to show
 ------------------------------ Captured log call ------------------------------
-ERROR    vesper_cobranca.status:status.py:61 status_desconhecido cobranca=pay_9 status='pending'
+ERROR    vesper_cobranca.status:status.py:64 status_desconhecido cobranca=pay_9 status='pending'
 _______ test_desconhecido_ou_ausente_bloqueia_com_alerta[espaco-antes] ________
-tests\unit\test_status.py:69: in test_desconhecido_ou_ausente_bloqueia_com_alerta
+tests\unit\test_status.py:70: in test_desconhecido_ou_ausente_bloqueia_com_alerta
     assert resultado == StatusMapeado(BLOQUEADA, desconhecido=True)
 E   AssertionError: assert StatusMapeado...nhecido=False) == StatusMapeado...onhecido=True)
 E     
@@ -80,9 +80,9 @@ E       - bloqueada...
 E     
 E     ...Full output truncated, use '-vv' to show
 ------------------------------ Captured log call ------------------------------
-ERROR    vesper_cobranca.status:status.py:61 status_desconhecido cobranca=pay_9 status=' PENDING'
+ERROR    vesper_cobranca.status:status.py:64 status_desconhecido cobranca=pay_9 status=' PENDING'
 _______ test_desconhecido_ou_ausente_bloqueia_com_alerta[espaco-depois] _______
-tests\unit\test_status.py:69: in test_desconhecido_ou_ausente_bloqueia_com_alerta
+tests\unit\test_status.py:70: in test_desconhecido_ou_ausente_bloqueia_com_alerta
     assert resultado == StatusMapeado(BLOQUEADA, desconhecido=True)
 E   AssertionError: assert StatusMapeado...nhecido=False) == StatusMapeado...onhecido=True)
 E     
@@ -95,7 +95,7 @@ E       - bloqueada...
 E     
 E     ...Full output truncated, use '-vv' to show
 ------------------------------ Captured log call ------------------------------
-ERROR    vesper_cobranca.status:status.py:61 status_desconhecido cobranca=pay_9 status='PENDING '
+ERROR    vesper_cobranca.status:status.py:64 status_desconhecido cobranca=pay_9 status='PENDING '
 =========================== short test summary info ===========================
 FAILED tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta[inventado]
 FAILED tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta[ausente]
