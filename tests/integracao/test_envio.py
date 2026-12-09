@@ -473,6 +473,157 @@ def test_optout_durante_a_execucao_nao_recebe(banco, vesper_id):
     assert _envios(banco) == []
 
 
+# ---- Incremento 2.1: a autorização vale só para o número que autorizou ----------------------
+
+OUTRO_TELEFONE = "11988887777"
+FORMAS_DOS_NUMEROS = (
+    "11999990000",
+    "+5511999990000",
+    "99999-0000",
+    "11988887777",
+    "+5511988887777",
+    "98888-7777",
+)
+
+
+def _trocar_telefone(banco, telefone: str) -> None:
+    """O que a sincronização faz quando o celular muda no Asaas."""
+    with banco.begin() as conexao:
+        conexao.execute(sa.text("UPDATE clientes SET telefone = :t"), {"t": telefone})
+
+
+def _destinos(enviador: EnviadorFalso) -> list[str]:
+    """Os números para onde as mensagens saíram (o repr da mensagem esconde o telefone)."""
+    return [mensagem.telefone_e164 for mensagem in enviador.chamadas]
+
+
+def test_telefone_mudou_depois_da_autorizacao_nao_envia(banco, vesper_id):
+    """CA1: o celular mudou no Asaas depois da autorização; o número novo nunca autorizou."""
+    fake = _preparar(banco, vesper_id)
+    _trocar_telefone(banco, OUTRO_TELEFONE)
+    enviador = EnviadorFalso()
+    antes = len(fake.requisicoes)
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert _destinos(enviador) == []
+    assert _motivos(relatorio) == [("pay_1", "telefone_mudou_desde_autorizacao", "cliente=cus_1")]
+    assert relatorio.houve_falha is True  # alguém precisa reautorizar ou revogar
+    assert _consultas_desde(fake, antes) == []  # barrado antes de consultar o Asaas
+    assert _envios(banco) == []  # portão não grava em envios
+
+
+def test_reautorizado_com_o_numero_novo_volta_a_receber(banco, vesper_id):
+    fake = _preparar(banco, vesper_id)
+    _trocar_telefone(banco, OUTRO_TELEFONE)
+    barrado = _enviar(banco, fake, EnviadorFalso(), vesper_id)
+    assert _motivos(barrado) == [("pay_1", "telefone_mudou_desde_autorizacao", "cliente=cus_1")]
+    autorizar_whatsapp(banco, vesper_id, "cus_1", OUTRO_TELEFONE, AGORA)
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert _destinos(enviador) == ["+5511988887777"]
+    assert relatorio.nao_enviados == ()
+    assert relatorio.houve_falha is False
+
+
+def test_telefone_so_mudou_a_formatacao_continua_autorizado(banco, vesper_id):
+    """A comparação é feita depois de normalizar: o mesmo número com outra formatação vale."""
+    fake = _preparar(banco, vesper_id)
+    _trocar_telefone(banco, "(11) 99999-0000")
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert _destinos(enviador) == ["+5511999990000"]
+    assert relatorio.nao_enviados == ()
+
+
+def test_reautorizado_com_outro_numero_durante_a_execucao_nao_envia(banco, vesper_id):
+    """CA6, forma 1: entre os portões e a reserva, o celular muda e o cliente é reautorizado com ele."""
+    fake = _preparar(banco, vesper_id)
+
+    def reautoriza_com_o_numero_novo(_alvo: str) -> None:
+        _trocar_telefone(banco, OUTRO_TELEFONE)
+        autorizar_whatsapp(banco, vesper_id, "cus_1", OUTRO_TELEFONE, AGORA)
+
+    fake.ao_consultar_cobranca = reautoriza_com_o_numero_novo
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert _destinos(enviador) == []
+    assert _motivos(relatorio) == [
+        ("pay_1", "autorizacao_mudou_antes_da_reserva", "numero_autorizado_mudou")
+    ]
+    assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+
+def test_numero_autorizado_muda_e_o_telefone_volta_durante_a_execucao_nao_envia(banco, vesper_id):
+    """CA6, forma 1: o telefone muda, o cliente é reautorizado com o número novo e o telefone volta
+    ao texto antigo. O telefone é o mesmo do início, mas o número autorizado não é mais o destino:
+    só a conferência do número na reserva pega este caso."""
+    fake = _preparar(banco, vesper_id)
+
+    def reautoriza_e_o_telefone_volta(_alvo: str) -> None:
+        _trocar_telefone(banco, OUTRO_TELEFONE)
+        autorizar_whatsapp(banco, vesper_id, "cus_1", OUTRO_TELEFONE, AGORA)
+        _trocar_telefone(banco, TELEFONE)
+
+    fake.ao_consultar_cobranca = reautoriza_e_o_telefone_volta
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert _destinos(enviador) == []
+    assert _motivos(relatorio) == [
+        ("pay_1", "autorizacao_mudou_antes_da_reserva", "numero_autorizado_mudou")
+    ]
+    assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+
+def test_telefone_muda_durante_a_execucao_nao_envia(banco, vesper_id):
+    """CA6, forma 2: uma sincronização muda o telefone durante a execução; a autorização continua
+    a do número antigo, que talvez já não seja do cliente."""
+    fake = _preparar(banco, vesper_id)
+    fake.ao_consultar_cobranca = lambda _alvo: _trocar_telefone(banco, OUTRO_TELEFONE)
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert _destinos(enviador) == []
+    assert _motivos(relatorio) == [("pay_1", "autorizacao_mudou_antes_da_reserva", "telefone_mudou")]
+    assert relatorio.houve_falha is False
+    assert _envios(banco) == []
+
+    fake.ao_consultar_cobranca = None
+    seguinte = _enviar(banco, fake, enviador, vesper_id)  # a execução seguinte vê o telefone novo
+
+    assert _destinos(enviador) == []
+    assert _motivos(seguinte) == [("pay_1", "telefone_mudou_desde_autorizacao", "cliente=cus_1")]
+    assert seguinte.houve_falha is True
+
+
+def test_telefone_mudou_nao_aparece_no_relatorio_nem_no_log(banco, vesper_id, caplog):
+    fake = _preparar(banco, vesper_id)
+    _trocar_telefone(banco, OUTRO_TELEFONE)
+
+    with caplog.at_level(logging.DEBUG):
+        relatorio = _enviar(banco, fake, EnviadorFalso(), vesper_id)
+
+    pay_1 = _lembrete_id(banco, "pay_1")
+    assert (
+        f"envio_nao_realizado lembrete={pay_1} cobranca=pay_1 "
+        "motivo=telefone_mudou_desde_autorizacao detalhe=cliente=cus_1"
+    ) in [registro.getMessage() for registro in caplog.records]
+    for forma in FORMAS_DOS_NUMEROS:
+        assert forma not in caplog.text
+        assert forma not in repr(relatorio)
+
+
 def test_cobranca_de_outro_cliente_no_asaas_nao_envia(banco, vesper_id):
     """Se a cobrança consultada é de outro cliente, o link dela não vai para o telefone deste."""
     fake = _preparar(banco, vesper_id)

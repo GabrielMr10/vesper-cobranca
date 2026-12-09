@@ -11,8 +11,8 @@ nada chama a Meta. Mesmo assim, a garantia de entrega fica decidida agora, porqu
 só vai trocar a implementação do `EnviadorWhatsApp`. A cada execução, `vesper-cobranca enviar`:
 
 1. lê os lembretes `whatsapp` em estado `planejado` com `data_planejada = hoje` (São Paulo);
-2. passa cada um pelos portões: autorização e opt-out, telefone, **re-checagem no Asaas**, link e
-   parâmetros;
+2. passa cada um pelos portões: autorização e opt-out, telefone, número autorizado igual ao
+   destino (Incremento 2.1), **re-checagem no Asaas**, link e parâmetros;
 3. chama o enviador e registra o resultado em `envios`.
 
 As forças em jogo:
@@ -36,14 +36,23 @@ As forças em jogo:
    Postgres, sem `SELECT` antes do `INSERT` (check-then-insert) e sem trava na aplicação.
 2. **A reserva é condicional.** O `SELECT` da reserva só devolve linha se o lembrete ainda está
    `planejado`, é `whatsapp`, é de hoje e é da empresa, **e se o cliente ainda está autorizado e
-   sem opt-out**, lido de novo do banco nesse instante (não na leitura do início da execução).
+   sem opt-out, com o número autorizado igual ao destino desta mensagem e com o telefone igual ao
+   texto lido no início** (Incremento 2.1). Tudo isso é lido de novo do banco nesse instante (não na
+   leitura do início da execução).
    Ele usa `FOR SHARE`, que segura o lembrete contra um `planejar` que o cancele no meio da
    reserva; a autorização entra por `EXISTS`, então a trava fica só no lembrete. Se nada foi
    inserido, há três casos, e em todos o lembrete não é enviado:
    - existe envio para o lembrete: `reservado_por_outra_execucao`;
    - o lembrete mudou: `lembrete_mudou_antes_da_reserva`;
-   - o cliente foi revogado ou pediu opt-out durante a execução:
-     `autorizacao_mudou_antes_da_reserva` (detalhe `nao_autorizado` ou `optout_whatsapp`).
+   - a autorização mudou durante a execução: `autorizacao_mudou_antes_da_reserva`, com o detalhe:
+     - `nao_autorizado` ou `optout_whatsapp`: revogado ou com opt-out;
+     - `numero_autorizado_mudou`: reautorizado com outro número;
+     - `telefone_mudou`: a sincronização mudou o telefone (o número antigo continuaria autorizado,
+       mas talvez já não seja do cliente). A execução seguinte barra no portão, com
+       `telefone_mudou_desde_autorizacao`.
+
+   A conferência do número na reserva é a única que pega um caso: durante a execução, o
+   telefone muda, o cliente é reautorizado com o número novo e o telefone volta ao texto antigo.
 3. **Depois do envio, a linha vira `enviado` ou `falhou`.** O resultado é `enviado` com o
    `id_provedor`, ou `falhou` com o motivo: o da `FalhaEnviador`, ou `erro_inesperado:<Tipo>`
    para qualquer outra exceção. A mensagem da exceção nunca é gravada nem logada, porque pode
@@ -115,8 +124,9 @@ perda rara, numa queda exatamente entre a reserva e o envio, para tornar a dupli
   a guarda.
 - **`falhou` não volta.** Para reenviar, seria preciso uma ação manual que ainda não existe.
   Declarado como vão.
-- **A reserva condicional fecha a corrida com o `planejar` e com a revogação.** Um lembrete
-  cancelado, ou um cliente revogado ou com opt-out, entre a seleção e a reserva não é enviado. Um
+- **A reserva condicional fecha a corrida com o `planejar`, com a revogação, com a reautorização
+  e com a sincronização.** Um lembrete cancelado, um cliente revogado, com opt-out ou reautorizado
+  com outro número, ou um telefone que mudou, entre a seleção e a reserva, não é enviado. Um
   cancelamento ou uma revogação que chega **depois** da reserva não impede o envio já reservado:
   a re-checagem no Asaas, feita imediatamente antes, é a última defesa para o pagamento, e para
   a revogação o intervalo é o da reserva até a chamada ao enviador.
@@ -130,6 +140,7 @@ perda rara, numa queda exatamente entre a reserva e o envio, para tornar a dupli
 1. [x] UNIQUE `uq_envios_lembrete` e reserva condicional com `ON CONFLICT DO NOTHING` (migração 0002).
 2. [x] Teste de concorrência com barreira e 50 rodadas (`tests/integracao/test_concorrencia_envio.py`).
 3. [x] Mutantes: reserva com consulta antes de inserir e sem a UNIQUE (`provas/rodar_provas.py`).
+   No Incremento 2.1: reserva sem conferir o número e sem conferir o telefone.
 4. [ ] Quando o enviador real existir: verificar se o provedor tem chave de idempotência e rever a
    opção C.
 5. [ ] Comando para resolver `pendente` e `falhou` à mão (fora deste incremento).

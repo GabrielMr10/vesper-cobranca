@@ -284,6 +284,31 @@ def test_autorizar_e_revogar_pelo_comando(banco, url_banco, caplog):
         assert forma not in caplog.text
 
 
+def test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar(banco, url_banco, capsys, caplog):
+    """CA1 de ponta a ponta: a sincronização traz o celular novo; o enviar sai com 1 até alguém
+    reautorizar (ou revogar). Nenhum dos dois números aparece na saída nem no log."""
+    caplog.set_level(logging.DEBUG)
+    fake = _preparar(url_banco)  # autorizado com TELEFONE
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone=OUTRO_TELEFONE, email="ana@example.com")
+    assert _rodar(url_banco, fake, "planejar")[0] == CODIGO_OK
+
+    codigo, barrado = _rodar(url_banco, fake, "enviar")
+
+    assert codigo == CODIGO_FALHA
+    pay_1 = _lembrete_id(banco, "pay_1")
+    assert f"{pay_1} | pay_1 | D0 | telefone_mudou_desde_autorizacao | cliente=cus_1" in barrado
+    assert _envios(banco) == []
+
+    assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1", celular=OUTRO_TELEFONE)[0] == CODIGO_OK
+    codigo, enviado = _rodar(url_banco, fake, "enviar")
+
+    assert codigo == CODIGO_OK
+    assert _envios(banco) == ["enviado"]
+    texto = "\n".join(barrado + enviado) + capsys.readouterr().out + caplog.text
+    for forma in (TELEFONE, "+5511911112222", "91111-2222", OUTRO_TELEFONE, "+5511988887777", "98888-7777"):
+        assert forma not in texto
+
+
 def _trocar_telefone(banco, telefone: str) -> None:
     """O que a sincronização faz quando o celular muda no Asaas."""
     with banco.begin() as conexao:

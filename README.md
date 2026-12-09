@@ -62,15 +62,20 @@ Portões, nesta ordem, antes de cada envio:
 1. o lembrete ainda não tem envio registrado (nunca se envia duas vezes, nem o que falhou);
 2. o cliente está autorizado e não pediu para sair do WhatsApp (opt-out);
 3. o telefone é um celular brasileiro válido, normalizado para `+55DD9XXXXXXXX`;
-4. a cobrança é consultada **de novo** no Asaas: paga, cancelada, apagada, bloqueada, não
+4. o telefone (normalizado) é **o número que autorizou**. Se o celular mudou no Asaas depois da
+   autorização, o motivo é `telefone_mudou_desde_autorizacao`, com o detalhe `cliente=<id>`, e a
+   saída é 1: alguém precisa reautorizar (com o número novo) ou revogar;
+5. a cobrança é consultada **de novo** no Asaas: paga, cancelada, apagada, bloqueada, não
    encontrada ou com vencimento remarcado não recebe;
-5. o link da fatura é `https` num domínio de fatura do Asaas;
-6. nenhum parâmetro da mensagem é vazio ou tem quebra de linha, tab ou mais de 4 espaços seguidos;
-7. a janela ainda está aberta e o lembrete é reservado no banco (um envio por lembrete).
+6. o link da fatura é `https` num domínio de fatura do Asaas;
+7. nenhum parâmetro da mensagem é vazio ou tem quebra de linha, tab ou mais de 4 espaços seguidos;
+8. a janela ainda está aberta e o lembrete é reservado no banco (um envio por lembrete). A
+   reserva confere de novo a autorização, o número autorizado e o telefone: se algo mudou durante
+   a execução, o motivo é `autorizacao_mudou_antes_da_reserva`.
 
 Códigos de saída do `enviar`: 0 quando tudo saiu ou só houve bloqueios legítimos (não autorizado,
 opt-out, paga, cancelada, já enviado...); 1 quando algo falhou (consulta ao Asaas, enviador,
-telefone, link ou parâmetro inválido de cliente autorizado, janela que fechou no meio, envio
+telefone que mudou desde a autorização, telefone, link ou parâmetro inválido de cliente autorizado, janela que fechou no meio, envio
 `pendente` sem confirmação); 2 para uso ou configuração errados, ou fora da janela no início.
 
 A saída e o log nunca trazem o telefone. O link da fatura aparece só na prévia do texto, que

@@ -4,9 +4,11 @@ Fluxo (todo acesso ao banco restrito a `empresa_id`; nenhuma conexão aberta dur
 1. Fora da janela 08:00–20:00 de São Paulo => ForaDaJanela, antes de tocar no banco ou no Asaas.
 2. Lê os lembretes `whatsapp`/`planejado` de hoje, com o envio anterior (se houver).
 3. Por lembrete, em ordem: envio anterior (nunca reenviar), autorização e opt-out, telefone,
-   re-checagem no Asaas (a cobrança ainda é do mesmo cliente), link, parâmetros, janela de novo,
-   reserva `pendente` condicional (o lembrete ainda `planejado` e o cliente ainda autorizado e
-   sem opt-out, lidos de novo do banco), envio, e `enviado`/`falhou`.
+   número autorizado = destino (a autorização vale só para o número que autorizou), re-checagem
+   no Asaas (a cobrança ainda é do mesmo cliente), link, parâmetros, janela de novo, reserva
+   `pendente` condicional (lidos de novo do banco: o lembrete ainda `planejado`, o cliente ainda
+   autorizado e sem opt-out, o número autorizado ainda o destino e o telefone ainda o texto lido
+   no início), envio, e `enviado`/`falhou`.
 Barrar num portão não grava em `envios`. Logs e relatório nunca trazem telefone; o link só
 aparece na prévia, que só existe no modo falso. Ver docs/adr/0002-envio-no-maximo-uma-vez.md.
 """
@@ -35,6 +37,7 @@ from vesper_cobranca.envio.portoes import (
     portao_checagem,
     portao_cliente,
     portao_link,
+    portao_numero_autorizado,
     portao_parametros,
     portao_telefone,
 )
@@ -49,6 +52,9 @@ ENVIADO = "enviado"
 FALHOU = "falhou"
 FALHA_NO_ENVIO = "falha_no_envio"
 AUTORIZACAO_MUDOU = "autorizacao_mudou_antes_da_reserva"
+# Detalhes de AUTORIZACAO_MUDOU além de nao_autorizado e optout_whatsapp:
+NUMERO_AUTORIZADO_MUDOU = "numero_autorizado_mudou"  # reautorizado com outro número
+TELEFONE_MUDOU = "telefone_mudou"  # a sincronização mudou o telefone durante a execução
 
 
 @dataclass(frozen=True)
@@ -93,6 +99,7 @@ class _LembreteDoDia:
     nome: str
     telefone: str | None
     autorizado: bool
+    autorizado_telefone: str | None
     optout_whatsapp: bool
     envio_status: str | None
     envio_motivo: str | None
@@ -168,6 +175,7 @@ def _lembretes_do_dia(conexao: Connection, empresa_id: int, hoje: date) -> list[
             cliente.nome,
             cliente.telefone,
             cliente.autorizado_whatsapp,
+            cliente.autorizado_whatsapp_telefone,
             cliente.optout_whatsapp,
             envio.status,
             envio.motivo,
@@ -200,9 +208,10 @@ def _lembretes_do_dia(conexao: Connection, empresa_id: int, hoje: date) -> list[
             nome=linha[4],
             telefone=linha[5],
             autorizado=linha[6],
-            optout_whatsapp=linha[7],
-            envio_status=linha[8],
-            envio_motivo=linha[9],
+            autorizado_telefone=linha[7],
+            optout_whatsapp=linha[8],
+            envio_status=linha[9],
+            envio_motivo=linha[10],
         )
         for linha in conexao.execute(consulta)
     ]
@@ -227,6 +236,10 @@ def _processar(
     telefone = portao_telefone(lembrete.telefone)
     if isinstance(telefone, Barrado):
         return telefone
+    barrado = portao_numero_autorizado(telefone, lembrete.autorizado_telefone, lembrete.cliente_asaas_id)
+    if barrado is not None:
+        return barrado
+    assert lembrete.telefone is not None  # portao_telefone barra o telefone ausente
 
     # Rede: nenhuma conexão de banco aberta aqui. Só o canal WhatsApp interessa à regra.
     cliente = ClienteParaRegra(telefone=telefone, email=None, optout_whatsapp=False, optout_email=True)
@@ -253,7 +266,16 @@ def _processar(
         return FORA_DA_JANELA
 
     modelo = MODELO_POR_ETAPA[lembrete.etapa]
-    reserva = _reservar(engine, empresa_id, lembrete.lembrete_id, modelo.nome, hoje, relogio.agora())
+    reserva = _reservar(
+        engine,
+        empresa_id,
+        lembrete.lembrete_id,
+        modelo.nome,
+        hoje,
+        relogio.agora(),
+        destino=telefone,
+        telefone_lido=lembrete.telefone,
+    )
     if isinstance(reserva, Barrado):
         return reserva
 
@@ -279,10 +301,22 @@ def _processar(
 
 
 def _reservar(
-    engine: Engine, empresa_id: int, lembrete_id: int, modelo: str, hoje: date, agora: datetime
+    engine: Engine,
+    empresa_id: int,
+    lembrete_id: int,
+    modelo: str,
+    hoje: date,
+    agora: datetime,
+    *,
+    destino: str,
+    telefone_lido: str,
 ) -> int | Barrado:
-    """Reserva condicional: só se o lembrete ainda está `planejado` para hoje, o cliente ainda está
-    autorizado e sem opt-out (lido de novo agora, não na leitura do início) e ninguém reservou.
+    """Reserva condicional: só se o lembrete ainda está `planejado` para hoje e ninguém reservou, e
+    se o cliente, lido de novo agora (não na leitura do início), ainda está autorizado, sem opt-out,
+    com o número autorizado igual ao destino desta mensagem e com o telefone igual ao texto lido no
+    início. A conferência do número pega a reautorização com outro número; a do telefone pega a
+    sincronização que muda o telefone durante a execução (o número antigo continuaria autorizado,
+    mas talvez já não seja do cliente).
 
     A UNIQUE (lembrete_id) com ON CONFLICT DO NOTHING decide entre execuções simultâneas; o
     FOR SHARE segura o lembrete contra um `planejar` que o cancele durante a reserva. A autorização
@@ -297,6 +331,8 @@ def _reservar(
         cliente.empresa_id == cobranca.empresa_id,
         cliente.autorizado_whatsapp.is_(True),
         cliente.optout_whatsapp.is_(False),
+        cliente.autorizado_whatsapp_telefone == destino,
+        cliente.telefone == telefone_lido,
     )
     origem = (
         sa.select(
@@ -331,12 +367,14 @@ def _reservar(
         envio_id = conexao.execute(inserir).scalar_one_or_none()
         if envio_id is not None:
             return envio_id
-        return _por_que_nao_reservou(conexao, empresa_id, lembrete_id, hoje)
+        return _por_que_nao_reservou(conexao, empresa_id, lembrete_id, hoje, destino, telefone_lido)
 
 
-def _por_que_nao_reservou(conexao: Connection, empresa_id: int, lembrete_id: int, hoje: date) -> Barrado:
+def _por_que_nao_reservou(
+    conexao: Connection, empresa_id: int, lembrete_id: int, hoje: date, destino: str, telefone_lido: str
+) -> Barrado:
     """O INSERT condicional não inseriu: outra execução reservou, o lembrete mudou ou a
-    autorização mudou."""
+    autorização mudou (flag, opt-out, número autorizado ou telefone)."""
     ja_existe = conexao.execute(
         sa.select(Envio.id).where(Envio.lembrete_id == lembrete_id, Envio.empresa_id == empresa_id)
     ).first()
@@ -344,7 +382,12 @@ def _por_que_nao_reservou(conexao: Connection, empresa_id: int, lembrete_id: int
         return RESERVADO_POR_OUTRA
     lembrete, cobranca, cliente = LembretePlanejado, Cobranca, Cliente
     autorizacao = conexao.execute(
-        sa.select(cliente.autorizado_whatsapp, cliente.optout_whatsapp)
+        sa.select(
+            cliente.autorizado_whatsapp,
+            cliente.optout_whatsapp,
+            cliente.autorizado_whatsapp_telefone,
+            cliente.telefone,
+        )
         .join(
             cobranca,
             sa.and_(cobranca.cliente_id == cliente.id, cobranca.empresa_id == cliente.empresa_id),
@@ -363,7 +406,15 @@ def _por_que_nao_reservou(conexao: Connection, empresa_id: int, lembrete_id: int
     if autorizacao is None:
         return LEMBRETE_MUDOU
     barrado = portao_autorizacao(autorizacao[0], autorizacao[1])
-    return Barrado(AUTORIZACAO_MUDOU, barrado.motivo if barrado is not None else None, False)
+    if barrado is not None:
+        detalhe: str | None = barrado.motivo
+    elif autorizacao[2] != destino:
+        detalhe = NUMERO_AUTORIZADO_MUDOU
+    elif autorizacao[3] != telefone_lido:
+        detalhe = TELEFONE_MUDOU
+    else:
+        detalhe = None
+    return Barrado(AUTORIZACAO_MUDOU, detalhe, False)
 
 
 def _concluir(
