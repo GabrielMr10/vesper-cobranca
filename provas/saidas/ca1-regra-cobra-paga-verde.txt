@@ -2,7 +2,7 @@ MUTANTE ca1-regra-cobra-paga DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa
 (código de saída 0)
 .........                                                                [100%]
-9 passed in 0.05s
+9 passed in 0.07s
 
 $ pytest tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
 (código de saída 0)
@@ -12,5 +12,5 @@ $ pytest tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizaca
 $ pytest tests/unit/test_checagem.py::test_paga_na_checagem_nao_planeja
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 0.05s
+4 passed in 0.07s
 

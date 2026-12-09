@@ -1,0 +1,11 @@
+MUTANTE texto-e-guarda-desligada DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/guarda/test_texto_versionado.py::test_guarda_aponta_arquivo_linha_e_codigo
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.35s
+
+$ pytest tests/guarda/test_texto_versionado.py::test_repositorio_sem_caractere_invisivel_literal
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.34s
+

@@ -7,7 +7,7 @@ falhas de asserção com o sintoma esperado ["'autorizacao_mudou_antes_da_reserv
 F                                                                        [100%]
 ================================== FAILURES ===================================
 _____________ test_telefone_mudou_depois_da_autorizacao_nao_envia _____________
-tests\integracao\test_envio.py:510: in test_telefone_mudou_depois_da_autorizacao_nao_envia
+tests\integracao\test_envio.py:511: in test_telefone_mudou_depois_da_autorizacao_nao_envia
     assert _motivos(relatorio) == [("pay_1", "telefone_mudou_desde_autorizacao", "cliente=cus_1")]
 E   AssertionError: assert [('pay_1', 'a...izado_mudou')] == [('pay_1', 't...iente=cus_1')]
 E     
@@ -17,7 +17,7 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_telefone_mudou_depois_da_autorizacao_nao_envia
-1 failed in 0.56s
+1 failed in 0.64s
 
 $ pytest tests/integracao/test_cli_envio.py::test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
 (código de saída 1)
@@ -25,7 +25,7 @@ falhas de asserção com o sintoma esperado ["'autorizacao_mudou_antes_da_reserv
 F                                                                        [100%]
 ================================== FAILURES ===================================
 ___________ test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar ____________
-tests\integracao\test_cli_envio.py:297: in test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
+tests\integracao\test_cli_envio.py:307: in test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
     assert codigo == CODIGO_FALHA
 E   assert 0 == 1
 ----------------------------- Captured log setup ------------------------------
@@ -41,15 +41,15 @@ INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
 INFO     vesper_cobranca.planejamento:planejamento.py:139 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=0 cancelados=0 nao_planejadas=0 falha=False
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
-INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:139 envio_nao_realizado lembrete=2 cobranca=pay_1 motivo=autorizacao_mudou_antes_da_reserva detalhe=numero_autorizado_mudou
-INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:157 envio_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False
+INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:141 envio_nao_realizado lembrete=2 cobranca=pay_1 motivo=autorizacao_mudou_antes_da_reserva detalhe=numero_autorizado_mudou
+INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:159 envio_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli_envio.py::test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
-1 failed in 0.69s
+1 failed in 0.88s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_portoes.py::test_portao_numero_autorizado
 (código de saída 0)
 ...                                                                      [100%]
-3 passed in 0.04s
+3 passed in 0.06s
 
