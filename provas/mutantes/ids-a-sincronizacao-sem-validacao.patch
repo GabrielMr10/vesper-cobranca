@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/asaas/modelos.py b/src/vesper_cobranca/asaas/modelos.py
+index 78413f6..a0c3059 100644
+--- a/src/vesper_cobranca/asaas/modelos.py
++++ b/src/vesper_cobranca/asaas/modelos.py
+@@ -72,8 +72,7 @@ def _texto_obrigatorio(dados: Mapping[str, Any], campo: str) -> str:
+ def _id(dados: Mapping[str, Any], campo: str, valido: Callable[[object], bool]) -> str:
+     """Id do Asaas: texto, sem NUL e no formato. A mensagem nunca repete o valor recusado."""
+     valor = _texto_obrigatorio(dados, campo)
+-    if not valido(valor):
+-        raise RegistroInvalido(f"{campo} fora do formato")
++    # MUTANTE: sem a conferência do formato.
+     return valor
+ 
+ 

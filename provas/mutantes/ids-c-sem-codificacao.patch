@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/asaas/api.py b/src/vesper_cobranca/asaas/api.py
+index d0a1c56..8a17010 100644
+--- a/src/vesper_cobranca/asaas/api.py
++++ b/src/vesper_cobranca/asaas/api.py
+@@ -86,7 +86,7 @@ class ApiAsaas(LeitorAsaas):
+         if not id_de_cobranca_valido(asaas_id):
+             raise IdForaDoFormato()
+         # Segunda camada, independente da primeira: o id vai codificado como um segmento.
+-        caminho = f"payments/{segmento_de_caminho(asaas_id)}"
++        caminho = f"payments/{asaas_id}"  # MUTANTE: sem a codificação do segmento
+         try:
+             corpo = self._get(caminho, {})
+         except FalhaAsaas as falha:

@@ -1,0 +1,24 @@
+diff --git a/src/vesper_cobranca/asaas/ids.py b/src/vesper_cobranca/asaas/ids.py
+index 552a8ae..2cd2c7d 100644
+--- a/src/vesper_cobranca/asaas/ids.py
++++ b/src/vesper_cobranca/asaas/ids.py
+@@ -12,15 +12,15 @@ Três cuidados, cada um com teste e com mutante na P1:
+ 
+ import re
+ 
+-_COBRANCA = re.compile(r"pay_[A-Za-z0-9_]{1,64}")
+-_CLIENTE = re.compile(r"cus_[A-Za-z0-9_]{1,64}")
++_COBRANCA = re.compile(r"pay_[A-Za-z0-9_]{1,64}$")  # MUTANTE
++_CLIENTE = re.compile(r"cus_[A-Za-z0-9_]{1,64}$")  # MUTANTE
+ 
+ 
+ def id_de_cobranca_valido(valor: object) -> bool:
+     """Um valor que não é texto é inválido, sem exceção."""
+-    return isinstance(valor, str) and _COBRANCA.fullmatch(valor) is not None
++    return isinstance(valor, str) and _COBRANCA.match(valor) is not None
+ 
+ 
+ def id_de_cliente_valido(valor: object) -> bool:
+     """Um valor que não é texto é inválido, sem exceção."""
+-    return isinstance(valor, str) and _CLIENTE.fullmatch(valor) is not None
++    return isinstance(valor, str) and _CLIENTE.match(valor) is not None

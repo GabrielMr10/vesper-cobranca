@@ -1,5 +1,5 @@
 diff --git a/src/vesper_cobranca/planejamento.py b/src/vesper_cobranca/planejamento.py
-index e1fc1d9..9cb7ecb 100644
+index 71ead0e..c71989a 100644
 --- a/src/vesper_cobranca/planejamento.py
 +++ b/src/vesper_cobranca/planejamento.py
 @@ -94,9 +94,28 @@ def planejar(engine: Engine, leitor: LeitorAsaas, relogio: Relogio, empresa_id:
@@ -32,4 +32,4 @@ index e1fc1d9..9cb7ecb 100644
 +        )
          for candidata in candidatas
      ]
-     for _, decisao in decisoes:
+     for cobranca_id, decisao in decisoes:
