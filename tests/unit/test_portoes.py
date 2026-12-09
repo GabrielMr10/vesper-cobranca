@@ -16,6 +16,7 @@ from vesper_cobranca.envio.portoes import (
     portao_checagem,
     portao_cliente,
     portao_link,
+    portao_numero_autorizado,
     portao_parametros,
     portao_telefone,
 )
@@ -170,3 +171,20 @@ def test_constantes():
 )
 def test_portao_cliente(do_lembrete, consultado, esperado):
     assert portao_cliente(do_lembrete, consultado) == esperado
+
+
+@pytest.mark.parametrize(
+    "destino, autorizado, esperado",
+    [
+        ("+5511999990000", "+5511999990000", None),
+        (
+            "+5511988887777",
+            "+5511999990000",
+            Barrado("telefone_mudou_desde_autorizacao", "cliente=cus_1", True),
+        ),
+        ("+5511999990000", None, Barrado("telefone_mudou_desde_autorizacao", "cliente=cus_1", True)),
+    ],
+)
+def test_portao_numero_autorizado(destino, autorizado, esperado):
+    # Os dois lados já chegam normalizados (E.164): a comparação é de texto exato.
+    assert portao_numero_autorizado(destino, autorizado, "cus_1") == esperado
