@@ -454,7 +454,8 @@ def test_sem_a_validacao_vazio_e_ponto_nao_saem(monkeypatch, valor):
 
 
 # P2 (mutmut): `asaas/api.py` entrou na mutação neste PR. Os testes abaixo seguram o que os
-# sobreviventes da primeira rodada mostraram sem teste, a maior parte em código antigo.
+# sobreviventes da segunda rodada mostraram sem teste, todos em código antigo. A primeira
+# rodada parou na coleta e não testou nenhum mutante.
 _LISTA_VAZIA = {"object": "list", "hasMore": False, "totalCount": 0, "limit": 100, "offset": 0, "data": []}
 
 

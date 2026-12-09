@@ -54,6 +54,9 @@ SINCRONIZACAO = "tests/integracao/test_sincronizacao.py"
 IDS_ZERO_REQUISICOES = f"{API_ASAAS}::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]"
 IDS_CODIFICACAO = f"{API_ASAAS}::test_codificacao_segura_o_id_mesmo_sem_a_validacao[barra]"
 IDS_FORA_DO_BANCO = f"{SINCRONIZACAO}::test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca]"
+# Os dois testes do "sem eco" na reconsulta: a linha do `enviar` e a decisão da checagem.
+IDS_ENVIAR_SEM_O_ID = f"{CLI_ENVIO}::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]"
+IDS_DECISAO_SEM_O_ID = "tests/unit/test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id"
 CONCORRENCIA_ENVIO = (
     "tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada"
 )
@@ -298,12 +301,23 @@ MUTANTES: dict[str, Mutante] = {
         verdes_com_mutante=(f"{MODELOS_ASAAS}::test_cobranca_com_id_fora_do_formato_e_rejeitada[barra]",),
     ),
     "ids-i-eco-na-reconsulta": Mutante(
-        "a checagem passa o id recusado a _nao_planejar, e enviar_lembretes usa sempre o id do lembrete",
-        (f"{CLI_ENVIO}::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]",),
+        "enviar_lembretes usa sempre o id do lembrete, também quando a reconsulta o recusou",
+        (IDS_ENVIAR_SEM_O_ID,),
         # a linha do lembrete saiu com o id recusado no lugar do `-`
         ("| pay_Mq7Zx9Kd/x | D0 | id_fora_do_formato | -' != '",),
-        # A recusa continua: nenhuma requisição sai. O que voltou foi o eco.
-        verdes_com_mutante=(IDS_ZERO_REQUISICOES,),
+        # A recusa continua (nenhuma requisição sai), e a decisão da checagem continua sem o id.
+        verdes_com_mutante=(IDS_ZERO_REQUISICOES, IDS_DECISAO_SEM_O_ID),
+    ),
+    # Revisão final: o `ids-i` do plano juntava este bug ao de cima, e o alvo dele só provava o
+    # de cima (só com este, a linha do `enviar` continua com o `-`). Cada bug ficou com o seu
+    # mutante.
+    "ids-j-eco-na-decisao": Mutante(
+        "a checagem passa o id recusado a _nao_planejar: a Decisao e o log da checagem o repetem",
+        (IDS_DECISAO_SEM_O_ID,),
+        ("asaas_id: 'pay_Mq7Zx9Kd/x' != None",),  # a decisão voltou com o id recusado
+        # A orquestração segura o eco sozinha: a linha do `enviar` continua com o `-`. E nenhuma
+        # requisição sai.
+        verdes_com_mutante=(IDS_ENVIAR_SEM_O_ID, IDS_ZERO_REQUISICOES),
     ),
 }
 

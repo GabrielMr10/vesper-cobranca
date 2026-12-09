@@ -319,8 +319,8 @@ mutantes de `_get` morreram.
 ## Os 47 sobreviventes novos da 2ª rodada
 
 Eram 29 em `api.py`, 17 em `modelos.py` e 1 em `erros.py`. Os 6 mutantes de `ids.py` morreram
-já na 2ª rodada. Dos 47, 43 não eram equivalentes: quase todos em código antigo, que nunca
-tinha passado pelo mutmut. Cada um foi aplicado à mão, o teste novo dele ficou vermelho, e sem o
+já na 2ª rodada. Dos 47, 43 não eram equivalentes: todos em código antigo, que nunca tinha
+passado pelo mutmut. Cada um foi aplicado à mão, o teste novo dele ficou vermelho, e sem o
 mutante o teste passa.
 
 | onde | mutantes | o que nenhum teste unitário conferia | teste novo |
@@ -343,9 +343,11 @@ Três observações:
 - **o redirecionamento.** O código já usava `follow_redirects=False`; faltava o teste. Medido com
   o httpx 0.29.0: com `True`, a segunda requisição vai para o host do `Location` e leva o header
   `access_token`.
-- **o progresso da paginação** (`_listar`, mutante 37) é código deste PR: `ids_brutos_vistos |=
-  ids_da_pagina` virou `=`. Com o mutante, um servidor que alterna duas páginas com
-  `hasMore=true` não é detectado, e a listagem não termina.
+- **o progresso da paginação** (`_listar`, mutante 37): `ids_brutos_vistos |= ids_da_pagina`
+  virou `=`. Com o mutante, um servidor que alterna duas páginas com `hasMore=true` não é
+  detectado, e a listagem não termina. A linha é do Incremento 1 (commit `e2292b5`); este PR
+  só acrescentou o comentário acima dela. Uma versão anterior deste texto dizia que a linha era
+  deste PR: estava errado, e a revisão final apontou.
 - **a caixa do nome dos headers** (27, 29, 30, 32, 33). Pelo HTTP, o nome de um header não
   diferencia maiúsculas de minúsculas, então esses cinco seriam equivalentes para um servidor que
   segue a norma. Os bytes enviados mudam, e por isso o teste fixa os nomes como a documentação do

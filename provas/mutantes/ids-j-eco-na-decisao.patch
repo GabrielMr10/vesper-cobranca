@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/checagem.py b/src/vesper_cobranca/checagem.py
+index 3664de7..852a4a7 100644
+--- a/src/vesper_cobranca/checagem.py
++++ b/src/vesper_cobranca/checagem.py
+@@ -62,7 +62,7 @@ def decidir_com_checagem(
+     except IdForaDoFormato:
+         # Nenhuma requisição saiu. O valor recusado não vai para a decisão nem para o log: quem
+         # chama identifica a cobrança por outro dado (o lembrete, o número interno).
+-        return _nao_planejar(None, Motivo.ID_FORA_DO_FORMATO, None, falha=True)
++        return _nao_planejar(asaas_id, Motivo.ID_FORA_DO_FORMATO, None, falha=True)  # MUTANTE
+     except CobrancaNaoEncontrada as falha:
+         return _nao_planejar(asaas_id, Motivo.NAO_ENCONTRADA, falha.motivo, falha=True)
+     except FalhaAsaas as falha:

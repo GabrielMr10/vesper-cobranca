@@ -522,6 +522,16 @@ Sem marcador possível: `pay_` sozinho, o texto vazio, `.` e `..`. Valor que nã
   Os 23 mutantes de hoje continuam. Treze patches antigos tocam `planejamento.py` ou
   `envio/orquestracao.py`, que este PR muda: todo patch que deixar de aplicar é regenerado com o
   mesmo bug. A P1 inteira termina com código 0, com 32 mutantes.
+
+  **Revisão final (2026-12-09): 33 mutantes.** O `ids-i` do plano juntava dois bugs: a
+  checagem passando o id recusado à `Decisao`, e o `enviar` usando sempre o id do lembrete.
+  O alvo dele só provava o segundo: só com o primeiro, a linha do `enviar` continua com o
+  `-`. O mutante foi dividido:
+  - `ids-i` ficou com o eco no `enviar`, com o alvo e o sintoma da tabela;
+  - `ids-j` é o eco na `Decisao`. Alvo:
+    `test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id`. Sintoma: a
+    decisão volta com o id. Continua verde com o mutante: o teste do `enviar` e o das zero
+    requisições.
 - **P2.** mutmut no container, com `TZ=America/Sao_Paulo`, nos módulos alterados que não precisam
   de banco:
   - entram `asaas/ids.py`, `asaas/erros.py`, `asaas/modelos.py` e `asaas/api.py`;

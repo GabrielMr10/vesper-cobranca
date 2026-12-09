@@ -82,6 +82,7 @@ Portões, nesta ordem, antes de cada envio:
 Códigos de saída do `enviar`: 0 quando tudo saiu ou só houve bloqueios legítimos (não autorizado,
 opt-out, paga, cancelada, já enviado...); 1 quando algo falhou (consulta ao Asaas, enviador,
 telefone que mudou desde a autorização, telefone, link ou parâmetro inválido de cliente autorizado,
+id de cobrança fora do formato,
 corpo acima do limite, janela que fechou no meio, envio `pendente` sem confirmação); 2 para uso ou configuração errados, ou fora da janela no início.
 
 A saída e o log nunca trazem o telefone. O link da fatura aparece só na prévia do texto, que
@@ -122,22 +123,38 @@ formato: o
 [changelog dos identificadores](https://docs.asaas.com/changelog/altera%C3%A7%C3%A3o-no-formato-dos-identificadores-de-cobran%C3%A7as)
 mostra `pay_1_a1B2c3D4e5F6g7` como exemplo e pede para tratar o id como valor opaco.
 
-O formato é conferido em dois lugares, e o valor recusado nunca é repetido no terminal nem no log:
+O formato é conferido em dois lugares. Em nenhum dos dois o valor recusado é repetido no terminal
+ou no log:
 
 - **sincronização:** o `id` do cliente e o `id` e o `customer` da cobrança. Fora do formato, o
   registro não entra no banco e o `planejar` sai com código 1. A linha em "Não planejadas" é
   `- | registro_rejeitado | id fora do formato`. Quando o problema é o `customer`, ela traz o id
   da cobrança: `pay_2 | registro_rejeitado | customer fora do formato`;
-- **reconsulta:** antes de qualquer requisição ao Asaas. No `enviar`, uma cobrança já gravada com
-  id fora do formato não é consultada nem enviada, e o comando sai com código 1. A linha em "Não
-  enviados" é `<lembrete> | - | D0 | id_fora_do_formato | -`: o número do lembrete acha a
-  cobrança no banco.
+- **reconsulta:** antes de qualquer requisição ao Asaas. No `enviar`, é o portão 5: uma cobrança
+  já gravada com id fora do formato que chega a ele não é consultada nem enviada, e o comando sai
+  com código 1. A linha em "Não enviados" é `<lembrete> | - | D0 | id_fora_do_formato | -`: o
+  número do lembrete acha a cobrança no banco.
+
+**O que ainda mostra o id lido do banco.** Uma linha antiga, já gravada com id fora do formato,
+pode parar num portão anterior à reconsulta. O cliente não autorizado, que é o estado inicial de
+todo cliente, é o caso comum: a linha sai `<lembrete> | <id> | D0 | nao_autorizado | -`, com o id
+lido do banco e saneado como todo texto de fora (seção acima), e o código de saída é 0. O
+detalhe `cliente=<id>` do portão 4 também traz o id do cliente como está no banco, saneado.
 
 Mesmo validado, o id vai para a URL codificado como um segmento de caminho.
 
 **Risco aceito.** Se o Asaas passar a usar um caractere fora da lista (um hífen, por exemplo), as
-cobranças novas com ele são rejeitadas e ficam sem lembrete até o código mudar. Cada etapa (3 dias
-antes, no dia e 3 dias depois do vencimento) só é planejada no dia exato dela: as etapas cujo dia
-passar nesse intervalo não são planejadas depois. A falha aparece na saída, no log
-(`registro_rejeitado`) e no código 1, mas só para quem olhar: em produção, `registro_rejeitado`
-precisa virar alerta. A linha não diz qual é o registro, porque o valor recusado não é repetido.
+cobranças novas com ele são rejeitadas e ficam sem lembrete até o código mudar. Se o caractere
+vier no id de um **cliente**, todas as cobranças desse cliente são rejeitadas (`customer fora do
+formato`). Cada etapa (3 dias antes, no dia e 3 dias depois do vencimento) só é planejada no dia
+exato dela: as etapas cujo dia passar nesse intervalo não são planejadas depois.
+
+A falha aparece na saída, no log (`registro_rejeitado`) e no código 1, mas só para quem olhar: em
+produção, `registro_rejeitado` precisa virar alerta. Dois limites do que aparece:
+
+- a linha não diz qual é o registro, nem se é cliente ou cobrança, porque o valor recusado não é
+  repetido;
+- um cliente rejeitado deixa o `planejar` com código 1 em toda execução, porque a listagem de
+  clientes não tem janela de datas. Uma cobrança rejeitada faz o mesmo enquanto o vencimento
+  estiver na janela de 7 dias. Esse 1 constante pode esconder outra falha de quem acompanha só o
+  código de saída.
