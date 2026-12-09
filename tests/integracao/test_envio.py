@@ -9,12 +9,13 @@ import sqlalchemy as sa
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioDeFuncao, RelogioFixo
+from tests.textos_externos import LEGITIMOS, MALICIOSOS
 from vesper_cobranca.asaas.api import ApiAsaas
 from vesper_cobranca.autorizacao import autorizar_whatsapp, revogar_whatsapp
 from vesper_cobranca.config import URL_SANDBOX, Segredo
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
 from vesper_cobranca.envio.link import HOSTS_DE_FATURA
-from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar
+from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar, unidades_utf16
 from vesper_cobranca.envio.orquestracao import (
     Enviado,
     ForaDaJanela,
@@ -732,3 +733,74 @@ def test_relatorio_e_log_sem_telefone(banco, vesper_id, caplog):
     assert "sandbox.asaas.com/i/" not in caplog.text  # o link nunca vai para o log
     assert TELEFONE not in repr(relatorio)
     assert "+55" not in repr(relatorio)
+
+
+# ---- Segurança, PR A (CA3, CA4): caractere proibido e corpo acima de 1024 não enviam -----------
+
+
+def _nome_para_corpo(unidades: int, emoji: bool = False) -> str:
+    """Nome que leva o corpo do D0 (R$ 100,00, hoje, o link do modelo) a `unidades` em UTF-16."""
+    base = unidades_utf16(
+        renderizar(MODELO_POR_ETAPA[Etapa.D0], ("", "R$ 100,00", f"{HOJE:%d/%m/%Y}", LINK_DO_MODELO))
+    )
+    falta = unidades - base
+    return "A" * (falta - 2) + "🙂" if emoji else "A" * falta
+
+
+_PROIBIDOS = [("achado", "U+001B"), ("rlo", "U+202E"), ("largura_zero", "U+200B"), ("nao_atribuido", "U+1FAE9")]
+
+
+@pytest.mark.parametrize(("caso", "codigo"), _PROIBIDOS, ids=[caso for caso, _ in _PROIBIDOS])
+def test_nome_com_caractere_proibido_nao_envia_nem_reserva(banco, vesper_id, caso, codigo):
+    fake = _preparar(banco, vesper_id, nome=MALICIOSOS[caso][0])
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "parametro_invalido", f"{{{{1}}}} contém caractere proibido {codigo}")]
+    assert relatorio.houve_falha is True
+    assert _envios(banco) == []
+
+
+@pytest.mark.parametrize("emoji", [False, True], ids=["acima", "emoji_passa_do_limite"])
+def test_corpo_acima_do_limite_nao_envia_nem_reserva(banco, vesper_id, emoji):
+    fake = _preparar(banco, vesper_id, nome=_nome_para_corpo(1025, emoji))
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert enviador.chamadas == []
+    assert _motivos(relatorio) == [("pay_1", "corpo_acima_do_limite", "1025 de 1024")]
+    assert relatorio.houve_falha is True
+    assert _envios(banco) == []
+
+
+def test_corpo_no_limite_envia(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, nome=_nome_para_corpo(1024))
+    enviador = EnviadorFalso()
+
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+
+    assert len(enviador.chamadas) == 1
+    assert unidades_utf16(renderizar(MODELO_POR_ETAPA[Etapa.D0], enviador.chamadas[0].parametros)) == 1024
+    assert _motivos(relatorio) == []
+
+
+@pytest.mark.parametrize("nome", LEGITIMOS)
+def test_texto_legitimo_vai_igual_no_parametro(banco, vesper_id, nome):
+    fake = _preparar(banco, vesper_id, nome=nome)
+    enviador = EnviadorFalso()
+
+    _enviar(banco, fake, enviador, vesper_id)
+
+    assert [mensagem.parametros[0] for mensagem in enviador.chamadas] == [nome]
+
+
+def test_nome_com_espaco_nao_separavel_envia(banco, vesper_id):
+    fake = _preparar(banco, vesper_id, nome="Ana\u00a0Maria")
+    enviador = EnviadorFalso()
+
+    _enviar(banco, fake, enviador, vesper_id)
+
+    assert [mensagem.parametros[0] for mensagem in enviador.chamadas] == ["Ana\u00a0Maria"]

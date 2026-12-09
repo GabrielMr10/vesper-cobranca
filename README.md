@@ -68,15 +68,42 @@ Portões, nesta ordem, antes de cada envio:
 5. a cobrança é consultada **de novo** no Asaas: paga, cancelada, apagada, bloqueada, não
    encontrada ou com vencimento remarcado não recebe;
 6. o link da fatura é `https` num domínio de fatura do Asaas;
-7. nenhum parâmetro da mensagem é vazio ou tem quebra de linha, tab ou mais de 4 espaços seguidos;
-8. a janela ainda está aberta e o lembrete é reservado no banco (um envio por lembrete). A
+7. nenhum parâmetro da mensagem é vazio, tem quebra de linha, tab ou mais de 4 espaços seguidos,
+   ou tem caractere de controle, de formatação, surrogate, de uso privado ou não atribuído. O
+   motivo é `parametro_invalido`, e o detalhe traz o código do primeiro caractere proibido
+   (`{{1}} contém caractere proibido U+202E`), nunca o valor;
+8. o corpo montado, com os parâmetros, tem até 1024 unidades UTF-16 (um emoji fora do BMP conta
+   2). Acima disso, o motivo é `corpo_acima_do_limite`, com o detalhe `<tamanho> de 1024`. É uma
+   regra assumida: a Meta confirma 1024 para o texto do modelo, não para o corpo montado;
+9. a janela ainda está aberta e o lembrete é reservado no banco (um envio por lembrete). A
    reserva confere de novo a autorização, o número autorizado e o telefone: se algo mudou durante
    a execução, o motivo é `autorizacao_mudou_antes_da_reserva`.
 
 Códigos de saída do `enviar`: 0 quando tudo saiu ou só houve bloqueios legítimos (não autorizado,
 opt-out, paga, cancelada, já enviado...); 1 quando algo falhou (consulta ao Asaas, enviador,
-telefone que mudou desde a autorização, telefone, link ou parâmetro inválido de cliente autorizado, janela que fechou no meio, envio
-`pendente` sem confirmação); 2 para uso ou configuração errados, ou fora da janela no início.
+telefone que mudou desde a autorização, telefone, link ou parâmetro inválido de cliente autorizado,
+corpo acima do limite, janela que fechou no meio, envio `pendente` sem confirmação); 2 para uso ou configuração errados, ou fora da janela no início.
 
 A saída e o log nunca trazem o telefone. O link da fatura aparece só na prévia do texto, que
 existe apenas no modo falso; no envio real, o link não poderá ir para a saída nem para o log.
+
+## Texto vindo de fora
+
+Nome, ids e qualquer outro texto vindo do Asaas ou do banco nunca chegam crus ao terminal, ao log
+ou à mensagem de WhatsApp. São barrados os caracteres das categorias Unicode Cc (controle), Cf
+(formatação: inversão de direção, largura zero, BOM, tags), Cs (surrogate), Co (uso privado) e Cn
+(não atribuído). Nada é removido em silêncio:
+
+- **terminal:** cada caractere barrado aparece como `?`. Tab e quebra de linha também;
+- **log:** cada caractere barrado aparece como escape (`\u202e`, ou `\U000e0067` acima de U+FFFF),
+  e toda barra invertida sai dobrada. O texto literal `\u202e` aparece como `\\u202e` e nunca se
+  confunde com o escape. Cada linha física do log é um registro;
+- **WhatsApp:** um parâmetro com caractere barrado não envia (portão 7).
+
+O banco guarda o texto como o Asaas mandou. Um emoji composto (com o ZWJ, U+200D, ou uma bandeira
+de subdivisão) aparece com `?`, e o cliente com esse emoji no nome não recebe WhatsApp. Um emoji
+mais novo que o Unicode do Python em uso (15.1 no 3.13) conta como não atribuído.
+
+O repositório tem uma guarda (`tests/guarda/test_texto_versionado.py`). Ela falha se algum
+arquivo versionado tiver um desses caracteres **literal**, apontando arquivo, linha, coluna e
+`U+XXXX`. Em código, teste ou documento, escreva sempre o escape (`\u202e`, `\x1b`).

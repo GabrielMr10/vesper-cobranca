@@ -13,6 +13,8 @@ from tests.fakes.relogio import RelogioFixo
 from tests.textos_externos import IDS_FORA_DO_ASCII, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
+from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar, unidades_utf16
+from vesper_cobranca.regra import Etapa
 
 HOJE = date(2026, 3, 10)
 AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
@@ -399,3 +401,39 @@ def test_id_da_cobranca_sai_marcado_no_enviar(banco, url_banco, caractere):
     assert codigo == CODIGO_OK
     assert f"{_lembrete_id(banco, cobranca)} | pay_1? | D0 | nao_autorizado | -" in saida.split("\n")
     assert linhas_com_barrado(saida) == []
+
+
+
+# Segurança, PR A (CA3): caractere proibido ou corpo longo: não envia, motivo na saída e no log, saída 1.
+def _nome_com_corpo(unidades: int) -> str:
+    link = "https://sandbox.asaas.com/i/exemplo"  # invoiceUrl de tests/fakes/respostas/cobranca.json
+    base = unidades_utf16(renderizar(MODELO_POR_ETAPA[Etapa.D0], ("", "R$ 1.234,50", f"{HOJE:%d/%m/%Y}", link)))
+    return "A" * (unidades - base)
+
+
+@pytest.mark.parametrize(
+    ("caso", "motivo", "detalhe"),
+    [
+        ("caractere", "parametro_invalido", "{{1}} contém caractere proibido U+202E"),
+        ("corpo", "corpo_acima_do_limite", "1025 de 1024"),
+    ],
+    ids=["caractere", "corpo"],
+)
+def test_texto_externo_proibido_ou_longo_sai_com_1(banco, url_banco, caplog, caso, motivo, detalhe):
+    caplog.set_level(logging.INFO)
+    fake = FakeAsaas()
+    nome = "Ana \u202eLTDA" if caso == "caractere" else _nome_com_corpo(1025)
+    fake.adicionar_cliente("cus_1", nome=nome, telefone=TELEFONE, email="ana@example.com")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
+    assert _rodar(url_banco, fake, "planejar")[0] == CODIGO_OK
+    assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1")[0] == CODIGO_OK
+    enviador = EnviadorFalso()
+
+    codigo, saida = _rodar_cru(url_banco, fake, "enviar", enviador=enviador)
+
+    assert codigo == CODIGO_FALHA
+    assert enviador.chamadas == []
+    assert f"{_lembrete_id(banco, 'pay_1')} | pay_1 | D0 | {motivo} | {detalhe}" in saida.split("\n")
+    assert linhas_com_barrado(saida) == []
+    assert f"motivo={motivo}" in caplog.text
+    assert _envios(banco) == []

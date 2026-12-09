@@ -19,9 +19,14 @@ Vesper. Neste incremento o envio é falso, e nada chama a Meta.
   - nenhuma variável fica no início ou no fim do corpo (erro 2388299);
   - os parâmetros são numerados a partir de 1, na ordem do texto;
   - `pt_BR` é o português do Brasil.
-- Regra **assumida, não confirmada** nas páginas oficiais: nenhum parâmetro vazio, com quebra de
-  linha, tab ou mais de 4 espaços seguidos. O comando não envia quando um parâmetro quebra essa
-  regra.
+- Regras **assumidas, não confirmadas** nas páginas oficiais. O comando não envia quando uma
+  delas é quebrada:
+  - nenhum parâmetro vazio, com quebra de linha, tab ou mais de 4 espaços seguidos;
+  - nenhum caractere de controle, de formatação, surrogate, de uso privado ou não atribuído em
+    parâmetro (categorias Unicode Cc, Cf, Cs, Co e Cn);
+  - o corpo montado, com os parâmetros, tem até 1024 unidades UTF-16 (um caractere acima de
+    U+FFFF conta 2). A Meta confirma 1024 para o texto do modelo; para o corpo montado e a
+    unidade de contagem, as páginas lidas em 2026-12-08 não dizem.
 - A categoria Utilidade é escolha da Vesper. A Meta pode reclassificar o modelo.
 
 ## vesper_lembrete_vencimento

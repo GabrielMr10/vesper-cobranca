@@ -15,11 +15,13 @@ from vesper_cobranca.envio.portoes import (
     portao_autorizacao,
     portao_checagem,
     portao_cliente,
+    portao_corpo,
     portao_link,
     portao_numero_autorizado,
     portao_parametros,
     portao_telefone,
 )
+from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar, unidades_utf16
 from vesper_cobranca.regra import Canal, Etapa, LembreteDoDia
 from vesper_cobranca.status import StatusInterno, StatusMapeado
 
@@ -188,3 +190,33 @@ def test_portao_cliente(do_lembrete, consultado, esperado):
 def test_portao_numero_autorizado(destino, autorizado, esperado):
     # Os dois lados já chegam normalizados (E.164): a comparação é de texto exato.
     assert portao_numero_autorizado(destino, autorizado, "cus_1") == esperado
+
+
+# ---- Segurança, PR A (CA3): corpo montado acima de 1024 unidades UTF-16 ------------------------
+
+_MODELO_D0 = MODELO_POR_ETAPA[Etapa.D0]
+_VALOR, _DATA = "R$ 100,00", "10/03/2026"
+
+
+def _parametros_com_corpo(unidades: int, emoji: bool) -> tuple[str, str, str, str]:
+    base = unidades_utf16(renderizar(_MODELO_D0, ("", _VALOR, _DATA, LINK)))
+    falta = unidades - base
+    nome = "A" * (falta - 2) + "🙂" if emoji else "A" * falta
+    return (nome, _VALOR, _DATA, LINK)
+
+
+_ACIMA = Barrado("corpo_acima_do_limite", "1025 de 1024", True)
+
+
+@pytest.mark.parametrize(
+    ("unidades", "emoji", "esperado"),
+    [(1024, False, None), (1025, False, _ACIMA), (1025, True, _ACIMA)],
+    ids=["no_limite", "acima", "emoji_passa_do_limite"],
+)
+def test_portao_corpo(unidades, emoji, esperado):
+    parametros = _parametros_com_corpo(unidades, emoji)
+    corpo = renderizar(_MODELO_D0, parametros)
+    assert unidades_utf16(corpo) == unidades
+    if emoji:
+        assert len(corpo) == 1024  # 1024 caracteres, mas o emoji conta 2 em UTF-16
+    assert portao_corpo(_MODELO_D0, parametros) == esperado
