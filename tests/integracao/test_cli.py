@@ -329,6 +329,22 @@ def test_nome_externo_sai_marcado(banco, url_banco, cru, terminal, log):
     assert linhas_com_barrado(saida) == []
 
 
+def test_espacos_de_fora_saem_como_um_espaco_comum(banco, url_banco):
+    # A camada do valor (`_texto`) junta os espaços: o não separável, o duplo e o U+2028 saem
+    # como um espaço comum, sem marcador.
+    fake = FakeAsaas()
+    fake.adicionar_cliente(
+        "cus_1", nome="Ana\u00a0 Maria\u2028Souza", telefone="11911112222", email="ana@example.com"
+    )
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    assert codigo == CODIGO_OK
+    linha = f"pay_1 | Ana Maria Souza | R$ 1.234,50 | {HOJE.isoformat()} | D0 | whatsapp | novo"
+    assert linha in saida.split("\n")
+
+
 @pytest.mark.parametrize(("cru", "terminal", "log"), _MALICIOSOS, ids=list(MALICIOSOS))
 def test_id_externo_sai_marcado(banco, url_banco, cru, terminal, log):
     # Cobrança de cliente inexistente: rejeitada na sincronização, sem reconsulta pela URL.
