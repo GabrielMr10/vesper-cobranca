@@ -30,10 +30,26 @@ existem. Os modelos de mensagem (rascunho) estão em `docs/modelos-whatsapp.md`.
 Comandos:
 
 - `vesper-cobranca autorizar-whatsapp <id do cliente no Asaas>`: registra que o cliente autorizou
-  receber lembretes por WhatsApp, com a data e hora. Autorizar de novo mantém a data original. O
-  cliente precisa já estar no banco (rode `vesper-cobranca planejar` antes).
-- `vesper-cobranca revogar-whatsapp <id do cliente no Asaas>`: remove a autorização e a data.
-  Não há histórico de consentimento.
+  receber lembretes por WhatsApp **neste número**, com a data e hora. A autorização vale só para
+  o número que autorizou.
+  - O comando **pergunta** o celular que o cliente autorizou. A digitação não aparece na tela, e
+    o número nunca vem na linha de comando nem aparece na saída ou no log. O comando só roda num
+    terminal interativo: com a entrada redirecionada (`echo … | …`), ele recusa.
+  - O número digitado tem de ser o celular do cliente no Asaas (a comparação é feita depois de
+    normalizar, então a formatação não importa). Se for diferente, ou se o cliente não tiver
+    celular válido, o comando recusa com código 2 e nada muda. **Se o número do Asaas estiver
+    errado, corrija no Asaas e rode `vesper-cobranca planejar` antes de autorizar.**
+  - Autorizar de novo com o mesmo número mantém a data original. Com outro número (o celular
+    mudou no Asaas), é um novo consentimento: número e data novos substituem os anteriores.
+  - O id segue o formato do Asaas (`cus_…`). O cliente precisa já estar no banco (rode
+    `vesper-cobranca planejar` antes).
+- `vesper-cobranca revogar-whatsapp <id do cliente no Asaas>`: remove a autorização, o número e a
+  data. Não há histórico de consentimento.
+- Erros de uso dizem só o tipo do erro e mostram a linha de uso; nunca repetem o que foi
+  digitado.
+- A migração 0003 (`uv run alembic upgrade head`, com `VESPER_DATABASE_URL` apontando para o banco) **revoga todas as autorizações anteriores**, que não
+  tinham número, e avisa quantas revogou. Cada cliente precisa ser autorizado de novo. O
+  downgrade da 0003 também revoga todas.
 - `vesper-cobranca enviar` (sem argumentos): envia os lembretes de WhatsApp planejados para hoje.
   A saída começa sempre com `ENVIO FALSO — nenhuma mensagem saiu`.
 
