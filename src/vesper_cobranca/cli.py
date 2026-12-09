@@ -7,6 +7,11 @@
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
 banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado);
 2 = uso ou configuração errados, cliente inexistente, ou `enviar` fora da janela de envio.
+
+Saída única: tudo o que vai ao terminal passa por `_escrever`, que troca cada caractere de
+controle, de formatação, surrogate, de uso privado ou não atribuído por `?`. Texto vindo do Asaas
+ou do banco passa antes por `_texto` (espaços juntos e a mesma marcação). Só o `-h` do argparse
+escreve direto, e ele só tem texto do código.
 """
 
 import argparse
@@ -44,6 +49,7 @@ from vesper_cobranca.envio.link import HOSTS_DE_FATURA
 from vesper_cobranca.envio.orquestracao import ForaDaJanela, RelatorioDeEnvio, enviar_lembretes
 from vesper_cobranca.planejamento import RelatorioDoDia, planejar
 from vesper_cobranca.relogio import FUSO_SP, Relogio, RelogioDoSistema
+from vesper_cobranca.saneamento import marcar_para_terminal, para_terminal
 from vesper_cobranca.sincronizacao import FalhaSincronizacao
 
 CODIGO_OK = 0
@@ -180,21 +186,21 @@ def main(
         return _uso_invalido("id do cliente fora do formato do Asaas (cus_...)", analisador, destino)
 
     if comando == "enviar":
-        print(CABECALHO_ENVIO_FALSO, file=destino)
+        _escrever(destino, CABECALHO_ENVIO_FALSO)
         if enviador is None:
             enviador = EnviadorFalso()
         elif type(enviador) is not EnviadorFalso:  # nem subclasse: nada real neste incremento
-            print("Só o enviador falso é aceito neste incremento", file=destino)
+            _escrever(destino, "Só o enviador falso é aceito neste incremento")
             return CODIGO_USO
 
     try:
         configuracao = ler_configuracao(os.environ if ambiente is None else ambiente)
         engine = criar_engine(configuracao.url_banco)
     except ConfiguracaoInvalida as erro:
-        print(f"Configuração inválida: {erro}", file=destino)
+        _escrever(destino, f"Configuração inválida: {erro}")
         return CODIGO_USO
     except ArgumentError:
-        print("Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida", file=destino)
+        _escrever(destino, "Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida")
         return CODIGO_USO
 
     relogio_em_uso: Relogio = RelogioDoSistema() if relogio is None else relogio
@@ -208,10 +214,10 @@ def main(
             try:
                 celular = (_ler_celular_do_terminal if ler_celular is None else ler_celular)()
             except _SemTerminal:
-                print(SEM_TERMINAL, file=destino)
+                _escrever(destino, SEM_TERMINAL)
                 return CODIGO_USO
             except (EOFError, KeyboardInterrupt):
-                print(AUTORIZACAO_CANCELADA, file=destino)
+                _escrever(destino, AUTORIZACAO_CANCELADA)
                 return CODIGO_USO
             autorizado = autorizar_whatsapp(
                 engine, empresa_id, argumentos.asaas_id, celular, relogio_em_uso.agora()
@@ -219,25 +225,25 @@ def main(
             cliente = _texto(autorizado.asaas_id)
             quando = f"{autorizado.autorizado_em.astimezone(FUSO_SP):%Y-%m-%d %H:%M} ({FUSO_SP.key})"
             if autorizado.situacao is Situacao.MESMO_NUMERO:
-                print(
+                _escrever(
+                    destino,
                     f"Cliente {cliente} já estava autorizado com este número desde {quando}; nada mudou",
-                    file=destino,
                 )
             elif autorizado.situacao is Situacao.OUTRO_NUMERO:
-                print(
+                _escrever(
+                    destino,
                     f"Cliente {cliente} autorizado para WhatsApp em {quando}. Atenção: a autorização "
                     "anterior era de outro número e foi substituída",
-                    file=destino,
                 )
             else:
-                print(f"Cliente {cliente} autorizado para WhatsApp em {quando}", file=destino)
+                _escrever(destino, f"Cliente {cliente} autorizado para WhatsApp em {quando}")
             return CODIGO_OK
         if comando == "revogar-whatsapp":
             revogado = revogar_whatsapp(engine, empresa_id, argumentos.asaas_id)
             if revogado.mudou:
-                print(f"Autorização de WhatsApp do cliente {_texto(revogado.asaas_id)} revogada", file=destino)
+                _escrever(destino, f"Autorização de WhatsApp do cliente {_texto(revogado.asaas_id)} revogada")
             else:
-                print(f"Cliente {_texto(revogado.asaas_id)} não estava autorizado; nada mudou", file=destino)
+                _escrever(destino, f"Cliente {_texto(revogado.asaas_id)} não estava autorizado; nada mudou")
             return CODIGO_OK
 
         api = ApiAsaas(configuracao.asaas_url, configuracao.asaas_chave, transporte=transporte)
@@ -253,10 +259,10 @@ def main(
                     HOSTS_DE_FATURA[configuracao.asaas_url],
                 )
             except ForaDaJanela as fora:
-                print(
+                _escrever(
+                    destino,
                     f"Fora da janela de envio ({INICIO:%H:%M}–{FIM:%H:%M}, {FUSO_SP.key}): "
                     f"agora são {fora.agora_sp:%H:%M}. Nada foi enviado.",
-                    file=destino,
                 )
                 return CODIGO_USO
             _imprimir_envio(envio, destino)
@@ -264,26 +270,26 @@ def main(
 
         relatorio = planejar(engine, api, relogio_em_uso, empresa_id)
     except CelularRecusado as recusa:
-        print(_RECUSA[recusa.motivo].format(cliente=_texto(recusa.asaas_id)), file=destino)
+        _escrever(destino, _RECUSA[recusa.motivo].format(cliente=_texto(recusa.asaas_id)))
         return CODIGO_USO
     except ClienteNaoEncontrado as erro:
-        print(
+        _escrever(
+            destino,
             f"Cliente {_texto(erro.asaas_id)} não encontrado no banco: rode `vesper-cobranca planejar` antes",
-            file=destino,
         )
         return CODIGO_USO
     except EmpresaNaoEncontrada as erro:
-        print(f"Banco não preparado: {erro}", file=destino)
+        _escrever(destino, f"Banco não preparado: {erro}")
         return CODIGO_USO
     except FalhaSincronizacao as falha:
-        print(f"Sincronização falhou (motivo={falha.motivo}): nada foi planejado", file=destino)
+        _escrever(destino, f"Sincronização falhou (motivo={_texto(falha.motivo)}): nada foi planejado")
         return CODIGO_FALHA
     except OperationalError as erro:
         # Sem str(erro): não arriscar ecoar parâmetros de conexão.
         log.error("banco_indisponivel erro=%s", type(erro.orig or erro).__name__)
-        print(
+        _escrever(
+            destino,
             "Banco de dados indisponível: confira VESPER_DATABASE_URL e se o Postgres está no ar",
-            file=destino,
         )
         return CODIGO_FALHA
     except Exception as erro:  # noqa: BLE001 — última barreira
@@ -301,9 +307,9 @@ def main(
             if comando == "enviar"
             else "nada foi enviado"
         )
-        print(
+        _escrever(
+            destino,
             f"Erro inesperado ({type(erro).__name__}): execução interrompida; {consequencia}",
-            file=destino,
         )
         return CODIGO_FALHA
     finally:
@@ -316,8 +322,8 @@ def main(
 
 
 def _uso_invalido(tipo: str, analisador: argparse.ArgumentParser, destino: TextIO) -> int:
-    print(f"Uso inválido: {tipo}", file=destino)
-    print(analisador.format_usage().rstrip(), file=destino)
+    _escrever(destino, f"Uso inválido: {tipo}")
+    _escrever(destino, analisador.format_usage().rstrip())
     return CODIGO_USO
 
 
@@ -333,8 +339,16 @@ def _ler_celular_do_terminal() -> str:
 
 
 def _texto(valor: str | None) -> str:
-    """Uma linha só: nome vindo do Asaas não pode quebrar ou forjar linhas da saída."""
-    return " ".join((valor or "-").split()) or "-"
+    """Camada do valor: espaços juntos e cada caractere barrado como `?`; `-` se ausente ou vazio."""
+    return para_terminal(valor or "") or "-"
+
+
+def _escrever(destino: TextIO, linha: str) -> None:
+    """Único ponto de escrita no terminal (guarda da linha): nada sai sem a marcação.
+
+    Um teste lê este módulo pela AST e falha com qualquer `print` ou `.write` fora daqui.
+    """
+    destino.write(marcar_para_terminal(linha) + "\n")
 
 
 def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
@@ -345,7 +359,7 @@ def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
         linhas.append(
             " | ".join(
                 (
-                    item.cobranca_asaas_id,
+                    _texto(item.cobranca_asaas_id),
                     _texto(item.cliente_nome),
                     formatar_reais(item.valor_centavos),
                     item.vencimento.isoformat(),
@@ -370,7 +384,8 @@ def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
         f"Resumo: {len(relatorio.lista_do_dia)} na lista, {novos} novos, "
         f"{relatorio.cancelados} cancelados, {len(relatorio.nao_planejadas)} não planejadas",
     ]
-    print("\n".join(linhas), file=saida)
+    for linha in linhas:
+        _escrever(saida, linha)
 
 
 def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
@@ -381,7 +396,7 @@ def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
             " | ".join(
                 (
                     str(enviado.lembrete_id),
-                    enviado.cobranca_asaas_id,
+                    _texto(enviado.cobranca_asaas_id),
                     enviado.etapa.value,
                     enviado.modelo,
                     _texto(enviado.id_provedor),
@@ -396,7 +411,13 @@ def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
     for nao in relatorio.nao_enviados:
         linhas.append(
             " | ".join(
-                (str(nao.lembrete_id), nao.cobranca_asaas_id, nao.etapa.value, nao.motivo, _texto(nao.detalhe))
+                (
+                    str(nao.lembrete_id),
+                    _texto(nao.cobranca_asaas_id),
+                    nao.etapa.value,
+                    nao.motivo,
+                    _texto(nao.detalhe),
+                )
             )
         )
     if not relatorio.nao_enviados:
@@ -406,7 +427,8 @@ def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
         "",
         f"Resumo: {len(relatorio.enviados)} enviados, {len(relatorio.nao_enviados)} não enviados",
     ]
-    print("\n".join(linhas), file=saida)
+    for linha in linhas:
+        _escrever(saida, linha)
 
 
 def configurar_log() -> None:

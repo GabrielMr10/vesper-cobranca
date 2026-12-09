@@ -10,6 +10,7 @@ import sqlalchemy as sa
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.textos_externos import IDS_FORA_DO_ASCII, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
 
@@ -30,6 +31,13 @@ def _ambiente(url_banco: str, chave: str = "chave-de-teste") -> dict[str, str]:
 
 
 def _rodar(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-de-teste", celular=TELEFONE):
+    codigo, saida = _rodar_cru(
+        url_banco, fake, *argv, instante=instante, enviador=enviador, chave=chave, celular=celular
+    )
+    return codigo, saida.splitlines()
+
+
+def _rodar_cru(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-de-teste", celular=TELEFONE):
     saida = io.StringIO()
     codigo = main(
         list(argv),
@@ -40,7 +48,7 @@ def _rodar(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-d
         enviador=enviador,
         ler_celular=lambda: celular,  # o que o operador digitaria
     )
-    return codigo, saida.getvalue().splitlines()
+    return codigo, saida.getvalue()
 
 
 def _fake(*cobrancas: str) -> FakeAsaas:
@@ -378,3 +386,16 @@ def test_chave_nao_aparece_na_saida_do_enviar(banco, url_banco, capsys, caplog):
     capturado = capsys.readouterr()
     for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
         assert CANARIO not in texto
+
+
+# Segurança, PR A (M9): o id da cobrança vindo do Asaas sai marcado na linha de não enviado.
+@pytest.mark.parametrize("caractere", IDS_FORA_DO_ASCII, ids=lambda c: f"U+{ord(c):04X}")
+def test_id_da_cobranca_sai_marcado_no_enviar(banco, url_banco, caractere):
+    cobranca = "pay_1" + caractere
+    fake = _preparar(url_banco, cobranca, autorizar=False)
+
+    codigo, saida = _rodar_cru(url_banco, fake, "enviar")
+
+    assert codigo == CODIGO_OK
+    assert f"{_lembrete_id(banco, cobranca)} | pay_1? | D0 | nao_autorizado | -" in saida.split("\n")
+    assert linhas_com_barrado(saida) == []
