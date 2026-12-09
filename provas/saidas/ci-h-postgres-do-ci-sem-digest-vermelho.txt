@@ -1,0 +1,23 @@
+MUTANTE ci-h-postgres-do-ci-sem-digest: a imagem do Postgres do CI volta a ser só a tag
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[imagens_por_digest]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['ci.yml: imagem sem tag e digest: postgres:17.12']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________ test_workflows_do_repositorio[imagens_por_digest] ______________
+tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
+    assert not achados, "\n".join(achados)
+E   AssertionError: ci.yml: imagem sem tag e digest: postgres:17.12
+E   assert not ['ci.yml: imagem sem tag e digest: postgres:17.12']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[imagens_por_digest]
+1 failed in 0.29s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.10s
+

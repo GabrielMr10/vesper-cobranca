@@ -1,0 +1,23 @@
+MUTANTE ci-a-action-por-tag: no job testes, o checkout volta a ser fixado por tag (actions/checkout@v7)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['ci.yml: uses fora do padrão (SHA de 40 caracteres e a tag no comentário): actions/checkout@v7']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________ test_workflows_do_repositorio[uses_por_sha] _________________
+tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
+    assert not achados, "\n".join(achados)
+E   AssertionError: ci.yml: uses fora do padr�o (SHA de 40 caracteres e a tag no coment�rio): actions/checkout@v7
+E   assert not ['ci.yml: uses fora do padr�o (SHA de 40 caracteres e a tag no coment�rio): actions/checkout@v7']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+1 failed in 0.25s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[permissions]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.10s
+

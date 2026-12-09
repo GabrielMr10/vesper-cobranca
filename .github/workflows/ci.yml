@@ -4,6 +4,13 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  schedule:
+    # Segunda-feira, 10h23 UTC (7h23 em São Paulo): a auditoria e a varredura rodam sem push.
+    - cron: "23 10 * * 1"
+
+# O token do CI só lê. Nenhum job pede mais do que isto.
+permissions:
+  contents: read
 
 jobs:
   testes:
@@ -11,7 +18,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
         env:
           POSTGRES_USER: vesper
           POSTGRES_PASSWORD: vesper
@@ -26,11 +33,16 @@ jobs:
     env:
       VESPER_TEST_DATABASE_URL: postgresql+psycopg://vesper:vesper@127.0.0.1:5434/vesper_teste
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
           python-version: "3.13"
+          enable-cache: false
 
       - name: Garantir que o CI não tem chave do Asaas
         run: |
@@ -52,3 +64,46 @@ jobs:
           rc=$?
           # 5 = nenhum teste coletado (antes de existirem testes de sandbox)
           if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi
+
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
+          python-version: "3.13"
+          enable-cache: false
+
+      - name: Auditoria das dependências do uv.lock (todos os grupos, todas as plataformas)
+        run: uv run --frozen --group auditoria python -m ci.auditar
+
+  segredos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
+          python-version: "3.13"
+          enable-cache: false
+
+      - name: Instalar o gitleaks (versão fixada, SHA-256 conferido)
+        run: uv run --frozen python -m ci.gitleaks instalar "$RUNNER_TEMP/gitleaks"
+
+      - name: Varrer o histórico inteiro (saída redigida)
+        run: uv run --frozen python -m ci.gitleaks varrer "$RUNNER_TEMP/gitleaks/gitleaks" .
+
+      - name: Provar a regra do Asaas com chaves falsas montadas na hora
+        run: uv run --frozen python -m ci.gitleaks provar-regra "$RUNNER_TEMP/gitleaks/gitleaks"

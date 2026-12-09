@@ -15,11 +15,11 @@ E     At index 0 diff: b'/v3/payments/pay_Mq7Zx9Kd/x' != b'/v3/payments/pay_Mq7Z
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/unit/test_api_asaas.py::test_codificacao_segura_o_id_mesmo_sem_a_validacao[barra]
-1 failed in 0.11s
+1 failed in 0.43s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.04s
+1 passed in 0.13s
 

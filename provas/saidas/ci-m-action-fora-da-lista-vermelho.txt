@@ -1,0 +1,23 @@
+MUTANTE ci-m-action-fora-da-lista: entra um passo com uma action de outro dono, fixada por SHA e com a tag no comentário
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[actions_permitidas]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['ci.yml: action fora da lista permitida: outro-dono/outra-action']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________ test_workflows_do_repositorio[actions_permitidas] ______________
+tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
+    assert not achados, "\n".join(achados)
+E   AssertionError: ci.yml: action fora da lista permitida: outro-dono/outra-action
+E   assert not ['ci.yml: action fora da lista permitida: outro-dono/outra-action']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[actions_permitidas]
+1 failed in 0.30s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.12s
+

@@ -1,0 +1,15 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b7f2fb2..bdba80d 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -8,10 +8,6 @@ on:
+     # Segunda-feira, 10h23 UTC (7h23 em São Paulo): a auditoria e a varredura rodam sem push.
+     - cron: "23 10 * * 1"
+ 
+-# O token do CI só lê. Nenhum job pede mais do que isto.
+-permissions:
+-  contents: read
+-
+ jobs:
+   testes:
+     runs-on: ubuntu-latest

@@ -1,0 +1,46 @@
+# PR do Dependabot nunca é incorporado automaticamente: passa por revisão humana, como qualquer
+# outro, e a conferência da cadeia é rodada de novo:
+#   uv run python -m ci.conferir_cadeia --saida provas/saidas/cadeia-de-suprimentos.txt
+# O diff de provas/saidas/cadeia-de-suprimentos.txt é revisado em todo PR: a guarda só vê a linha
+# "OK" desse arquivo, e não prova que foi a ferramenta que a escreveu.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      uv:
+        patterns: ["*"]
+
+  - package-ecosystem: "docker"
+    directory: "/provas/mutmut"
+    schedule:
+      interval: "weekly"
+    groups:
+      docker:
+        patterns: ["*"]
+    ignore:
+      # O projeto exige Python 3.13: só a versão de correção sobe por aqui.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      docker-compose:
+        patterns: ["*"]
+    ignore:
+      # Trocar a versão maior do Postgres é migração de dados, não atualização de rotina.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

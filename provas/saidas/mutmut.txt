@@ -3,14 +3,14 @@
 == Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py, asaas/{ids,erros,modelos,api}.py | testes: tests/unit ==
 == Fora da rodada (ver pyproject.toml): test_local_do_erro.py::test_erro_nascido_numa_biblioteca_aponta_a_linha_do_projeto_que_a_chamou, que confere a linha e o nome de ApiAsaas._get; a instrumentação do mutmut muda os dois ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠦ Running clean tests
-⠧ Running clean tests
+⠏ Running clean tests
+⠋ Running clean tests
     done
-⠇ Running forced fail test
+⠙ Running forced fail test
     done
 Running mutation testing
-⠏ 1005/1005  🎉 999 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0
-18.10 mutations/second
+⠹ 1005/1005  🎉 999 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0
+15.35 mutations/second
 == Contagem por status ==
 total: 1005
 killed: 999

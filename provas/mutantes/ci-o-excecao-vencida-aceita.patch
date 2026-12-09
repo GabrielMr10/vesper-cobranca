@@ -1,0 +1,13 @@
+diff --git a/ci/excecoes.py b/ci/excecoes.py
+index 16bf605..0b91dd5 100644
+--- a/ci/excecoes.py
++++ b/ci/excecoes.py
+@@ -75,7 +75,7 @@ def problemas_de_validade(excecoes: Sequence[Excecao], hoje: date) -> list[str]:
+     achados: list[str] = []
+     for excecao in excecoes:
+         descricao = f"{excecao.id} ({excecao.pacote}), validade {excecao.validade.isoformat()}"
+-        if hoje > excecao.validade:
++        if hoje < excecao.validade:  # MUTANTE
+             achados.append(f"exceção vencida: {descricao}")
+         elif (excecao.validade - hoje).days > VALIDADE_MAXIMA_EM_DIAS:
+             achados.append(f"exceção com validade além de {VALIDADE_MAXIMA_EM_DIAS} dias: {descricao}")

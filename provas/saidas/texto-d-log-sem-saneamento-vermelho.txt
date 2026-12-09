@@ -22,11 +22,11 @@ WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_000
 INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=2 cancelados=0 nao_planejadas=0 falha=False\nINFO     vesper_cobranca.envio.orquestracao:orquestracao.py:147 envio_nao_realizado lembrete=2 cobranca=pay_Guto\x1b[2J\x1b]0;x\x07 \u202eLTDA motivo=nao_autorizado detalhe=None\nINFO     vesper_cobranca.envio.orquestracao:orquestracao.py:165 envio_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_log_saneado.py::test_linhas_de_log_saem_escapadas[achado]
-1 failed in 0.62s
+1 failed in 1.09s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_cli.py::test_nome_externo_sai_marcado[achado]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.41s
+1 passed in 0.75s
 

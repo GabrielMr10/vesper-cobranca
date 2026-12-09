@@ -1,0 +1,23 @@
+MUTANTE ci-l-sha-nao-conferido: o SHA do checkout do job testes muda sem a conferência ser rodada de novo
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_cadeia_conferida.py::test_tudo_o_que_esta_fixado_esta_na_conferencia
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['sem conferência: action actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b2']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_tudo_o_que_esta_fixado_esta_na_conferencia _______________
+tests\guarda\test_cadeia_conferida.py:17: in test_tudo_o_que_esta_fixado_esta_na_conferencia
+    assert not faltando, "sem confer�ncia: " + "; ".join(faltando)
+E   AssertionError: sem confer�ncia: action actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b2
+E   assert not ['action actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b2']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_cadeia_conferida.py::test_tudo_o_que_esta_fixado_esta_na_conferencia
+1 failed in 0.31s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.11s
+

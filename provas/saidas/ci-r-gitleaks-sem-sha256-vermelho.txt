@@ -1,0 +1,23 @@
+MUTANTE ci-r-gitleaks-sem-sha256: conferir_sha256 devolve sem comparar: qualquer arquivo baixado é instalado
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/ci/test_gitleaks.py::test_arquivo_com_outro_sha256_e_recusado
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert None == 'HashDiferente: SHA-256 diferente do versionado'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_arquivo_com_outro_sha256_e_recusado ___________________
+tests\ci\test_gitleaks.py:69: in test_arquivo_com_outro_sha256_e_recusado
+    assert motivo(lambda: conferir_sha256(b"abc", "0" * 64)) == "HashDiferente: SHA-256 diferente do versionado"
+E   AssertionError: assert None == 'HashDiferente: SHA-256 diferente do versionado'
+E    +  where None = motivo(<function test_arquivo_com_outro_sha256_e_recusado.<locals>.<lambda> at 0x0000015A22E56520>)
+=========================== short test summary info ===========================
+FAILED tests/ci/test_gitleaks.py::test_arquivo_com_outro_sha256_e_recusado - ...
+1 failed in 0.21s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/ci/test_gitleaks.py::test_sha256_certo_passa
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.04s
+

@@ -1,0 +1,16 @@
+# Regras do gitleaks para este repositório (python -m ci.gitleaks varrer).
+# As regras padrão do gitleaks continuam valendo; a regra abaixo é nossa.
+[extend]
+useDefault = true
+
+# Chave de API do Asaas: produção (prod_), sandbox (hmlg_) e o formato antigo, sem os dois.
+# O "$" do começo é opcional: o docker compose trata o que vem depois do "$" como nome de
+# variável e imprime a chave SEM ele no aviso de variável não definida. Foi assim que uma chave
+# já vazou neste projeto.
+# O corpo exige 16 ou mais caracteres: o modelo da documentação (o prefixo seguido de "...") e
+# os prefixos sozinhos não casam.
+[[rules]]
+id = "asaas-api-key"
+description = "Chave de API do Asaas (produção, sandbox ou formato antigo), com ou sem o $"
+regex = '''\$?aact_[A-Za-z0-9_+/=-]{16,}'''
+keywords = ["aact_"]

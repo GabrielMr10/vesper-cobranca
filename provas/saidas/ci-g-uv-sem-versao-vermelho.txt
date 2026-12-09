@@ -1,0 +1,23 @@
+MUTANTE ci-g-uv-sem-versao: o setup-uv do job testes perde a versão do uv e passa a instalar a mais nova
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uv_fixado]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['ci.yml: setup-uv sem versão exata do uv (job testes, passo 2)']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_workflows_do_repositorio[uv_fixado] ___________________
+tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
+    assert not achados, "\n".join(achados)
+E   AssertionError: ci.yml: setup-uv sem vers�o exata do uv (job testes, passo 2)
+E   assert not ['ci.yml: setup-uv sem vers�o exata do uv (job testes, passo 2)']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[uv_fixado]
+1 failed in 0.30s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.09s
+

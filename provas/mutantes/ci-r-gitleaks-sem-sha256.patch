@@ -1,0 +1,12 @@
+diff --git a/ci/gitleaks.py b/ci/gitleaks.py
+index b1dbba9..2d2bb5b 100644
+--- a/ci/gitleaks.py
++++ b/ci/gitleaks.py
+@@ -76,6 +76,7 @@ def endereco(plataforma: str) -> str:
+ 
+ 
+ def conferir_sha256(conteudo: bytes, esperado: str) -> None:
++    return  # MUTANTE
+     if hashlib.sha256(conteudo).hexdigest() != esperado:
+         raise HashDiferente("SHA-256 diferente do versionado")
+ 

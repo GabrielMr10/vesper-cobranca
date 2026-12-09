@@ -1,0 +1,22 @@
+diff --git a/ci/excecoes.py b/ci/excecoes.py
+index 16bf605..eccd826 100644
+--- a/ci/excecoes.py
++++ b/ci/excecoes.py
+@@ -39,14 +39,14 @@ def _excecao(numero: int, entrada: object, vistos: set[str]) -> Excecao:
+         if campo not in _CAMPOS:
+             raise ExcecaoInvalida(f"{onde}: campo desconhecido: {campo}")
+     for campo in _CAMPOS:
+-        if campo not in entrada:
++        if campo not in entrada and campo != "justificativa":  # MUTANTE
+             raise ExcecaoInvalida(f"{onde}: campo faltando: {campo}")
+-    identificador, pacote, justificativa, validade = (entrada[campo] for campo in _CAMPOS)
++    identificador, pacote, justificativa, validade = (entrada.get(campo, "") for campo in _CAMPOS)  # MUTANTE
+     if not isinstance(identificador, str) or _ID.fullmatch(identificador) is None:
+         raise ExcecaoInvalida(f"{onde}: id fora do formato")
+     if not isinstance(pacote, str) or not pacote.strip():
+         raise ExcecaoInvalida(f"{onde}: pacote em branco")
+-    if not isinstance(justificativa, str) or len(justificativa.strip()) < JUSTIFICATIVA_MINIMA:
++    if not isinstance(justificativa, str) or 0 < len(justificativa.strip()) < JUSTIFICATIVA_MINIMA:  # MUTANTE
+         raise ExcecaoInvalida(f"{onde}: justificativa com menos de {JUSTIFICATIVA_MINIMA} caracteres")
+     # A data com hora do TOML chega como datetime, que é subclasse de date: vale o tipo exato.
+     if type(validade) is not date:

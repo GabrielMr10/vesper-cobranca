@@ -1,0 +1,25 @@
+MUTANTE ci-q-achado-ignorado: a auditoria deixa de pôr no resultado as vulnerabilidades sem exceção
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/ci/test_auditar.py::test_vulnerabilidade_sem_excecao_reprova
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert (0, ['auditor...ções em uso']) == (1, ['vulnera...a reprovada'])"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_vulnerabilidade_sem_excecao_reprova ___________________
+tests\ci\test_auditar.py:54: in test_vulnerabilidade_sem_excecao_reprova
+    assert executar(pedidos(LIMPO, FLASK, SEM_CORRECAO), "", HOJE, lambda _: relatorio(LIMPO, FLASK, SEM_CORRECAO)) == (
+E   AssertionError: assert (0, ['auditor...��es em uso']) == (1, ['vulnera...a reprovada'])
+E     
+E     At index 0 diff: 0 != 1
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/ci/test_auditar.py::test_vulnerabilidade_sem_excecao_reprova - A...
+1 failed in 0.45s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/ci/test_auditar.py::test_lock_limpo_aprova
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.12s
+

@@ -1,0 +1,14 @@
+diff --git a/ci/workflows.py b/ci/workflows.py
+index 0d1faa1..eb758bc 100644
+--- a/ci/workflows.py
++++ b/ci/workflows.py
+@@ -177,8 +177,7 @@ def _uses_por_sha(nome: str, texto: str, dados: dict) -> list[str]:
+     # Cada `uses` que o YAML lê tem de ser o que está escrito numa linha `uses:`, um por um. Só
+     # contar não basta: um `uses` escrito de outro jeito (chave entre aspas, estilo de fluxo) e
+     # uma linha-isca noutro lugar dariam a mesma contagem, com outro SHA rodando.
+-    escritos = sorted(linha.partition("#")[0].strip() for linha in linhas)
+-    if escritos != sorted(map(str, valores)):
++    if len(linhas) != len(valores):  # MUTANTE: só a contagem
+         achados.append(f"{nome}: uses fora de linha própria")
+     return list(dict.fromkeys(achados))
+ 

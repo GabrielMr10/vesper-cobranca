@@ -60,6 +60,18 @@ IDS_DECISAO_SEM_O_ID = "tests/unit/test_checagem.py::test_id_fora_do_formato_nao
 CONCORRENCIA_ENVIO = (
     "tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada"
 )
+WORKFLOWS = "tests/guarda/test_workflows.py::test_workflows_do_repositorio"
+HISTORICO_INTEIRO = "tests/guarda/test_workflows.py::test_o_job_que_varre_segredos_baixa_o_historico_inteiro"
+IMAGENS_FIXADAS = "tests/guarda/test_imagens_fixadas.py"
+CADEIA_CONFERIDA = "tests/guarda/test_cadeia_conferida.py::test_tudo_o_que_esta_fixado_esta_na_conferencia"
+YAML_SEGURO = "tests/guarda/test_yaml_seguro.py::test_nenhum_carregamento_inseguro_de_yaml"
+EXCECOES_DA_AUDITORIA = "tests/ci/test_excecoes.py"
+AUDITORIA = "tests/ci/test_auditar.py"
+GITLEAKS = "tests/ci/test_gitleaks.py"
+REGRA_DO_ASAAS = "tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave"
+REGRAS_DE_WORKFLOW = "tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado"
+COMANDOS_DOS_JOBS = "tests/guarda/test_workflows.py::test_os_jobs_rodam_os_comandos_combinados"
+
 
 
 def _para_arquivo(texto: str) -> str:
@@ -318,6 +330,177 @@ MUTANTES: dict[str, Mutante] = {
         # A orquestração segura o eco sozinha: a linha do `enviar` continua com o `-`. E nenhuma
         # requisição sai.
         verdes_com_mutante=(IDS_ENVIAR_SEM_O_ID, IDS_ZERO_REQUISICOES),
+    ),
+    # --- Segurança do CI e das dependências: cada trava da guarda tem o seu mutante.
+    "ci-a-action-por-tag": Mutante(
+        "no job testes, o checkout volta a ser fixado por tag (actions/checkout@v7)",
+        (f"{WORKFLOWS}[uses_por_sha]",),
+        ("ci.yml: uses fora do padrão (SHA de 40 caracteres e a tag no comentário): actions/checkout@v7",),
+        verdes_com_mutante=(f"{WORKFLOWS}[permissions]",),  # a regra do token não olha a referência
+    ),
+    "ci-b-sem-permissions": Mutante(
+        "o bloco permissions sai do topo do workflow: o token volta ao padrão do repositório",
+        (f"{WORKFLOWS}[permissions]",),
+        ("ci.yml: permissions ausente no topo",),
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),
+    ),
+    "ci-c-pull-request-target": Mutante(
+        "o workflow passa a rodar também em pull_request_target",
+        (f"{WORKFLOWS}[gatilhos]",),
+        ("ci.yml: gatilho não permitido: pull_request_target",),
+        verdes_com_mutante=(f"{WORKFLOWS}[permissions]",),
+    ),
+    "ci-d-github-event-no-run": Mutante(
+        "um passo interpola github.event.pull_request.title dentro de run: (injeção de script)",
+        (f"{WORKFLOWS}[run_sem_expressao]",),
+        ("ci.yml: expressão ${{ }} dentro de run (job testes, passo 3)",),
+        verdes_com_mutante=(f"{WORKFLOWS}[gatilhos]",),
+    ),
+    "ci-e-job-com-escrita": Mutante(
+        "o job testes pede contents: write",
+        (f"{WORKFLOWS}[permissions]",),
+        ("ci.yml: job testes com permissão de escrita (contents: write)",),
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),
+    ),
+    "ci-f-checkout-com-credencial": Mutante(
+        "o checkout do job testes perde o persist-credentials: false e deixa o token no disco",
+        (f"{WORKFLOWS}[checkout_sem_credencial]",),
+        ("ci.yml: checkout sem persist-credentials: false (job testes, passo 1)",),
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),
+    ),
+    "ci-g-uv-sem-versao": Mutante(
+        "o setup-uv do job testes perde a versão do uv e passa a instalar a mais nova",
+        (f"{WORKFLOWS}[uv_fixado]",),
+        ("ci.yml: setup-uv sem versão exata do uv (job testes, passo 2)",),
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),
+    ),
+    "ci-h-postgres-do-ci-sem-digest": Mutante(
+        "a imagem do Postgres do CI volta a ser só a tag",
+        (f"{WORKFLOWS}[imagens_por_digest]",),
+        ("ci.yml: imagem sem tag e digest: postgres:17.12",),
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),
+    ),
+    "ci-i-compose-sem-digest": Mutante(
+        "a imagem do Postgres do docker-compose.yml volta a ser só a tag",
+        (f"{IMAGENS_FIXADAS}::test_compose_so_tem_imagem_por_digest",),
+        ("docker-compose.yml: imagem sem tag e digest: postgres:17.12",),
+        verdes_com_mutante=(f"{IMAGENS_FIXADAS}::test_dockerfile_so_tem_imagem_por_digest",),
+    ),
+    "ci-j-dockerfile-sem-digest": Mutante(
+        "o FROM do Dockerfile do mutmut volta a ser só a tag",
+        (f"{IMAGENS_FIXADAS}::test_dockerfile_so_tem_imagem_por_digest",),
+        ("provas/mutmut/Dockerfile: imagem sem tag e digest: python:3.13.18-slim",),
+        verdes_com_mutante=(f"{IMAGENS_FIXADAS}::test_compose_so_tem_imagem_por_digest",),
+    ),
+    "ci-k-uv-do-dockerfile-sem-digest": Mutante(
+        "a imagem do uv no COPY --from= do Dockerfile volta a ser só a tag",
+        (f"{IMAGENS_FIXADAS}::test_dockerfile_so_tem_imagem_por_digest",),
+        ("provas/mutmut/Dockerfile: imagem sem tag e digest: ghcr.io/astral-sh/uv:0.13.13",),
+        # A versão do uv continua a mesma do CI: só o digest saiu.
+        verdes_com_mutante=(f"{IMAGENS_FIXADAS}::test_uv_do_ci_e_do_dockerfile_sao_a_mesma_versao",),
+    ),
+    "ci-l-sha-nao-conferido": Mutante(
+        "o SHA do checkout do job testes muda sem a conferência ser rodada de novo",
+        (CADEIA_CONFERIDA,),
+        ("sem conferência: action actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b2",),
+        # O SHA trocado continua com 40 caracteres: só a guarda cruzada vê que ninguém o conferiu.
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),
+    ),
+    "ci-m-action-fora-da-lista": Mutante(
+        "entra um passo com uma action de outro dono, fixada por SHA e com a tag no comentário",
+        (f"{WORKFLOWS}[actions_permitidas]",),
+        ("ci.yml: action fora da lista permitida: outro-dono/outra-action",),
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),  # o formato está certo: só a lista barra
+    ),
+    "ci-n-yaml-load": Mutante(
+        "ci/workflows.py troca yaml.safe_load por yaml.load com o Loader passado à mão",
+        (YAML_SEGURO,),
+        ("ci/workflows.py: linha 50: yaml.load",),
+        # Com o SafeLoader o comportamento não muda: só a guarda do YAML seguro fica vermelha.
+        verdes_com_mutante=(f"{WORKFLOWS}[uses_por_sha]",),
+    ),
+    "ci-o-excecao-vencida-aceita": Mutante(
+        "a comparação da validade é invertida: exceção vencida deixa de reprovar",
+        (f"{EXCECOES_DA_AUDITORIA}::test_excecao_vencida_reprova",),
+        ("Right contains one more item: 'exceção vencida: PYSEC-2019-179 (flask), validade 2026-12-31'",),
+        verdes_com_mutante=(f"{EXCECOES_DA_AUDITORIA}::test_excecao_boa_e_lida",),
+    ),
+    "ci-p-excecao-sem-justificativa": Mutante(
+        "justificativa sai dos campos obrigatórios: exceção sem justificativa é aceita",
+        (f"{EXCECOES_DA_AUDITORIA}::test_excecao_sem_justificativa_e_recusada",),
+        ("assert None == 'exceção 1: campo faltando: justificativa'",),  # leu sem recusar
+        verdes_com_mutante=(f"{EXCECOES_DA_AUDITORIA}::test_excecao_vencida_reprova",),
+    ),
+    "ci-q-achado-ignorado": Mutante(
+        "a auditoria deixa de pôr no resultado as vulnerabilidades sem exceção",
+        (f"{AUDITORIA}::test_vulnerabilidade_sem_excecao_reprova",),
+        # código 0 e "auditoria aprovada" no lugar do código 1 com a vulnerabilidade
+        ("assert (0, ['auditor...ções em uso']) == (1, ['vulnera...a reprovada'])",),
+        verdes_com_mutante=(f"{AUDITORIA}::test_lock_limpo_aprova",),
+    ),
+    "ci-r-gitleaks-sem-sha256": Mutante(
+        "conferir_sha256 devolve sem comparar: qualquer arquivo baixado é instalado",
+        (f"{GITLEAKS}::test_arquivo_com_outro_sha256_e_recusado",),
+        ("assert None == 'HashDiferente: SHA-256 diferente do versionado'",),  # instalou sem recusar
+        verdes_com_mutante=(f"{GITLEAKS}::test_sha256_certo_passa",),
+    ),
+    "ci-s-varredura-sem-redact": Mutante(
+        "o comando da varredura perde o --redact: um achado sairia em claro no log do CI",
+        (f"{GITLEAKS}::test_comando_da_varredura",),
+        ("At index 4 diff: '--no-banner' != '--redact'",),
+        verdes_com_mutante=(f"{GITLEAKS}::test_endereco_e_o_release_oficial",),
+    ),
+    "ci-t-regra-do-asaas-so-producao": Mutante(
+        "a regra do Asaas no .gitleaks.toml passa a pegar só a chave de produção",
+        (f"{REGRA_DO_ASAAS}[sandbox]",),
+        ("a regra não pegou a chave de sandbox",),
+        verdes_com_mutante=(f"{REGRA_DO_ASAAS}[producao]",),
+    ),
+    "ci-u-historico-raso": Mutante(
+        "o checkout do job segredos perde o fetch-depth: 0: a varredura só veria o último commit",
+        (HISTORICO_INTEIRO,),
+        ("checkout do job segredos sem fetch-depth: 0",),
+        verdes_com_mutante=(f"{WORKFLOWS}[checkout_sem_credencial]",),
+    ),
+    # O vazamento de verdade veio do aviso do docker compose, que imprime a chave sem o `$`.
+    "ci-v-regra-do-asaas-exige-cifrao": Mutante(
+        "a regra do Asaas volta a exigir o $ do começo da chave",
+        (f"{REGRA_DO_ASAAS}[sandbox_sem_cifrao]",),
+        ("a regra não pegou a chave de sandbox_sem_cifrao",),
+        verdes_com_mutante=(f"{REGRA_DO_ASAAS}[sandbox]",),  # com o $, a chave continua sendo pega
+    ),
+    # --- Revisão final: cada trava acrescentada na passada de correção tem o seu mutante.
+    "ci-w-uses-so-pela-contagem": Mutante(
+        "a regra uses_por_sha volta a só contar: um uses escondido e uma linha-isca dão a mesma contagem",
+        (f"{REGRAS_DE_WORKFLOW}[uses_por_sha-escondido_com_isca_no_env]",),
+        ("AssertionError: []",),  # a regra não achou nada no workflow com o uses escondido
+        # Com contagens diferentes, só contar ainda pega.
+        verdes_com_mutante=(f"{REGRAS_DE_WORKFLOW}[uses_por_sha-em_linha]",),
+    ),
+    "ci-x-auditoria-que-nao-reprova": Mutante(
+        "o passo da auditoria ganha um || true: o job fica verde com vulnerabilidade",
+        (COMANDOS_DOS_JOBS,),
+        ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
+        verdes_com_mutante=(f"{WORKFLOWS}[run_sem_expressao]",),  # o comando não tem ${{ }}
+    ),
+    "ci-y-relatorio-incompleto-aceito": Mutante(
+        "a auditoria deixa de conferir se o relatório traz todos os pacotes pedidos",
+        (f"{AUDITORIA}::test_relatorio_incompleto_reprova",),
+        ("assert (0, ['auditor...ções em uso']) == (1, ['auditor...traz: flask'])",),
+        verdes_com_mutante=(f"{AUDITORIA}::test_pacote_pulado_reprova",),
+    ),
+    "ci-z-regra-do-asaas-so-minusculas": Mutante(
+        "a classe do corpo na regra do Asaas fica só com minúsculas, dígitos e _: a chave em base64 escapa",
+        (f"{REGRA_DO_ASAAS}[sandbox]",),
+        ("a regra não pegou a chave de sandbox",),
+        # O limite de 16 caracteres é medido com um corpo só de minúsculas: continua certo.
+        verdes_com_mutante=("tests/guarda/test_regra_do_asaas.py::test_o_corpo_precisa_de_16_caracteres[sem_cifrao]",),
+    ),
+    "ci-aa-varredura-que-nao-reprova": Mutante(
+        "o passo da varredura ganha continue-on-error: true: um segredo achado não reprova o CI",
+        (f"{WORKFLOWS}[sem_desligamento]",),
+        ("ci.yml: passo com continue-on-error (job segredos, passo 4)",),
+        verdes_com_mutante=(HISTORICO_INTEIRO,),  # o checkout continua com o histórico inteiro
     ),
 }
 

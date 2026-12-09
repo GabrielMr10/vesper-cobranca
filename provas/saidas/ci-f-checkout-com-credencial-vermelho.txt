@@ -1,0 +1,23 @@
+MUTANTE ci-f-checkout-com-credencial: o checkout do job testes perde o persist-credentials: false e deixa o token no disco
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[checkout_sem_credencial]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['ci.yml: checkout sem persist-credentials: false (job testes, passo 1)']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________ test_workflows_do_repositorio[checkout_sem_credencial] ____________
+tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
+    assert not achados, "\n".join(achados)
+E   AssertionError: ci.yml: checkout sem persist-credentials: false (job testes, passo 1)
+E   assert not ['ci.yml: checkout sem persist-credentials: false (job testes, passo 1)']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[checkout_sem_credencial]
+1 failed in 0.36s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.11s
+

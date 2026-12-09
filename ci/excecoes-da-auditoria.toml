@@ -1,0 +1,12 @@
+# Exceções da auditoria de dependências (python -m ci.auditar).
+#
+# Cada entrada aceita UMA vulnerabilidade de UM pacote, por um motivo escrito e até uma data.
+# Exceção vencida, sem uso ou com validade além de 90 dias reprova o CI.
+#
+# Formato de uma entrada:
+#
+#   [[excecao]]
+#   id = "PYSEC-0000-000"        # PYSEC, GHSA ou CVE
+#   pacote = "nome-do-pacote"
+#   justificativa = "Por que o risco é aceito e o que falta para tirar a exceção."
+#   validade = 2027-01-15        # data do TOML: o último dia em que a exceção vale

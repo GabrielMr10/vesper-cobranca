@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b7f2fb2..065adda 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -4,6 +4,7 @@ on:
+   push:
+     branches: ["**"]
+   pull_request:
++  pull_request_target:
+   schedule:
+     # Segunda-feira, 10h23 UTC (7h23 em São Paulo): a auditoria e a varredura rodam sem push.
+     - cron: "23 10 * * 1"

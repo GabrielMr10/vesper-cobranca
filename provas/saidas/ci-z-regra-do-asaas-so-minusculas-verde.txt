@@ -1,0 +1,11 @@
+MUTANTE ci-z-regra-do-asaas-so-minusculas DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.05s
+
+$ pytest tests/guarda/test_regra_do_asaas.py::test_o_corpo_precisa_de_16_caracteres[sem_cifrao]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.05s
+

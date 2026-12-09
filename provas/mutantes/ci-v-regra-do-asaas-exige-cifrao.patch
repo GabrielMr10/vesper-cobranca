@@ -1,0 +1,11 @@
+diff --git a/.gitleaks.toml b/.gitleaks.toml
+index 23be8cf..fcd21a7 100644
+--- a/.gitleaks.toml
++++ b/.gitleaks.toml
+@@ -12,5 +12,5 @@ useDefault = true
+ [[rules]]
+ id = "asaas-api-key"
+ description = "Chave de API do Asaas (produção, sandbox ou formato antigo), com ou sem o $"
+-regex = '''\$?aact_[A-Za-z0-9_+/=-]{16,}'''
++regex = '''\$aact_[A-Za-z0-9_+/=-]{16,}'''
+ keywords = ["aact_"]
