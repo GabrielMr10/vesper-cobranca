@@ -1,11 +1,12 @@
 """Conversão estrita dos objetos JSON do Asaas. Qualquer campo essencial inválido rejeita o registro."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Generic, TypeVar
 
+from vesper_cobranca.asaas.ids import id_de_cliente_valido, id_de_cobranca_valido
 from vesper_cobranca.dinheiro import ValorInvalido, para_centavos
 
 T = TypeVar("T")
@@ -68,6 +69,14 @@ def _texto_obrigatorio(dados: Mapping[str, Any], campo: str) -> str:
     return _sem_nulo(valor, campo)
 
 
+def _id(dados: Mapping[str, Any], campo: str, valido: Callable[[object], bool]) -> str:
+    """Id do Asaas: texto, sem NUL e no formato. A mensagem nunca repete o valor recusado."""
+    valor = _texto_obrigatorio(dados, campo)
+    if not valido(valor):
+        raise RegistroInvalido(f"{campo} fora do formato")
+    return valor
+
+
 def _texto_opcional(dados: Mapping[str, Any], campo: str) -> str | None:
     valor = dados.get(campo)
     if valor is None:
@@ -99,7 +108,7 @@ def _link_tolerante(dados: Mapping[str, Any]) -> str | None:
 def cliente_de_json(dados: Any) -> ClienteAsaas:
     registro = _objeto(dados)
     return ClienteAsaas(
-        asaas_id=_texto_obrigatorio(registro, "id"),
+        asaas_id=_id(registro, "id", id_de_cliente_valido),
         nome=_texto_obrigatorio(registro, "name"),
         telefone=_texto_opcional(registro, "mobilePhone"),
         email=_texto_opcional(registro, "email"),
@@ -108,8 +117,8 @@ def cliente_de_json(dados: Any) -> ClienteAsaas:
 
 def cobranca_de_json(dados: Any) -> CobrancaAsaas:
     registro = _objeto(dados)
-    asaas_id = _texto_obrigatorio(registro, "id")
-    cliente = _texto_obrigatorio(registro, "customer")
+    asaas_id = _id(registro, "id", id_de_cobranca_valido)
+    cliente = _id(registro, "customer", id_de_cliente_valido)
     try:
         valor_centavos = para_centavos(registro.get("value"))
     except ValorInvalido as erro:

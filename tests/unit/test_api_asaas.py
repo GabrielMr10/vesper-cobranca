@@ -2,12 +2,14 @@
 
 from datetime import date, timedelta
 
+import httpx
 import pytest
 
 from tests.fakes.asaas_fake import FakeAsaas
+from tests.ids_externos import CASOS, MARCADOR, NAO_TEXTO, NAO_TEXTO_IDS, fora_do_formato
 from vesper_cobranca.asaas.api import ApiAsaas
 from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
-from vesper_cobranca.asaas.modelos import ClienteAsaas, CobrancaAsaas
+from vesper_cobranca.asaas.modelos import ClienteAsaas, CobrancaAsaas, Rejeitado
 from vesper_cobranca.config import URL_SANDBOX, ConfiguracaoInvalida, Segredo
 
 CANARIO = "CANARIO-chave-asaas-7f3e"
@@ -237,3 +239,86 @@ def test_servidor_que_ignora_offset_nao_vira_laco_infinito():
         api.listar_clientes()
     assert erro.value.motivo == "paginacao_inconsistente"
     assert chamadas == ["0", "2"]
+
+
+# Segurança, PR dos ids: o `Rejeitado` só leva um id que está no formato. O valor recusado não
+# aparece em lugar nenhum da listagem.
+def _mensagem_do_formato(campo: str, caso: str) -> str:
+    return f"{campo} contém caractere nulo" if caso == "nulo" else f"{campo} fora do formato"
+
+
+@pytest.mark.parametrize("tipo", ["cobranca", "cliente"])
+@pytest.mark.parametrize("caso", CASOS)
+def test_id_fora_do_formato_vira_rejeitado_sem_o_id(tipo, caso):
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE)
+    if tipo == "cobranca":
+        fake.adicionar_cobranca(fora_do_formato("pay_")[caso], "cus_1", HOJE)
+        listagem = _api(fake).listar_cobrancas(DE, ATE)
+        bons = ["pay_1"]
+    else:
+        fake.adicionar_cliente(fora_do_formato("cus_")[caso])
+        listagem = _api(fake).listar_clientes()
+        bons = ["cus_1"]
+
+    assert listagem.rejeitados == (Rejeitado(None, _mensagem_do_formato("id", caso)),)
+    assert [item.asaas_id for item in listagem.itens] == bons
+    assert MARCADOR not in repr(listagem)
+
+
+@pytest.mark.parametrize("caso", CASOS)
+def test_customer_fora_do_formato_rejeita_a_cobranca_com_o_id_dela(caso):
+    fake = FakeAsaas()
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE)
+    fake.adicionar_cobranca("pay_2", fora_do_formato("cus_")[caso], HOJE)
+
+    listagem = _api(fake).listar_cobrancas(DE, ATE)
+
+    assert listagem.rejeitados == (Rejeitado("pay_2", _mensagem_do_formato("customer", caso)),)
+    assert [item.asaas_id for item in listagem.itens] == ["pay_1"]
+    assert MARCADOR not in repr(listagem)
+
+
+def _api_com_uma_pagina(*registros) -> ApiAsaas:
+    """Uma página fixa, sem o fake: ele não guarda um registro cujo `id` não é texto."""
+    corpo = {"object": "list", "hasMore": False, "totalCount": len(registros), "limit": 100, "offset": 0,
+             "data": list(registros)}
+    transporte = httpx.MockTransport(lambda _requisicao: httpx.Response(200, json=corpo))
+    return ApiAsaas(URL_SANDBOX, Segredo(CANARIO), transporte=transporte)
+
+
+@pytest.mark.parametrize("valor", NAO_TEXTO, ids=NAO_TEXTO_IDS)
+def test_id_que_nao_e_texto_continua_rejeitado_sem_id(valor):
+    cobranca = {"id": valor, "customer": "cus_1", "value": 100, "dueDate": HOJE.isoformat(), "status": "PENDING"}
+    cliente = {"id": valor, "name": "Ana"}
+
+    assert _api_com_uma_pagina(cobranca).listar_cobrancas(DE, ATE).rejeitados == (
+        Rejeitado(None, "id ausente ou inválido"),
+    )
+    assert _api_com_uma_pagina(cliente).listar_clientes().rejeitados == (
+        Rejeitado(None, "id ausente ou inválido"),
+    )
+
+
+def test_registro_invalido_por_outro_campo_continua_com_o_id():
+    cobranca = {"id": "pay_1", "customer": "cus_1", "value": "abc", "dueDate": HOJE.isoformat()}
+
+    [rejeitado] = _api_com_uma_pagina(cobranca).listar_cobrancas(DE, ATE).rejeitados
+
+    assert rejeitado.asaas_id == "pay_1"
+
+
+# Review Focus 4: uma página inteira de ids ruins com hasMore=true não é "paginação que não avança".
+def test_pagina_so_de_ids_ruins_nao_interrompe_a_paginacao():
+    fake = FakeAsaas()
+    ruins = fora_do_formato("pay_")
+    fake.adicionar_cobranca(ruins["barra"], "cus_1", HOJE)
+    fake.adicionar_cobranca(ruins["hifen"], "cus_1", HOJE)
+    fake.adicionar_cobranca("pay_zz", "cus_1", HOJE)  # o fake ordena pelo id: fica na segunda página
+
+    listagem = _api(fake, tamanho_pagina=2).listar_cobrancas(DE, ATE)
+
+    assert [r.url.params["offset"] for r in _listagens(fake, "/v3/payments")] == ["0", "2"]
+    assert [c.asaas_id for c in listagem.itens] == ["pay_zz"]
+    assert listagem.rejeitados == (Rejeitado(None, "id fora do formato"),) * 2

@@ -11,6 +11,7 @@ from typing import Any, Protocol, TypeVar
 import httpx
 
 from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from vesper_cobranca.asaas.ids import id_de_cliente_valido, id_de_cobranca_valido
 from vesper_cobranca.asaas.modelos import (
     ClienteAsaas,
     CobrancaAsaas,
@@ -69,14 +70,14 @@ class ApiAsaas(LeitorAsaas):
 
     # ---- leitura ---------------------------------------------------------------------------
     def listar_clientes(self) -> Listagem[ClienteAsaas]:
-        return self._listar("customers", {}, cliente_de_json)
+        return self._listar("customers", {}, cliente_de_json, id_de_cliente_valido)
 
     def listar_cobrancas(self, vencimento_de: date, vencimento_ate: date) -> Listagem[CobrancaAsaas]:
         filtros = {
             "dueDate[ge]": vencimento_de.isoformat(),
             "dueDate[le]": vencimento_ate.isoformat(),
         }
-        return self._listar("payments", filtros, cobranca_de_json)
+        return self._listar("payments", filtros, cobranca_de_json, id_de_cobranca_valido)
 
     def obter_cobranca(self, asaas_id: str) -> CobrancaAsaas:
         try:
@@ -106,7 +107,11 @@ class ApiAsaas(LeitorAsaas):
             raise FalhaAsaas("json_malformado") from None
 
     def _listar(
-        self, caminho: str, filtros: dict[str, str], converter: Callable[[Any], T]
+        self,
+        caminho: str,
+        filtros: dict[str, str],
+        converter: Callable[[Any], T],
+        id_valido: Callable[[object], bool],
     ) -> Listagem[T]:
         itens: list[T] = []
         rejeitados: list[Rejeitado] = []
@@ -122,6 +127,8 @@ class ApiAsaas(LeitorAsaas):
             ):
                 raise FalhaAsaas("resposta_invalida")
             pagina = corpo["data"]
+            # O progresso da paginação usa o id bruto, só em memória: uma página inteira de ids
+            # fora do formato não é "paginação que não avança". Ele nunca é impresso.
             ids_da_pagina = {i for i in map(_id_do_registro, pagina) if i is not None}
             progrediu = not ids_da_pagina <= ids_brutos_vistos
             ids_brutos_vistos |= ids_da_pagina
@@ -129,7 +136,9 @@ class ApiAsaas(LeitorAsaas):
                 try:
                     item = converter(registro)
                 except RegistroInvalido as erro:
-                    rejeitados.append(Rejeitado(_id_do_registro(registro), str(erro)))
+                    # O `Rejeitado` vai para o terminal e para o log: só leva um id no formato.
+                    bruto = _id_do_registro(registro)
+                    rejeitados.append(Rejeitado(bruto if id_valido(bruto) else None, str(erro)))
                     continue
                 asaas_id = item.asaas_id  # type: ignore[attr-defined]
                 if asaas_id in vistos:

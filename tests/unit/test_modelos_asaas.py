@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.ids_externos import CASOS, CLIENTES_ACEITOS, COBRANCAS_ACEITAS, MARCADOR, fora_do_formato
 from vesper_cobranca.asaas.modelos import (
     ClienteAsaas,
     CobrancaAsaas,
@@ -184,3 +185,86 @@ def test_invoice_url_estranho_nao_rejeita_a_cobranca(valor):
 
 def test_invoice_url_ausente_vira_none():
     assert cobranca_de_json(_cobranca()).link_fatura is None
+
+
+# Segurança, PR dos ids: `id` e `customer` fora do formato rejeitam o registro, e a mensagem
+# nunca repete o valor.
+def _cliente(**alteracoes):
+    base = {"object": "customer", "id": "cus_1", "name": "Ana", "mobilePhone": "11999990000",
+            "email": "ana@example.com"}
+    base.update(alteracoes)
+    return base
+
+
+def _mensagem_do_formato(campo: str, caso: str) -> str:
+    """O NUL já era recusado, com a mensagem própria; a conferência dele vem antes da do formato."""
+    return f"{campo} contém caractere nulo" if caso == "nulo" else f"{campo} fora do formato"
+
+
+def _textos_do_erro(erro: pytest.ExceptionInfo) -> str:
+    return str(erro.value) + repr(erro.value) + repr(erro.value.args)
+
+
+@pytest.mark.parametrize("caso", CASOS)
+def test_cliente_com_id_fora_do_formato_e_rejeitado(caso):
+    with pytest.raises(RegistroInvalido) as erro:
+        cliente_de_json(_cliente(id=fora_do_formato("cus_")[caso]))
+
+    assert str(erro.value) == _mensagem_do_formato("id", caso)
+    assert MARCADOR not in _textos_do_erro(erro)
+
+
+@pytest.mark.parametrize("caso", CASOS)
+def test_cobranca_com_id_fora_do_formato_e_rejeitada(caso):
+    with pytest.raises(RegistroInvalido) as erro:
+        cobranca_de_json(_cobranca(id=fora_do_formato("pay_")[caso]))
+
+    assert str(erro.value) == _mensagem_do_formato("id", caso)
+    assert MARCADOR not in _textos_do_erro(erro)
+
+
+@pytest.mark.parametrize("caso", CASOS)
+def test_cobranca_com_customer_fora_do_formato_e_rejeitada(caso):
+    with pytest.raises(RegistroInvalido) as erro:
+        cobranca_de_json(_cobranca(customer=fora_do_formato("cus_")[caso]))
+
+    assert str(erro.value) == _mensagem_do_formato("customer", caso)
+    assert MARCADOR not in _textos_do_erro(erro)
+
+
+@pytest.mark.parametrize(
+    "valor, mensagem",
+    [
+        ("pay_", "id fora do formato"),
+        ("cus_", "id fora do formato"),
+        (".", "id fora do formato"),
+        ("..", "id fora do formato"),
+        ("", "id ausente ou inválido"),
+        ("   ", "id ausente ou inválido"),
+    ],
+    ids=["so_pay", "so_cus", "ponto", "dois_pontos", "vazio", "so_espacos"],
+)
+def test_id_sem_marcador_e_rejeitado(valor, mensagem):
+    with pytest.raises(RegistroInvalido) as erro_da_cobranca:
+        cobranca_de_json(_cobranca(id=valor))
+    with pytest.raises(RegistroInvalido) as erro_do_cliente:
+        cliente_de_json(_cliente(id=valor))
+    with pytest.raises(RegistroInvalido) as erro_do_customer:
+        cobranca_de_json(_cobranca(customer=valor))
+
+    assert str(erro_da_cobranca.value) == mensagem
+    assert str(erro_do_cliente.value) == mensagem
+    assert str(erro_do_customer.value) == mensagem.replace("id ", "customer ", 1)
+
+
+@pytest.mark.parametrize("valor", COBRANCAS_ACEITAS)
+def test_cobrancas_conhecidas_sao_convertidas(valor):
+    cobranca = cobranca_de_json(_cobranca(id=valor, customer="cus_000010298402"))
+
+    assert (cobranca.asaas_id, cobranca.cliente_asaas_id) == (valor, "cus_000010298402")
+
+
+@pytest.mark.parametrize("valor", CLIENTES_ACEITOS)
+def test_clientes_conhecidos_sao_convertidos(valor):
+    assert cliente_de_json(_cliente(id=valor)).asaas_id == valor
+    assert cobranca_de_json(_cobranca(customer=valor)).cliente_asaas_id == valor

@@ -16,6 +16,7 @@ import pytest
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.ids_externos import CASOS, MARCADOR, fora_do_formato
 from tests.integracao.id_no_banco import consultas_de_cobranca, lembrete_de_whatsapp, trocar_id_da_cobranca
 from tests.textos_externos import IDS_FORA_DO_ASCII, LEGITIMOS, MALICIOSOS, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, configurar_log, main
@@ -48,14 +49,6 @@ def _rodar(url_banco: str, fake: FakeAsaas, *argv: str) -> int:
         transporte=fake.transporte(),
         saida=io.StringIO(),
     )
-
-
-def _fake_com_cobranca_orfa(asaas_id: str) -> FakeAsaas:
-    """Cobrança de cliente inexistente: rejeitada na sincronização, sem reconsulta pela URL."""
-    fake = FakeAsaas()
-    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
-    fake.adicionar_cobranca(asaas_id, "cus_9", HOJE)
-    return fake
 
 
 def _linha_antiga(banco, url_banco: str, novo_id: str) -> tuple[FakeAsaas, int, int]:
@@ -118,14 +111,38 @@ def test_linhas_de_log_saem_escapadas(banco, url_banco, log_real, cru, terminal,
     assert consultas_de_cobranca(fake, antes) == []
 
 
+# PR dos ids: o id malicioso vindo do Asaas é rejeitado pelo formato e não chega ao log. A
+# cobrança maliciosa é a única do teste, então qualquer `pay_` no log seria eco.
 @pytest.mark.parametrize(("cru", "terminal", "log"), list(MALICIOSOS.values()), ids=list(MALICIOSOS))
-def test_registro_rejeitado_sai_escapado_no_log(banco, url_banco, log_real, cru, terminal, log):
+def test_id_fora_do_formato_do_asaas_nao_chega_ao_log(banco, url_banco, log_real, cru, terminal, log):
     fluxo, _ = log_real
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
+    fake.adicionar_cobranca("pay_" + cru, "cus_1", HOJE)
 
-    assert _rodar(url_banco, _fake_com_cobranca_orfa("pay_" + cru), "planejar") == CODIGO_FALHA
+    assert _rodar(url_banco, fake, "planejar") == CODIGO_FALHA
 
     [linha] = _com_evento(fluxo, "registro_rejeitado")
-    assert _mensagem(linha) == f"registro_rejeitado asaas_id=pay_{log} motivo=cliente_ausente"
+    assert _mensagem(linha) == "registro_rejeitado asaas_id=None motivo=id fora do formato"
+    assert "pay_" not in fluxo.getvalue()
+    _linhas_fisicas(fluxo)
+
+
+# CA5 no handler real: o marcador do id recusado não aparece em linha nenhuma do log.
+@pytest.mark.parametrize("caso", CASOS)
+def test_id_com_marcador_do_asaas_nao_chega_ao_log(banco, url_banco, log_real, caso):
+    fluxo, _ = log_real
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE)
+    fake.adicionar_cobranca(fora_do_formato("pay_")[caso], "cus_1", HOJE)
+    motivo = "id contém caractere nulo" if caso == "nulo" else "id fora do formato"
+
+    assert _rodar(url_banco, fake, "planejar") == CODIGO_FALHA
+
+    [linha] = _com_evento(fluxo, "registro_rejeitado")
+    assert _mensagem(linha) == f"registro_rejeitado asaas_id=None motivo={motivo}"
+    assert MARCADOR not in fluxo.getvalue()
     _linhas_fisicas(fluxo)
 
 
