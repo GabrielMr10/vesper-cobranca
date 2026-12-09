@@ -2,10 +2,10 @@ MUTANTE envio-ca4-sem-unique DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada
 (código de saída 0)
 ..................................................                       [100%]
-50 passed in 8.42s
+50 passed in 8.20s
 
 $ pytest tests/integracao/test_envio.py::test_reexecucao_nao_reenvia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.31s
+1 passed in 0.43s
 

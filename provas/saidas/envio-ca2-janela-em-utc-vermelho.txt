@@ -31,7 +31,7 @@ FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc0-False]
 FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc1-False]
 FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc3-True]
 FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc4-True]
-4 failed, 3 passed in 0.14s
+4 failed, 3 passed in 0.13s
 
 $ pytest tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta
 (código de saída 1)
@@ -51,5 +51,5 @@ E   assert 2 == 0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta[instante0-2-0-07:59]
 FAILED tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta[instante2-0-1-19:59]
-2 failed, 2 passed in 1.19s
+2 failed, 2 passed in 1.13s
 

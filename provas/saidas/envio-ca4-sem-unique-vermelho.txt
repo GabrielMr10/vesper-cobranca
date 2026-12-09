@@ -13,8 +13,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ----------------------------- Captured log setup ------------------------------
@@ -26,8 +26,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[2] ____________
@@ -37,8 +37,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[3] ____________
@@ -48,8 +48,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[4] ____________
@@ -59,8 +59,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[5] ____________
@@ -70,8 +70,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[6] ____________
@@ -81,8 +81,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[7] ____________
@@ -92,8 +92,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[8] ____________
@@ -103,8 +103,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[9] ____________
@@ -114,8 +114,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[10] ___________
@@ -125,8 +125,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[11] ___________
@@ -136,8 +136,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[12] ___________
@@ -147,8 +147,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[13] ___________
@@ -158,8 +158,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[14] ___________
@@ -169,8 +169,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[15] ___________
@@ -180,8 +180,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[16] ___________
@@ -191,8 +191,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[17] ___________
@@ -202,8 +202,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[18] ___________
@@ -213,8 +213,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[19] ___________
@@ -224,8 +224,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[20] ___________
@@ -235,8 +235,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[21] ___________
@@ -246,8 +246,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[22] ___________
@@ -257,8 +257,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[23] ___________
@@ -268,8 +268,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[24] ___________
@@ -279,8 +279,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[25] ___________
@@ -290,8 +290,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[26] ___________
@@ -301,8 +301,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[27] ___________
@@ -312,8 +312,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[28] ___________
@@ -323,8 +323,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[29] ___________
@@ -334,8 +334,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[30] ___________
@@ -345,8 +345,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[31] ___________
@@ -356,8 +356,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[32] ___________
@@ -367,8 +367,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[33] ___________
@@ -378,8 +378,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[34] ___________
@@ -389,8 +389,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[35] ___________
@@ -400,8 +400,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[36] ___________
@@ -411,8 +411,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[37] ___________
@@ -422,8 +422,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[38] ___________
@@ -433,8 +433,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[39] ___________
@@ -444,8 +444,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[40] ___________
@@ -455,8 +455,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[41] ___________
@@ -466,8 +466,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[42] ___________
@@ -477,8 +477,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[43] ___________
@@ -488,8 +488,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[44] ___________
@@ -499,8 +499,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[45] ___________
@@ -510,8 +510,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[46] ___________
@@ -521,8 +521,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[47] ___________
@@ -532,8 +532,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[48] ___________
@@ -543,8 +543,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[49] ___________
@@ -554,8 +554,8 @@ E   AssertionError: assert Counter({'htt.../i/pay_3': 2}) == Counter({'htt.../i/
 E     
 E     Differing items:
 E     {'https://sandbox.asaas.com/i/pay_2': 2} != {'https://sandbox.asaas.com/i/pay_2': 1}
-E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_0': 2} != {'https://sandbox.asaas.com/i/pay_0': 1}
+E     {'https://sandbox.asaas.com/i/pay_3': 2} != {'https://sandbox.asaas.com/i/pay_3': 1}
 E     {'https://sandbox.asaas.com/i/pay_1': 2} != {'https://sandbox.asaas.com/i/pay_1': 1}
 E     Use -v to get more diff
 =========================== short test summary info ===========================
@@ -609,11 +609,11 @@ FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultan
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[47]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[48]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[49]
-50 failed in 9.22s
+50 failed in 8.75s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio.py::test_reexecucao_nao_reenvia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.35s
+1 passed in 0.49s
 

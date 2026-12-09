@@ -18,5 +18,5 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_pagou_entre_sincronizacao_e_checagem_nao_entra_na_lista
-1 failed in 0.40s
+1 failed in 0.56s
 
