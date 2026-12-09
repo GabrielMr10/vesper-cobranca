@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from provas.rodar_provas import MUTANTES, classificar_vermelho
+from provas.rodar_provas import MUTANTES, _para_arquivo, classificar_vermelho
 
 SINTOMAS = ("assert 0 == 2",)
 
@@ -179,3 +179,9 @@ def test_erro_de_ambiente_numa_thread_embrulhado_em_assercao_nao_vale(pytester, 
     assert registros["test_ambiente"]["assercao"] is True  # o coletor sozinho não distingue
     assert classificar_vermelho(1, [registros["test_ambiente"]], ("UniqueViolation",)) is not None
     assert classificar_vermelho(1, [registros["test_dominio"]], ("UniqueViolation",)) is None
+
+
+def test_saida_gravada_escapa_caractere_barrado():
+    # Segurança, PR A: a seção "Captured log" de um vermelho traz o texto cru; a guarda do
+    # repositório recusaria o ESC literal num arquivo versionado. Tab e quebra de linha ficam.
+    assert _para_arquivo("a\x1b\tb\n\u202e\\") == "a" + "\\u001b" + "\tb\n" + "\\u202e" + "\\"

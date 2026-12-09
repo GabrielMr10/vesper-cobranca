@@ -14,7 +14,9 @@ Para cada mutante em provas/mutantes/<nome>.patch:
   4. roda os `verdes_com_mutante`, se houver: TÊM de passar mesmo com o bug;
   5. `git apply -R` (sempre, em `finally`), e roda os testes de novo: TÊM de passar (verde).
 Saídas completas em provas/saidas/<nome>-vermelho.txt e <nome>-verde.txt; resumo em
-provas/saidas/resumo.txt. Termina com código ≠ 0 se qualquer expectativa falhar.
+provas/saidas/resumo.txt. Cada caractere barrado (exceto tab e quebra de linha) é gravado como
+escape (`\\u001b`): a guarda do repositório recusa caractere invisível literal em arquivo
+versionado. Termina com código ≠ 0 se qualquer expectativa falhar.
 
 Uso: uv run python provas/rodar_provas.py [nome ...]
 """
@@ -28,6 +30,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from vesper_cobranca.saneamento import barrado, escape
+
 RAIZ = Path(__file__).resolve().parents[1]
 MUTANTES_DIR = RAIZ / "provas" / "mutantes"
 SAIDAS_DIR = RAIZ / "provas" / "saidas"
@@ -39,9 +43,17 @@ JANELA = "tests/unit/test_janela.py::test_dentro_da_janela"
 JANELA_NA_CLI = "tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta"
 CLI_ENVIO = "tests/integracao/test_cli_envio.py"
 PORTAO_NUMERO = "tests/unit/test_portoes.py::test_portao_numero_autorizado"
+CLI = "tests/integracao/test_cli.py"
+LOG = "tests/integracao/test_log_saneado.py"
+GUARDA = "tests/guarda/test_texto_versionado.py"
 CONCORRENCIA_ENVIO = (
     "tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada"
 )
+
+
+def _para_arquivo(texto: str) -> str:
+    """Escape de cada caractere barrado, menos tab e quebra de linha; a barra invertida fica."""
+    return "".join(escape(c) if c not in "\t\n" and barrado(c) else c for c in texto)
 
 
 @dataclass(frozen=True)
@@ -181,6 +193,42 @@ MUTANTES: dict[str, Mutante] = {
         # A reautorização com outro número a conferência do número ainda pega.
         verdes_com_mutante=(f"{ENVIO}::test_reautorizado_com_outro_numero_durante_a_execucao_nao_envia",),
     ),
+    # ---- Segurança, PR A: texto vindo de fora nunca chega cru ao terminal, ao log ou ao WhatsApp ----
+    "texto-a-saida-sem-saneamento": Mutante(
+        "a saída do terminal sem saneamento nas duas camadas (_texto só junta espaços, _escrever escreve cru)",
+        (f"{CLI}::test_nome_externo_sai_marcado[achado]",),
+        ("\\x1b[2J",),  # o ESC cru do nome chegou à saída
+        # O módulo continua certo: só o teste de ponta a ponta pega a saída que não o usa.
+        verdes_com_mutante=("tests/unit/test_saneamento.py::test_para_terminal",),
+    ),
+    "texto-b-parametro-sem-categorias": Mutante(
+        "validar_parametro sem a checagem das categorias barradas",
+        (f"{ENVIO}::test_nome_com_caractere_proibido_nao_envia_nem_reserva[achado]",),
+        ("Left contains one more item: MensagemWhatsApp(",),  # a mensagem saiu com o ESC no nome
+        # As checagens de antes (quebra de linha, tab, espaços) continuam.
+        verdes_com_mutante=(f"{ENVIO}::test_nome_com_quebra_de_linha_nao_envia",),
+    ),
+    "texto-c-sem-limite-do-corpo": Mutante(
+        "_processar sem o portão do corpo montado (1024 unidades UTF-16)",
+        (f"{ENVIO}::test_corpo_acima_do_limite_nao_envia_nem_reserva[acima]",),
+        ("Left contains one more item: MensagemWhatsApp(",),  # o corpo de 1025 unidades saiu
+        # O portão continua certo: só o teste do envio pega a orquestração que não o chama.
+        verdes_com_mutante=("tests/unit/test_portoes.py::test_portao_corpo",),
+    ),
+    "texto-d-log-sem-saneamento": Mutante(
+        "FormatoDeLogSaneado formata o registro original, sem juntar espaços nem escapar a linha",
+        (f"{LOG}::test_linhas_de_log_saem_escapadas[achado]",),
+        ("\\x1b[2J",),  # o ESC cru do id chegou ao log
+        # O terminal tem as próprias camadas: continua marcado.
+        verdes_com_mutante=(f"{CLI}::test_nome_externo_sai_marcado[achado]",),
+    ),
+    "texto-e-guarda-desligada": Mutante(
+        "a guarda do repositório nunca acha caractere barrado (conteúdo e nome)",
+        (f"{GUARDA}::test_guarda_aponta_arquivo_linha_e_codigo",),
+        ("Right contains one more item: 'a.md:2:5: U+202E'",),  # o U+202E literal passou
+        # Sem o repositório de teste em tmp_path, a guarda desligada passaria despercebida.
+        verdes_com_mutante=(f"{GUARDA}::test_repositorio_sem_caractere_invisivel_literal",),
+    ),
 }
 
 
@@ -289,7 +337,7 @@ def provar(nome: str, mutante: Mutante) -> list[str]:
         desfeito = _git("apply", "-R", str(patch))
         if desfeito.returncode != 0 or not _arvore_limpa():
             raise SystemExit(f"{nome}: FALHA AO DESFAZER O MUTANTE — confira `git status` antes de seguir")
-    (SAIDAS_DIR / f"{nome}-vermelho.txt").write_text("".join(vermelho), encoding="utf-8", newline="\n")
+    (SAIDAS_DIR / f"{nome}-vermelho.txt").write_text(_para_arquivo("".join(vermelho)), encoding="utf-8", newline="\n")
 
     verde = [f"MUTANTE {nome} DESFEITO: os mesmos testes TÊM de PASSAR ==\n"]
     for alvo in (*mutante.vermelhos, *mutante.verdes_com_mutante):
@@ -297,7 +345,7 @@ def provar(nome: str, mutante: Mutante) -> list[str]:
         verde.append(texto)
         if codigo != 0:
             problemas.append(f"{nome}: {alvo} deveria PASSAR sem o mutante (código {codigo})")
-    (SAIDAS_DIR / f"{nome}-verde.txt").write_text("".join(verde), encoding="utf-8", newline="\n")
+    (SAIDAS_DIR / f"{nome}-verde.txt").write_text(_para_arquivo("".join(verde)), encoding="utf-8", newline="\n")
     return problemas
 
 
@@ -319,7 +367,7 @@ def main(nomes: list[str]) -> int:
             print(f"  - {problema}", flush=True)
     texto = "\n".join([*resumo, "", *(f"- {p}" for p in todos_os_problemas)]).rstrip() + "\n"
     if not nomes:
-        (SAIDAS_DIR / "resumo.txt").write_text(texto, encoding="utf-8", newline="\n")
+        (SAIDAS_DIR / "resumo.txt").write_text(_para_arquivo(texto), encoding="utf-8", newline="\n")
     return 1 if todos_os_problemas else 0
 
 

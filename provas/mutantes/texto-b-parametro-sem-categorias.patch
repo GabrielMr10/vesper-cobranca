@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/envio/modelos.py b/src/vesper_cobranca/envio/modelos.py
+index 5a106e4..4191fee 100644
+--- a/src/vesper_cobranca/envio/modelos.py
++++ b/src/vesper_cobranca/envio/modelos.py
+@@ -87,9 +87,6 @@ def validar_parametro(posicao: int, valor: str) -> None:
+         raise ParametroInvalido(posicao, "contém tab")
+     if _ESPACOS_DEMAIS.search(valor):
+         raise ParametroInvalido(posicao, "tem mais de 4 espaços seguidos")
+-    proibido = primeiro_barrado(valor)
+-    if proibido is not None:
+-        raise ParametroInvalido(posicao, f"contém caractere proibido U+{ord(proibido):04X}")
+ 
+ 
+ def montar_parametros(
