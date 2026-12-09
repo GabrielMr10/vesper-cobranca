@@ -13,7 +13,7 @@ E   AssertionError: assert True is False
 E    +  where True = id_de_cobranca_valido(('pay_' + '1\n'))
 =========================== short test summary info ===========================
 FAILED tests/unit/test_ids_asaas.py::test_cuidados_da_regex[cifrao] - Asserti...
-1 failed in 0.19s
+1 failed in 0.25s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_ids_asaas.py::test_cuidados_da_regex[w_acento]

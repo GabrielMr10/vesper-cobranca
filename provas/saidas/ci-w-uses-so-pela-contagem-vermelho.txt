@@ -1,0 +1,24 @@
+MUTANTE ci-w-uses-so-pela-contagem: a regra uses_por_sha volta a só contar: um uses escondido e uma linha-isca dão a mesma contagem
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado[uses_por_sha-escondido_com_isca_no_env]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['AssertionError: []']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____ test_workflow_ruim_e_apontado[uses_por_sha-escondido_com_isca_no_env] ____
+tests\ci\test_regras_de_workflow.py:128: in test_workflow_ruim_e_apontado
+    assert any(trecho in achado for achado in achados), achados
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_workflow_ruim_e_apontado.<locals>.<genexpr> at 0x00000281E2B7F1D0>)
+=========================== short test summary info ===========================
+FAILED tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado[uses_por_sha-escondido_com_isca_no_env]
+1 failed in 0.33s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado[uses_por_sha-em_linha]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.11s
+

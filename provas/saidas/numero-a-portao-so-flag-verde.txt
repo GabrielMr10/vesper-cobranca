@@ -2,15 +2,15 @@ MUTANTE numero-a-portao-so-flag DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_envio.py::test_telefone_mudou_depois_da_autorizacao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.71s
+1 passed in 0.61s
 
 $ pytest tests/integracao/test_cli_envio.py::test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.88s
+1 passed in 1.09s
 
 $ pytest tests/unit/test_portoes.py::test_portao_numero_autorizado
 (código de saída 0)
 ...                                                                      [100%]
-3 passed in 0.08s
+3 passed in 0.09s
 

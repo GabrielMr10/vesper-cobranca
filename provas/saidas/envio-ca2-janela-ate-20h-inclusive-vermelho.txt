@@ -13,7 +13,7 @@ E   assert True is False
 E    +  where True = dentro_da_janela(datetime.datetime(2026, 3, 10, 23, 0, tzinfo=datetime.timezone.utc))
 =========================== short test summary info ===========================
 FAILED tests/unit/test_janela.py::test_dentro_da_janela[instante_utc5-False]
-1 failed, 6 passed in 0.20s
+1 failed, 6 passed in 0.24s
 
 $ pytest tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta
 (código de saída 1)
@@ -26,5 +26,5 @@ tests\integracao\test_cli_envio.py:118: in test_janela_de_ponta_a_ponta
 E   assert 0 == 2
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta[instante3-2-0-20:00]
-1 failed, 3 passed in 1.54s
+1 failed, 3 passed in 2.21s
 

@@ -1,0 +1,25 @@
+MUTANTE ci-y-relatorio-incompleto-aceito: a auditoria deixa de conferir se o relatório traz todos os pacotes pedidos
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/ci/test_auditar.py::test_relatorio_incompleto_reprova
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert (0, ['auditor...ções em uso']) == (1, ['auditor...traz: flask'])"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________________ test_relatorio_incompleto_reprova ______________________
+tests\ci\test_auditar.py:135: in test_relatorio_incompleto_reprova
+    assert executar(pedidos(LIMPO, FLASK), "", HOJE, lambda _: relatorio(LIMPO)) == (
+E   AssertionError: assert (0, ['auditor...��es em uso']) == (1, ['auditor...traz: flask'])
+E     
+E     At index 0 diff: 0 != 1
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/ci/test_auditar.py::test_relatorio_incompleto_reprova - Assertio...
+1 failed in 0.27s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/ci/test_auditar.py::test_pacote_pulado_reprova
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.08s
+

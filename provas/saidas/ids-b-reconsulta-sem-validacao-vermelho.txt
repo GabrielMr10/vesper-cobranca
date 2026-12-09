@@ -21,10 +21,10 @@ FAILED tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_
 $ pytest tests/unit/test_api_asaas.py::test_codificacao_segura_o_id_mesmo_sem_a_validacao[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.12s
+1 passed in 0.08s
 
 $ pytest tests/integracao/test_sincronizacao.py::test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.62s
+1 passed in 0.56s
 
