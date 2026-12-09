@@ -1641,6 +1641,10 @@ def main(argumentos: Sequence[str] | None = None) -> int     # --saida ARQUIVO g
     `o SHA-256 oficial é outro`.
   - resposta que não seja 200 onde se espera 200, ou corpo ilegível: falha com
     `resposta inesperada ({status})`. Nunca conta como certo.
+  - outros detalhes de falha: `tag fora do formato`, `repositório fora do formato`,
+    `imagem fora do formato`, `registro desconhecido` (nenhum deles vira pedido à rede),
+    `item desconhecido` e `sem resposta` (erro de rede). Tag de imagem que não responde 200 é
+    informação: `a tag não foi lida ({status})`.
 - `relatorio`: a primeira linha é
   `Conferência da cadeia de suprimentos do CI em {AAAA-MM-DD} (America/Sao_Paulo)`; depois uma
   linha por item, `{linha(item)} OK ({detalhe})` ou `{linha(item)} FALHOU ({detalhe})`. Código 1
@@ -1708,7 +1712,10 @@ def test_itens_fixados_de_uma_pasta_montada(tmp_path):
 - [ ] **Step 2: Rodar e ver falhar; implementar `ci/conferir_cadeia.py`; rodar e ver passar**
 
 Run: `uv run pytest tests/ci/test_conferir_cadeia.py -q -p no:cacheprovider`
-Expected: primeiro `ModuleNotFoundError`; depois, 18 passam.
+Expected: primeiro `ModuleNotFoundError`; depois, 32 passam: os 18 do quadro e mais 14, escritos na
+execução (item fora do formato, que nem vira pedido; registro desconhecido; rede sem resposta;
+tag de imagem que não foi lida; objeto que não é commit; arquivo fora dos checksums; imagem sem
+digest lida do repositório).
 
 - [ ] **Step 3: Escrever a guarda cruzada (`tests/guarda/test_cadeia_conferida.py`)**
 
