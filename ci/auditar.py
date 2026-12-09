@@ -4,8 +4,9 @@
 plataforma, roda o pip-audit sobre esse arquivo e decide com as exceções do repositório.
 
 Tudo o que não for um relatório completo reprova (falha fechada): pip-audit que não rodou,
-relatório ilegível, pacote pulado. Também reprovam a exceção vencida, a exceção com validade
-longa demais e a exceção que não corresponde a nenhuma vulnerabilidade de hoje.
+relatório ilegível, pacote pulado, relatório vazio ou sem algum dos pacotes pedidos. Também
+reprovam a exceção vencida, a exceção com validade longa demais e a exceção que não corresponde
+a nenhuma vulnerabilidade de hoje.
 
 A saída traz nome de pacote, versão e identificador de vulnerabilidade. Nada disso é segredo.
 """
@@ -31,6 +32,7 @@ from ci.excecoes import ExcecaoInvalida, ler_excecoes, problemas_de_validade
 RAIZ = Path(__file__).resolve().parents[1]
 EXCECOES = Path(__file__).resolve().parent / "excecoes-da-auditoria.toml"
 _SEPARADORES = re.compile(r"[-_.]+")
+_REQUISITO = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)==")
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,11 @@ def hoje_em_sao_paulo(relogio: Relogio) -> date:
 
 def _normal(pacote: str) -> str:
     return _SEPARADORES.sub("-", pacote).lower()
+
+
+def _pedidos(requisitos: str) -> set[str]:
+    """Os pacotes que os requisitos pedem (linhas ``nome==versão``), na forma normalizada."""
+    return {_normal(achado.group(1)) for linha in requisitos.split("\n") if (achado := _REQUISITO.match(linha))}
 
 
 def _ler_relatorio(texto: str) -> list[tuple[str, str, list[_Vulnerabilidade]]]:
@@ -114,6 +121,9 @@ def executar(
         lidas = ler_excecoes(excecoes)
     except ExcecaoInvalida as erro:
         return 1, [f"auditoria reprovada: {erro}"]
+    pedidos = _pedidos(sem_marcadores(requisitos))
+    if not pedidos:
+        return 1, ["auditoria reprovada: nenhum pacote para auditar"]
     try:
         relatorio = auditar(sem_marcadores(requisitos))
     except Exception:  # noqa: BLE001 - falha fechada: qualquer erro ao auditar reprova
@@ -124,6 +134,11 @@ def executar(
         return 1, [f"auditoria reprovada: pacote pulado pelo pip-audit: {erro}"]
     except _Ilegivel:
         return 1, ["auditoria reprovada: relatório ilegível"]
+
+    # Relatório vazio ou parcial não é relatório completo: o pacote que não veio não foi auditado.
+    faltando = sorted(pedidos - {_normal(pacote) for pacote, _, _ in dependencias})
+    if faltando:
+        return 1, [f"auditoria reprovada: o relatório não traz: {', '.join(faltando)}"]
 
     linhas = problemas_de_validade(lidas, hoje)
     # A vencida não cobre nada, e também não entra em "sem uso": já saiu como vencida.

@@ -9,6 +9,7 @@ import pytest
 
 from ci import gitleaks
 from ci.gitleaks import (
+    avaliar_varredura,
     CONFIGURACAO, HashDiferente, SemBinario, avaliar_prova, chaves_falsas, comando_da_varredura,
     conferir_sha256, endereco, instalar, plataforma, sem_justificativa,
 )
@@ -169,3 +170,53 @@ def test_gitleaksignore_exige_justificativa():
     texto = "# justificativa: exemplo de documentação, não é segredo\naaa:arquivo.md:regra:3\n\nbbb:outro.md:regra:9\n# comentário solto\nccc:x:y:1\n"
     assert sem_justificativa(texto) == ["bbb:outro.md:regra:9", "ccc:x:y:1"]
     assert sem_justificativa("") == []
+
+
+# Revisão final: quando a varredura acha algo, o log diz onde e dá a impressão digital (que é o
+# que entra no .gitleaksignore), e nunca o segredo, o trecho, a linha, o autor ou a mensagem.
+ACHADO = {
+    "RuleID": "generic-api-key", "File": "config.txt", "StartLine": 3,
+    "Commit": "7b64ebca415e58cb9c6add184fedd2d711e1e9b0",
+    "Fingerprint": "7b64ebca415e58cb9c6add184fedd2d711e1e9b0:config.txt:generic-api-key:3",
+    "Secret": "SEGREDO-X", "Match": "TRECHO-X", "Line": "LINHA-X",
+    "Author": "AUTOR-X", "Email": "EMAIL-X", "Message": "MENSAGEM-X",
+}
+LINHA_DO_ACHADO = (
+    "achado: regra generic-api-key em config.txt:3 (commit 7b64ebca415e); "
+    "impressão digital: 7b64ebca415e58cb9c6add184fedd2d711e1e9b0:config.txt:generic-api-key:3"
+)
+
+
+def test_varredura_sem_achado():
+    assert avaliar_varredura(0, "[]") == (0, ["varredura: nenhum achado"])
+
+
+def test_achado_sai_com_o_lugar_e_a_impressao_digital():
+    assert avaliar_varredura(1, json.dumps([ACHADO])) == (1, [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"])
+
+
+def test_achado_nao_mostra_segredo_trecho_autor_nem_mensagem():
+    _, linhas = avaliar_varredura(1, json.dumps([ACHADO]))
+    vistos = [valor for valor in ("SEGREDO-X", "TRECHO-X", "LINHA-X", "AUTOR-X", "EMAIL-X", "MENSAGEM-X") if valor in "\n".join(linhas)]
+    assert vistos == []
+
+
+def test_nome_de_arquivo_com_caractere_de_controle_sai_escapado():
+    achado = dict(ACHADO, File="a\x1b[31m.txt", Fingerprint="x:a\x1b[31m.txt:r:1")
+    _, linhas = avaliar_varredura(1, json.dumps([achado]))
+    assert "\x1b" not in linhas[0] and "a\\u001b[31m.txt" in linhas[0]
+
+
+VARREDURAS_RUINS = [
+    ("codigo_estranho", 126, "[]", ["varredura reprovada: o gitleaks saiu com 126"]),
+    ("sem_relatorio", 0, None, ["varredura reprovada: o gitleaks não gravou o relatório"]),
+    ("relatorio_ilegivel", 1, "não é json", ["varredura reprovada: relatório ilegível"]),
+    ("lista_de_texto", 1, '["x"]', ["varredura reprovada: relatório ilegível"]),
+    ("achado_com_codigo_zero", 0, json.dumps([ACHADO]), [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"]),
+    ("codigo_um_sem_achado", 1, "[]", ["varredura reprovada: o gitleaks saiu com 1 sem achado no relatório"]),
+]
+
+
+@pytest.mark.parametrize(("codigo", "relatorio", "linhas"), [c[1:] for c in VARREDURAS_RUINS], ids=[c[0] for c in VARREDURAS_RUINS])
+def test_varredura_reprovada(codigo, relatorio, linhas):
+    assert avaliar_varredura(codigo, relatorio) == (1, linhas)

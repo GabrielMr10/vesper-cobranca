@@ -149,6 +149,14 @@ def imagens(texto: str) -> list[str]:
     return _imagens(_lido(texto))
 
 
+def comandos(texto: str) -> dict[str, list[str]]:
+    """O ``run`` de cada passo, sem os espaços das pontas, por job e na ordem dos passos."""
+    return {
+        job_nome: [str(passo["run"]).strip() for _, passo in _passos(job) if "run" in passo]
+        for job_nome, job in _jobs(_lido(texto))
+    }
+
+
 def versao_do_uv(texto: str) -> list[tuple[str, str]]:
     """``(version, checksum)`` de cada passo que usa ``astral-sh/setup-uv``."""
     resultado: list[tuple[str, str]] = []
@@ -166,7 +174,11 @@ def _uses_por_sha(nome: str, texto: str, dados: dict) -> list[str]:
     linhas = _linhas_de_uso(texto)
     achados = [f"{fora}{valor}" for valor in valores if not isinstance(valor, str) or _USO.fullmatch(valor) is None]
     achados += [f"{fora}{linha}" for linha in linhas if _LINHA_DE_USO.fullmatch(linha) is None]
-    if len(linhas) != len(valores):
+    # Cada `uses` que o YAML lê tem de ser o que está escrito numa linha `uses:`, um por um. Só
+    # contar não basta: um `uses` escrito de outro jeito (chave entre aspas, estilo de fluxo) e
+    # uma linha-isca noutro lugar dariam a mesma contagem, com outro SHA rodando.
+    escritos = sorted(linha.partition("#")[0].strip() for linha in linhas)
+    if escritos != sorted(map(str, valores)):
         achados.append(f"{nome}: uses fora de linha própria")
     return list(dict.fromkeys(achados))
 
@@ -261,6 +273,21 @@ def _uv_fixado(nome: str, texto: str, dados: dict) -> list[str]:
     return achados
 
 
+def _sem_desligamento(nome: str, texto: str, dados: dict) -> list[str]:
+    """Nenhum job e nenhum passo que possa ser pulado (``if``) ou falhar sem reprovar
+    (``continue-on-error``): com eles, a auditoria ou a varredura ficariam verdes sem rodar."""
+    achados: list[str] = []
+    for job_nome, job in _jobs(dados):
+        achados += [f"{nome}: job {job_nome} com {chave}" for chave in ("continue-on-error", "if") if chave in job]
+        for numero, passo in _passos(job):
+            achados += [
+                f"{nome}: passo com {chave} (job {job_nome}, passo {numero})"
+                for chave in ("continue-on-error", "if")
+                if chave in passo
+            ]
+    return achados
+
+
 def _imagens_por_digest(nome: str, texto: str, dados: dict) -> list[str]:
     return [
         f"{nome}: imagem sem tag e digest: {imagem}"
@@ -289,6 +316,7 @@ REGRAS: dict[str, Callable[[str, str], list[str]]] = {
     "checkout_sem_credencial": _regra(_checkout_sem_credencial),
     "uv_fixado": _regra(_uv_fixado),
     "imagens_por_digest": _regra(_imagens_por_digest),
+    "sem_desligamento": _regra(_sem_desligamento),
 }
 
 

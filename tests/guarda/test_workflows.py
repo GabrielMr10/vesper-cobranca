@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ci.workflows import REGRAS, problemas
+from ci.workflows import REGRAS, comandos, problemas
 
 RAIZ = Path(__file__).resolve().parents[2]
 PASTA = RAIZ / ".github" / "workflows"
@@ -48,3 +48,34 @@ def test_o_job_que_varre_segredos_baixa_o_historico_inteiro():
         if str(passo.get("uses", "")).startswith("actions/checkout@")
     ]
     assert profundidades == [0], f"checkout do job segredos sem fetch-depth: 0 ({profundidades})"
+
+
+# Revisão final. Alvo do mutante ci-x. Um "|| true", um passo apagado ou um comando trocado
+# deixariam a auditoria ou a varredura verdes sem conferir nada, e nenhuma das regras veria.
+# Mudar um comando de propósito é mudar também esta lista, no mesmo PR, à vista de quem revisa.
+COMANDOS = {
+    "testes": [
+        'if [ -n "${ASAAS_API_KEY:-}" ]; then\n'
+        '  echo "ASAAS_API_KEY definida no CI: proibido (o CI não fala com o Asaas)"\n'
+        "  exit 1\n"
+        "fi",
+        "uv sync --frozen",
+        "uv run pytest",
+        "set +e\n"
+        "uv run pytest --collect-only -q -m sandbox\n"
+        "rc=$?\n"
+        "# 5 = nenhum teste coletado (antes de existirem testes de sandbox)\n"
+        'if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi',
+    ],
+    "auditoria": ["uv run --frozen --group auditoria python -m ci.auditar"],
+    "segredos": [
+        'uv run --frozen python -m ci.gitleaks instalar "$RUNNER_TEMP/gitleaks"',
+        'uv run --frozen python -m ci.gitleaks varrer "$RUNNER_TEMP/gitleaks/gitleaks" .',
+        'uv run --frozen python -m ci.gitleaks provar-regra "$RUNNER_TEMP/gitleaks/gitleaks"',
+    ],
+}
+
+
+def test_os_jobs_rodam_os_comandos_combinados():
+    lidos = comandos((PASTA / "ci.yml").read_text(encoding="utf-8"))
+    assert lidos == COMANDOS, "os comandos dos jobs mudaram: confira se alguma trava foi desligada"

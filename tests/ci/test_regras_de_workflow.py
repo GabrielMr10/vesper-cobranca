@@ -1,8 +1,10 @@
 import pytest
 
-from ci.workflows import REGRAS, Uso, imagens, problemas, usos, versao_do_uv
+from ci.workflows import REGRAS, Uso, comandos, imagens, problemas, usos, versao_do_uv
 
 S = "a" * 40
+OUTRO = "c" * 40  # um SHA que ninguém conferiu
+ISCA = f"uses: actions/checkout@{S} # v7.0.1\n"
 D = "b" * 64
 ON = 'on:\n  push:\n    branches: ["**"]\n  pull_request:\n  schedule:\n    - cron: "23 10 * * 1"\n'
 PERMISSIONS = "permissions:\n  contents: read\n"
@@ -25,6 +27,7 @@ BOM = (
 NOMES = {
     "uses_por_sha", "actions_permitidas", "permissions", "gatilhos",
     "run_sem_expressao", "checkout_sem_credencial", "uv_fixado", "imagens_por_digest",
+    "sem_desligamento",
 }
 
 
@@ -33,7 +36,7 @@ def troca(velho: str, novo: str) -> str:
     return BOM.replace(velho, novo)
 
 
-def test_as_oito_regras_existem():
+def test_as_nove_regras_existem():
     assert set(REGRAS) == NOMES
 
 
@@ -56,6 +59,24 @@ RUINS = [
     ("uses_por_sha", "local", troca(CHECKOUT, "      - uses: ./.github/actions/x\n"), "uses fora do padrão"),
     ("uses_por_sha", "de_job", BOM + "  outro:\n    uses: actions/checkout/.github/workflows/x.yml@v1\n", "uses fora do padrão"),
     ("uses_por_sha", "em_linha", troca(PASSO, f'      - {{uses: "actions/checkout@{S}"}}\n' + PASSO), "uses fora de linha própria"),
+    # Revisão final: o uses de verdade escrito de um jeito que nenhuma linha começa com "uses:", e uma
+    # linha-isca bem formada noutro lugar. A contagem bate; o SHA que roda não é o da linha.
+    (
+        "uses_por_sha", "escondido_com_isca_no_env",
+        troca(CHECKOUT, f'      - "uses": actions/checkout@{OUTRO}\n').replace(RUNS_ON, RUNS_ON + "    env:\n      " + ISCA),
+        "uses fora de linha própria",
+    ),
+    (
+        "uses_por_sha", "em_fluxo_com_isca_no_run",
+        troca(CHECKOUT + CREDENCIAL, f'      - {{uses: "actions/checkout@{OUTRO}", with: {{persist-credentials: false}}}}\n')
+        .replace(RUN, "        run: |\n          uv run pytest\n          " + ISCA),
+        "uses fora de linha própria",
+    ),
+    (
+        "uses_por_sha", "espaco_antes_dos_dois_pontos_com_isca_no_with",
+        troca(CHECKOUT + CREDENCIAL, f"      - uses : actions/checkout@{OUTRO}\n" + CREDENCIAL + "          " + ISCA),
+        "uses fora de linha própria",
+    ),
     ("actions_permitidas", "outro_dono", troca(SETUP, f"      - uses: outro-dono/setup-uv@{S} # v10.4.2\n"), "action fora da lista permitida: outro-dono/setup-uv"),
     ("actions_permitidas", "nome_parecido", troca(CHECKOUT, f"      - uses: action/checkout@{S} # v7.0.1\n"), "action fora da lista permitida: action/checkout"),
     ("permissions", "ausente", troca(PERMISSIONS, ""), "permissions ausente no topo"),
@@ -93,6 +114,11 @@ RUINS = [
     ("imagens_por_digest", "digest_curto", troca(IMAGEM, f"        image: postgres:17.12@sha256:{D[:63]}\n"), "imagem sem tag e digest: postgres:17.12@sha256:"),
     ("imagens_por_digest", "container_texto", troca(RUNS_ON, RUNS_ON + "    container: ubuntu:24.04\n"), "imagem sem tag e digest: ubuntu:24.04"),
     ("imagens_por_digest", "container_objeto", troca(RUNS_ON, RUNS_ON + "    container:\n      image: ubuntu:24.04\n"), "imagem sem tag e digest: ubuntu:24.04"),
+    # Revisão final: um passo ou um job de segurança não pode ser desligado sem a guarda ver.
+    ("sem_desligamento", "passo_que_nao_reprova", troca(RUN, RUN + "        continue-on-error: true\n"), "passo com continue-on-error (job testes, passo 3)"),
+    ("sem_desligamento", "passo_com_if", troca(RUN, RUN + "        if: false\n"), "passo com if (job testes, passo 3)"),
+    ("sem_desligamento", "job_que_nao_reprova", troca(RUNS_ON, RUNS_ON + "    continue-on-error: true\n"), "job testes com continue-on-error"),
+    ("sem_desligamento", "job_com_if", troca(RUNS_ON, RUNS_ON + "    if: github.event_name == 'never'\n"), "job testes com if"),
 ]
 
 
@@ -142,3 +168,12 @@ def test_leituras_usadas_pela_guarda_e_pela_conferencia():
     assert usos(BOM) == [Uso("actions/checkout", S, "v7.0.1"), Uso("astral-sh/setup-uv", S, "v10.4.2")]
     assert imagens(BOM) == [f"postgres:17.12@sha256:{D}"]
     assert versao_do_uv(BOM) == [("0.13.13", D)]
+
+
+# O `run` de cada passo, inteiro: é com ele que a guarda vê um "|| true" ou um passo que sumiu.
+def test_comandos_por_job():
+    texto = troca(RUN, "        run: |\n          uv run pytest || true\n") + "  outro:\n    steps:\n      - run: '  echo oi  '\n      - name: sem run\n"
+    assert comandos(texto) == {"testes": ["uv run pytest || true"], "outro": ["echo oi"]}
+    assert comandos(BOM)["testes"] == ["uv run pytest"]
+    with pytest.raises(ValueError, match="YAML inválido"):
+        comandos("- lista\n")

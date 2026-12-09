@@ -168,14 +168,19 @@ conteúdo, e uma guarda (`tests/guarda`) fica vermelha se alguma dessas travas v
 |---|---|---|
 | Actions (`checkout`, `setup-uv`), por SHA do commit | `.github/workflows/ci.yml` | Dependabot |
 | Dependências Python, incluído o pip-audit | `uv.lock` | Dependabot |
-| Imagem do Python e imagem do uv, por digest | `provas/mutmut/Dockerfile` | Dependabot |
+| Imagem do Python, por digest (`FROM`) | `provas/mutmut/Dockerfile` | Dependabot |
+| Imagem do uv, por digest (`COPY --from=`) | `provas/mutmut/Dockerfile` | Dependabot, se ele ler o `COPY --from=` (a documentação não diz); senão, à mão |
 | Postgres local, por digest | `docker-compose.yml` | Dependabot |
 | Postgres do CI, por digest | `.github/workflows/ci.yml` (`services`) | à mão |
 | uv do CI: versão e SHA-256 (`checksum`) | `.github/workflows/ci.yml` (`setup-uv`) | à mão |
 | gitleaks: versão e SHA-256 de cada plataforma | `ci/gitleaks.py` | à mão |
 
 O token do CI só lê (`permissions: contents: read`), o `checkout` não deixa credencial no
-disco, e nenhum `run:` interpola `${{ }}`: valor dinâmico passa por `env:`.
+disco, e nenhum `run:` interpola `${{ }}`: valor dinâmico passa por `env:`. Nenhum job e nenhum
+passo tem `if` ou `continue-on-error`, e os comandos de cada job estão fixados na guarda
+(`COMANDOS`, em `tests/guarda/test_workflows.py`): um `|| true`, um passo apagado ou um comando
+trocado deixam a guarda vermelha. Mudar um comando de propósito é mudar também essa lista, no
+mesmo PR.
 
 ### Atualizar o que fica à mão
 
@@ -236,6 +241,13 @@ projeto, para o `.env` ficar fora do alcance da ferramenta:
 uv run python -m ci.gitleaks instalar <pasta temporária>/gitleaks
 git clone --quiet --no-local . <pasta temporária>/clone
 uv run python -m ci.gitleaks varrer <pasta temporária>/gitleaks/gitleaks <pasta temporária>/clone
+```
+
+Cada achado sai numa linha com a regra, o arquivo, a linha, o commit e a impressão digital,
+nunca com o segredo, o trecho, o autor ou a mensagem do commit:
+
+```text
+achado: regra <regra> em <arquivo>:<linha> (commit <12 primeiros>); impressão digital: <commit>:<arquivo>:<regra>:<linha>
 ```
 
 Se a varredura apontar algo:

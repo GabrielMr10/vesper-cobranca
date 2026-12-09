@@ -89,3 +89,21 @@ def test_gitleaksignore_do_repositorio_tem_justificativa():
     arquivo = RAIZ / ".gitleaksignore"
     faltando = sem_justificativa(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else []
     assert not faltando, "impressão digital sem justificativa: " + ", ".join(faltando)
+
+
+# Revisão final. A chave real é base64: o corpo das chaves falsas tem de trazer cada tipo de
+# caractere da classe da regra, senão estreitar a classe passaria. É o que deixa o mutante
+# ci-z vermelho em test_regra_pega_a_chave.
+CLASSES = {
+    "maiúscula": str.isupper, "minúscula": str.islower, "dígito": str.isdigit,
+    "_": "_".__eq__, "+": "+".__eq__, "/": "/".__eq__, "=": "=".__eq__, "-": "-".__eq__,
+}
+
+
+def test_o_corpo_das_chaves_falsas_cobre_a_classe_inteira():
+    # Só os nomes das formas e das classes chegam à asserção, nunca a chave.
+    faltando = {
+        forma: sorted(nome for nome, tem in CLASSES.items() if not any(tem(c) for c in chave.split("aact_", 1)[1]))
+        for forma, chave in chaves_falsas().items()
+    }
+    assert faltando == {forma: [] for forma in FORMAS}, f"classes faltando no corpo: {faltando}"

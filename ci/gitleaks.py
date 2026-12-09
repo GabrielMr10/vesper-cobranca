@@ -18,6 +18,7 @@ import hashlib
 import io
 import json
 import platform
+import string
 import subprocess
 import sys
 import tarfile
@@ -27,16 +28,19 @@ import zipfile
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from vesper_cobranca.saneamento import escapar_para_log
+
 VERSAO = "8.30.1"
 # plataforma -> (arquivo do release, SHA-256 do arquivo, nome do binário dentro dele)
+# O nome do arquivo sai de VERSAO: trocar a versão é trocar VERSAO e os dois SHA-256.
 BINARIOS: dict[str, tuple[str, str, str]] = {
     "linux_x64": (
-        "gitleaks_8.30.1_linux_x64.tar.gz",
+        f"gitleaks_{VERSAO}_linux_x64.tar.gz",
         "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
         "gitleaks",
     ),
     "windows_x64": (
-        "gitleaks_8.30.1_windows_x64.zip",
+        f"gitleaks_{VERSAO}_windows_x64.zip",
         "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e",
         "gitleaks.exe",
     ),
@@ -52,6 +56,9 @@ _PLATAFORMAS = {
 }
 # forma da chave do Asaas -> o que vem entre o prefixo e o corpo
 _FORMAS = {"producao": "prod_", "sandbox": "hmlg_", "formato_antigo": ""}
+# A classe de caracteres do corpo na regra do .gitleaks.toml, e um de cada tipo dela.
+_CLASSE_DO_CORPO = string.ascii_letters + string.digits + "_+/=-"
+_UM_DE_CADA = "Qq7_+/=-"
 
 
 class HashDiferente(Exception):
@@ -124,16 +131,53 @@ def chaves_falsas() -> dict[str, str]:
     """Seis chaves falsas, montadas agora: três formas, cada uma com e sem o ``$``.
 
     Sem o ``$`` é como o ``docker compose`` imprime a chave quando a trata como variável. O corpo
-    de cada uma sai de um hash do próprio nome: é diferente das outras e não existe como texto
-    em arquivo nenhum.
+    de cada uma sai de um hash do próprio nome, sorteado na classe inteira da regra, e termina com
+    um caractere de cada tipo: estreitar a classe da regra deixa de pegar a chave. É diferente das
+    outras e não existe como texto em arquivo nenhum.
     """
     chaves: dict[str, str] = {}
     for forma, marca in _FORMAS.items():
         for sufixo, cifrao in (("", "$"), ("_sem_cifrao", "")):
             nome = forma + sufixo
-            corpo = hashlib.sha256(("chave falsa de teste: " + nome).encode()).hexdigest()[:24]
+            semente = hashlib.sha256(("chave falsa de teste: " + nome).encode()).digest()
+            sorteado = "".join(_CLASSE_DO_CORPO[byte % len(_CLASSE_DO_CORPO)] for byte in semente[:16])
+            corpo = sorteado + _UM_DE_CADA
             chaves[nome] = cifrao + "aact_" + marca + corpo
     return chaves
+
+
+def _linha_do_achado(achado: dict) -> str:
+    def campo(nome: str) -> str:
+        return escapar_para_log(str(achado.get(nome, "?")))
+
+    return (
+        f"achado: regra {campo('RuleID')} em {campo('File')}:{campo('StartLine')} (commit {campo('Commit')[:12]}); "
+        f"impressão digital: {campo('Fingerprint')}"
+    )
+
+
+def avaliar_varredura(codigo: int, relatorio: str | None) -> tuple[int, list[str]]:
+    """Decide a varredura pelo código de saída e pelo relatório JSON do gitleaks.
+
+    Cada achado sai com a regra, o arquivo, a linha, o commit e a impressão digital (o que entra
+    no ``.gitleaksignore``). Nunca com o segredo, o trecho, a linha do arquivo, o autor, o e-mail
+    ou a mensagem do commit. O que não for um relatório legível reprova.
+    """
+    if codigo not in (0, 1):
+        return 1, [f"varredura reprovada: o gitleaks saiu com {codigo}"]
+    if relatorio is None:
+        return 1, ["varredura reprovada: o gitleaks não gravou o relatório"]
+    try:
+        achados = json.loads(relatorio)
+    except ValueError:
+        achados = None
+    if not isinstance(achados, list) or not all(isinstance(achado, dict) for achado in achados):
+        return 1, ["varredura reprovada: relatório ilegível"]
+    if achados:
+        return 1, [*map(_linha_do_achado, achados), f"varredura reprovada: {len(achados)} achado(s)"]
+    if codigo == 1:
+        return 1, ["varredura reprovada: o gitleaks saiu com 1 sem achado no relatório"]
+    return 0, ["varredura: nenhum achado"]
 
 
 def avaliar_prova(codigo: int, saida: str, relatorio: str, chaves: Mapping[str, str]) -> tuple[int, list[str]]:
@@ -245,7 +289,15 @@ def main(argumentos: Sequence[str] | None = None) -> int:
         print(f"gitleaks {VERSAO} instalado em {binario} (SHA-256 conferido)")
         return 0
     if opcoes.comando == "varrer":
-        return subprocess.run(comando_da_varredura(opcoes.binario, opcoes.repositorio), check=False).returncode
+        with tempfile.TemporaryDirectory() as pasta:
+            relatorio = Path(pasta) / "relatorio.json"
+            comando = comando_da_varredura(opcoes.binario, opcoes.repositorio, relatorio)
+            codigo = subprocess.run(comando, check=False).returncode
+            lido = relatorio.read_bytes().decode("utf-8", errors="replace") if relatorio.exists() else None
+        codigo, linhas = avaliar_varredura(codigo, lido)
+        for linha in linhas:
+            print(linha)
+        return codigo
     codigo, linhas = _provar_regra(opcoes.binario)
     for linha in linhas:
         print(linha)
