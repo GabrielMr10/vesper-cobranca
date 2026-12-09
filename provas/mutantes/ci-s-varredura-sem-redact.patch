@@ -1,9 +1,9 @@
 diff --git a/ci/gitleaks.py b/ci/gitleaks.py
-index d89f1c5..cd380ae 100644
+index 1306d5f..9670cbc 100644
 --- a/ci/gitleaks.py
 +++ b/ci/gitleaks.py
-@@ -128,7 +128,7 @@ def comando_da_varredura(binario: Path, repositorio: Path, relatorio: Path | Non
-     aparece de novo no merge que o trouxe.
+@@ -134,7 +134,7 @@ def comando_da_varredura(binario: Path, repositorio: Path, relatorio: Path | Non
+     muda a cada push): o falso positivo vai para o ``.gitleaksignore`` na forma sem o commit.
      """
      comando = [
 -        str(binario), "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner",

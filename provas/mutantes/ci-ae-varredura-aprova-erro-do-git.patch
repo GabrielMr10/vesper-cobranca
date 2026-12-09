@@ -1,0 +1,13 @@
+diff --git a/ci/gitleaks.py b/ci/gitleaks.py
+index 1306d5f..b98b83e 100644
+--- a/ci/gitleaks.py
++++ b/ci/gitleaks.py
+@@ -204,7 +204,7 @@ def avaliar_varredura(codigo: int, relatorio: str | None, saida: str) -> tuple[i
+         return 1, ["varredura reprovada: relatório ilegível"]
+     if achados:
+         return 1, [*map(_linha_do_achado, achados), f"varredura reprovada: {len(achados)} achado(s)"]
+-    erro = _erro_na_saida(saida)
++    erro = None  # MUTANTE
+     if erro is not None:
+         return 1, [erro]
+     if codigo == 1:

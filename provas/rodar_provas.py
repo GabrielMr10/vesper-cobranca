@@ -521,6 +521,12 @@ MUTANTES: dict[str, Mutante] = {
         ("At index 6 diff: '--log-opts=--all' != '--log-opts=--all --diff-merges=first-parent'",),
         verdes_com_mutante=(f"{GITLEAKS}::test_na_prova_uma_chave_so_entra_pelo_commit_de_merge",),
     ),
+    "ci-ae-varredura-aprova-erro-do-git": Mutante(
+        "o varrer volta a confiar só no código e no relatório: com o git recusando a opção, 0 commits varridos passam",
+        (f"{GITLEAKS}::test_varrer_reprova_quando_o_git_recusa_a_opcao",),
+        ("assert (0, 'varredur...enhum achado') == (1, 'varredur... o histórico')",),
+        verdes_com_mutante=(f"{GITLEAKS}::test_achado_sai_mesmo_com_erro_na_saida",),  # o achado ainda reprova
+    ),
 }
 
 
