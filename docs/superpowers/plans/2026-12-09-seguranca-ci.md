@@ -1881,7 +1881,7 @@ Expected: verde, com as saídas novas na área de preparação.
 
 ```bash
 git add provas/saidas
-git commit -m "test: P1 com os vinte e um mutantes do CI (55 no total)"
+git commit -m "test: P1 com os vinte e dois mutantes do CI (55 no total)"
 ```
 
 ---
