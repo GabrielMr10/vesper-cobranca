@@ -234,6 +234,15 @@ O CI varre o histórico inteiro com o gitleaks, com a saída redigida. Além das
 há uma regra para a chave do Asaas, com ou sem o `$` do começo: o `docker compose` trata
 `$aact_...` como nome de variável e imprime a chave sem o `$` no aviso.
 
+A varredura passa `--log-opts=--all --diff-merges=first-parent`: cada commit de merge é lido
+contra o primeiro pai, e o que entrou só dentro de um merge também é varrido. Sem a opção, o
+`git log` não mostra a mudança do merge e o gitleaks não a vê. A escolha foi medida em
+`provas/saidas/gitleaks-merges.txt`: é a opção que pega a chave num merge de dois pais, num de
+três e numa resolução de conflito, uma vez só. O custo é que um achado num commit de branch
+aparece de novo no merge que o trouxe, com outra impressão digital: um falso positivo assim
+pede as duas linhas no `.gitleaksignore`. A prova da regra (`provar-regra`, no CI) põe uma das
+seis chaves falsas só num commit de merge.
+
 Localmente, a varredura roda sobre um **clone numa pasta temporária**, nunca sobre a pasta do
 projeto, para o `.env` ficar fora do alcance da ferramenta:
 

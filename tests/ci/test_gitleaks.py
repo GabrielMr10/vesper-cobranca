@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
@@ -10,8 +11,8 @@ import pytest
 from ci import gitleaks
 from ci.gitleaks import (
     avaliar_varredura,
-    CONFIGURACAO, HashDiferente, SemBinario, avaliar_prova, chaves_falsas, comando_da_varredura,
-    conferir_sha256, endereco, instalar, plataforma, sem_justificativa,
+    CONFIGURACAO, SO_NO_MERGE, HashDiferente, SemBinario, avaliar_prova, chaves_falsas, comando_da_varredura,
+    conferir_sha256, endereco, instalar, montar_repositorio_da_prova, plataforma, sem_justificativa,
 )
 
 
@@ -99,10 +100,12 @@ def test_arquivo_sem_o_binario_na_raiz_e_recusado(tmp_path, monkeypatch):
     assert motivo(lambda: instalar(tmp_path / "d", "linux_x64", lambda _: conteudo)) == "SemBinario: o arquivo não traz gitleaks na raiz"
 
 
-# Alvo do mutante ci-s.
+# Alvo dos mutantes ci-s e ci-ad. Sem o --diff-merges=first-parent, o git log não mostra o que
+# muda dentro de um commit de merge, e o gitleaks não vê o que entrou só ali.
 def test_comando_da_varredura():
     assert comando_da_varredura(Path("g"), Path("r")) == [
-        "g", "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner", "--log-opts=--all", "--exit-code", "1", "r",
+        "g", "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner",
+        "--log-opts=--all --diff-merges=first-parent", "--exit-code", "1", "r",
     ]
     assert comando_da_varredura(Path("g"), Path("r"), Path("s.json"))[-5:] == ["--report-format", "json", "--report-path", "s.json", "r"]
 
@@ -118,6 +121,26 @@ def _forma_de(chave: str) -> str:
 
 
 TODAS = ["formato_antigo", "formato_antigo_sem_cifrao", "producao", "producao_sem_cifrao", "sandbox", "sandbox_sem_cifrao"]
+
+
+def _git_da_prova(repositorio: Path, *argumentos: str) -> list[str]:
+    saida = subprocess.run(["git", *argumentos], cwd=repositorio, check=True, capture_output=True, text=True).stdout
+    return [linha for linha in saida.split("\n") if linha]
+
+
+# A prova da regra com o binário de verdade (provar-regra, no CI) só pega a chave SO_NO_MERGE se a
+# varredura enxergar o commit de merge. Aqui se confere que ela entra só por ele. Só nomes de
+# arquivo entram nas asserções.
+def test_na_prova_uma_chave_so_entra_pelo_commit_de_merge(tmp_path):
+    montar_repositorio_da_prova(tmp_path, chaves_falsas())
+    arquivos = {f"{nome}.txt" for nome in TODAS}
+    pais = _git_da_prova(tmp_path, "rev-list", "--parents", "-n", "1", "HEAD")[0].split()[1:]
+    na_ponta = set(_git_da_prova(tmp_path, "ls-tree", "--name-only", "HEAD")) & arquivos
+    fora_dos_merges = set(_git_da_prova(tmp_path, "log", "--all", "--no-merges", "--name-only", "--format=")) & arquivos
+    assert SO_NO_MERGE in TODAS
+    assert len(pais) == 2
+    assert na_ponta == arquivos
+    assert fora_dos_merges == arquivos - {f"{SO_NO_MERGE}.txt"}
 
 
 # A chave nunca entra numa asserção: na falha, o pytest mostraria o valor dela.
@@ -166,7 +189,7 @@ def test_chave_em_claro_reprova(onde):
     assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
 
 
-# Alvo do mutante cf-b. O docker compose imprime a chave sem o "$"; a conferência é pelo que vem
+# Alvo do mutante ci-ac. O docker compose imprime a chave sem o "$"; a conferência é pelo que vem
 # depois do "aact_", então a chave também não pode aparecer sem o prefixo.
 IMPRESSAS = {
     "sem_cifrao": lambda chave: chave.removeprefix("$"),
