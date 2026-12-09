@@ -166,6 +166,27 @@ def test_chave_em_claro_reprova(onde):
     assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
 
 
+# Alvo do mutante cf-b. O docker compose imprime a chave sem o "$"; a conferência é pelo que vem
+# depois do "aact_", então a chave também não pode aparecer sem o prefixo.
+IMPRESSAS = {
+    "sem_cifrao": lambda chave: chave.removeprefix("$"),
+    "sem_prefixo": lambda chave: chave.partition("aact_")[2],
+}
+
+
+@pytest.mark.parametrize("como", sorted(IMPRESSAS))
+@pytest.mark.parametrize("onde", ["saida", "relatorio"])
+@pytest.mark.parametrize("forma", ["formato_antigo", "producao", "sandbox"])
+def test_chave_com_cifrao_impressa_sem_ele_reprova(forma, onde, como):
+    chaves = chaves_falsas()
+    impressa = IMPRESSAS[como](chaves[forma])
+    completo = _relatorio(*TODAS)
+    saida = "variable is not set: " + impressa if onde == "saida" else ""
+    relatorio = completo.replace("REDACTED", impressa, 1) if onde == "relatorio" else completo
+    codigo, linhas = avaliar_prova(1, saida, relatorio, chaves)
+    assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
+
+
 def test_gitleaksignore_exige_justificativa():
     texto = "# justificativa: exemplo de documentação, não é segredo\naaa:arquivo.md:regra:3\n\nbbb:outro.md:regra:9\n# comentário solto\nccc:x:y:1\n"
     assert sem_justificativa(texto) == ["bbb:outro.md:regra:9", "ccc:x:y:1"]

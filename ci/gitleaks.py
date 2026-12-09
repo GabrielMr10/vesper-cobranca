@@ -184,7 +184,8 @@ def avaliar_prova(codigo: int, saida: str, relatorio: str, chaves: Mapping[str, 
     """Decide se o gitleaks pegou todas as chaves falsas sem mostrar nenhuma.
 
     Cada chave foi gravada no arquivo ``<nome>.txt``. A primeira conferência que falhar encerra,
-    com uma linha só. Nenhuma linha traz a chave.
+    com uma linha só. Nenhuma linha traz a chave. A chave em claro é procurada pelo corpo, o que
+    vem depois do ``aact_``: com ou sem o ``$``, com ou sem o prefixo.
     """
     if codigo != 1:
         return 1, [f"o gitleaks não apontou nada (código {codigo})"]
@@ -194,7 +195,10 @@ def avaliar_prova(codigo: int, saida: str, relatorio: str, chaves: Mapping[str, 
         achados = None
     if not isinstance(achados, list) or not all(isinstance(achado, dict) for achado in achados):
         return 1, ["relatório ilegível"]
-    if any(chave in saida or chave in relatorio for chave in chaves.values()):
+    # Pelo que vem depois do "aact_": pega a chave impressa sem o "$" (como no aviso do docker
+    # compose) e sem o prefixo.
+    corpos = [chave.partition("aact_")[2] or chave for chave in chaves.values()]
+    if any(corpo in saida or corpo in relatorio for corpo in corpos):
         return 1, ["a saída ou o relatório traz uma chave em claro"]
     detectadas = {
         str(achado.get("File", "")).replace("\\", "/").rsplit("/", 1)[-1].removesuffix(".txt")
