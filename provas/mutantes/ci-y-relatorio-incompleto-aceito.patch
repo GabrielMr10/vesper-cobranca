@@ -1,0 +1,13 @@
+diff --git a/ci/auditar.py b/ci/auditar.py
+index d6b129b..fbe0b03 100644
+--- a/ci/auditar.py
++++ b/ci/auditar.py
+@@ -137,7 +137,7 @@ def executar(
+ 
+     # Relatório vazio ou parcial não é relatório completo: o pacote que não veio não foi auditado.
+     faltando = sorted(pedidos - {_normal(pacote) for pacote, _, _ in dependencias})
+-    if faltando:
++    if faltando and False:  # MUTANTE
+         return 1, [f"auditoria reprovada: o relatório não traz: {', '.join(faltando)}"]
+ 
+     linhas = problemas_de_validade(lidas, hoje)

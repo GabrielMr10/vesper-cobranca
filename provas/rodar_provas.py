@@ -69,6 +69,8 @@ EXCECOES_DA_AUDITORIA = "tests/ci/test_excecoes.py"
 AUDITORIA = "tests/ci/test_auditar.py"
 GITLEAKS = "tests/ci/test_gitleaks.py"
 REGRA_DO_ASAAS = "tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave"
+REGRAS_DE_WORKFLOW = "tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado"
+COMANDOS_DOS_JOBS = "tests/guarda/test_workflows.py::test_os_jobs_rodam_os_comandos_combinados"
 
 
 
@@ -466,6 +468,39 @@ MUTANTES: dict[str, Mutante] = {
         (f"{REGRA_DO_ASAAS}[sandbox_sem_cifrao]",),
         ("a regra não pegou a chave de sandbox_sem_cifrao",),
         verdes_com_mutante=(f"{REGRA_DO_ASAAS}[sandbox]",),  # com o $, a chave continua sendo pega
+    ),
+    # --- Revisão final: cada trava acrescentada na passada de correção tem o seu mutante.
+    "ci-w-uses-so-pela-contagem": Mutante(
+        "a regra uses_por_sha volta a só contar: um uses escondido e uma linha-isca dão a mesma contagem",
+        (f"{REGRAS_DE_WORKFLOW}[uses_por_sha-escondido_com_isca_no_env]",),
+        ("AssertionError: []",),  # a regra não achou nada no workflow com o uses escondido
+        # Com contagens diferentes, só contar ainda pega.
+        verdes_com_mutante=(f"{REGRAS_DE_WORKFLOW}[uses_por_sha-em_linha]",),
+    ),
+    "ci-x-auditoria-que-nao-reprova": Mutante(
+        "o passo da auditoria ganha um || true: o job fica verde com vulnerabilidade",
+        (COMANDOS_DOS_JOBS,),
+        ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
+        verdes_com_mutante=(f"{WORKFLOWS}[run_sem_expressao]",),  # o comando não tem ${{ }}
+    ),
+    "ci-y-relatorio-incompleto-aceito": Mutante(
+        "a auditoria deixa de conferir se o relatório traz todos os pacotes pedidos",
+        (f"{AUDITORIA}::test_relatorio_incompleto_reprova",),
+        ("assert (0, ['auditor...ções em uso']) == (1, ['auditor...traz: flask'])",),
+        verdes_com_mutante=(f"{AUDITORIA}::test_pacote_pulado_reprova",),
+    ),
+    "ci-z-regra-do-asaas-so-minusculas": Mutante(
+        "a classe do corpo na regra do Asaas fica só com minúsculas, dígitos e _: a chave em base64 escapa",
+        (f"{REGRA_DO_ASAAS}[sandbox]",),
+        ("a regra não pegou a chave de sandbox",),
+        # O limite de 16 caracteres é medido com um corpo só de minúsculas: continua certo.
+        verdes_com_mutante=("tests/guarda/test_regra_do_asaas.py::test_o_corpo_precisa_de_16_caracteres[sem_cifrao]",),
+    ),
+    "ci-aa-varredura-que-nao-reprova": Mutante(
+        "o passo da varredura ganha continue-on-error: true: um segredo achado não reprova o CI",
+        (f"{WORKFLOWS}[sem_desligamento]",),
+        ("ci.yml: passo com continue-on-error (job segredos, passo 4)",),
+        verdes_com_mutante=(HISTORICO_INTEIRO,),  # o checkout continua com o histórico inteiro
     ),
 }
 
