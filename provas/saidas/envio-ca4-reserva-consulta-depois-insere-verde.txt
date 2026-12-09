@@ -2,10 +2,10 @@ MUTANTE envio-ca4-reserva-consulta-depois-insere DESFEITO: os mesmos testes TÊM
 $ pytest tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada
 (código de saída 0)
 ..................................................                       [100%]
-50 passed in 8.89s
+50 passed in 10.40s
 
 $ pytest tests/integracao/test_envio.py::test_reexecucao_nao_reenvia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.50s
+1 passed in 0.39s
 

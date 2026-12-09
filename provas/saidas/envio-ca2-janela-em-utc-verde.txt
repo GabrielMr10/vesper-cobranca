@@ -7,5 +7,5 @@ $ pytest tests/unit/test_janela.py::test_dentro_da_janela
 $ pytest tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 1.16s
+4 passed in 1.07s
 

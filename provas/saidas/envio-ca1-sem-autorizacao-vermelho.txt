@@ -1,4 +1,4 @@
-MUTANTE envio-ca1-sem-autorizacao: o envio não confere autorização e opt-out, nem no portão nem na reserva (não autorizado recebe)
+MUTANTE envio-ca1-sem-autorizacao: o envio não confere a autorização (flag, opt-out e número), nem no portão nem na reserva (não autorizado recebe)
 
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/integracao/test_envio.py::test_cliente_nao_autorizado_nao_recebe
@@ -13,13 +13,20 @@ E   AssertionError: assert [MensagemWhat.../i/exemplo'))] == []
 E     
 E     Left contains one more item: MensagemWhatsApp(modelo='vesper_vencimento_hoje', idioma='pt_BR', parametros=('Cliente Teste', 'R$ 100,00', '10/03/2026', 'https://sandbox.asaas.com/i/exemplo'))
 E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio.py::test_cliente_nao_autorizado_nao_recebe
-1 failed in 0.56s
+1 failed in 0.51s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_portoes.py::test_portao_autorizacao
 (código de saída 0)
 ....                                                                     [100%]
 4 passed in 0.04s
+
+$ pytest tests/unit/test_portoes.py::test_portao_numero_autorizado
+(código de saída 0)
+...                                                                      [100%]
+3 passed in 0.03s
 

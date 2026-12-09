@@ -55,7 +55,7 @@ FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0-bloqueada]
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-paga]
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-bloqueada]
-6 failed, 3 passed in 0.13s
+6 failed, 3 passed in 0.12s
 
 $ pytest tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
 (código de saída 1)
@@ -69,6 +69,8 @@ E   AssertionError: assert ['pay_1'] == []
 E     
 E     Left contains one more item: 'pay_1'
 E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 ------------------------------ Captured log call ------------------------------
 WARNING  vesper_cobranca.checagem:checagem.py:52 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
 =========================== short test summary info ===========================
