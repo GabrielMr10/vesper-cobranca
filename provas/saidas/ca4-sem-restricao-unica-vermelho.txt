@@ -18,5 +18,5 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
-1 failed in 1.68s
+1 failed in 0.68s
 

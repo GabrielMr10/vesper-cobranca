@@ -13,16 +13,15 @@ código de saída: 0
 HashDiferente: SHA-256 diferente do versionado
 arquivos na pasta de destino: []
 
-(clone do repositório em $PROVA/clone: 114 commits em todas as referências)
-(5 dos 114 são commits de merge, sem diff próprio; o gitleaks conta os outros 109)
+(clone do repositório em $PROVA/clone: 122 commits em todas as referências)
 
 === 3. Varrer o histórico inteiro, num clone
 $ uv run --frozen python -m ci.gitleaks varrer $PROVA/gitleaks/gitleaks.exe $PROVA/clone
+7:11PM INF Unknown SCM platform. Use --platform to include links in findings. host=
+7:11PM INF 122 commits scanned.
+7:11PM INF scanned ~3893063 bytes (3.89 MB) in 824ms
+7:11PM INF no leaks found
 varredura: nenhum achado
-5:59PM INF Unknown SCM platform. Use --platform to include links in findings. host=
-5:59PM INF 109 commits scanned.
-5:59PM INF scanned ~2043027 bytes (2.04 MB) in 1.63s
-5:59PM INF no leaks found
 código de saída: 0
 
 === 4. Provar a regra do Asaas com seis chaves falsas

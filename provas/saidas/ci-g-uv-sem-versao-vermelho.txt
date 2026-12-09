@@ -13,7 +13,7 @@ E   AssertionError: ci.yml: setup-uv sem vers�o exata do uv (job testes, passo
 E   assert not ['ci.yml: setup-uv sem vers�o exata do uv (job testes, passo 2)']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[uv_fixado]
-1 failed in 0.30s
+1 failed in 0.20s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]

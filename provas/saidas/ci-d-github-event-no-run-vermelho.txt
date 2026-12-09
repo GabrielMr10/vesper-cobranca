@@ -13,11 +13,11 @@ E   AssertionError: ci.yml: express�o ${{ }} dentro de run (job testes, passo 
 E   assert not ['ci.yml: express�o ${{ }} dentro de run (job testes, passo 3)']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[run_sem_expressao]
-1 failed in 0.29s
+1 failed in 0.20s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[gatilhos]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.11s
+1 passed in 0.09s
 

@@ -2,10 +2,10 @@ MUTANTE ci-k-uv-do-dockerfile-sem-digest DESFEITO: os mesmos testes TÊM de PASS
 $ pytest tests/guarda/test_imagens_fixadas.py::test_dockerfile_so_tem_imagem_por_digest
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.11s
+1 passed in 0.08s
 
 $ pytest tests/guarda/test_imagens_fixadas.py::test_uv_do_ci_e_do_dockerfile_sao_a_mesma_versao
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.20s
+1 passed in 0.09s
 

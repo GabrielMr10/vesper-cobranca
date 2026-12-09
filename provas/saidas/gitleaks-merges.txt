@@ -1,0 +1,81 @@
+# M19: o modo git do gitleaks e os commits de merge (2026-12-09)
+# gitleaks 8.30.1 (windows_x64, SHA-256 conferido), git version 2.46.0.windows.1.
+# Cada linha: opções do git log; código de saída; commits varridos; achados (arquivo@tipo de commit).
+# As chaves falsas são montadas na hora e não aparecem aqui.
+
+## 1. Medição
+
+### merge de dois pais: no_branch.txt num commit comum do branch, so_no_merge.txt só no merge
+4 commits, 1 merge(s)
+--log-opts=--all                              código 1 |   3 varridos | no_branch.txt@comum
+--log-opts=--all -c                           código 1 |   3 varridos | no_branch.txt@comum
+--log-opts=--all --cc                         código 1 |   3 varridos | no_branch.txt@comum
+--log-opts=--all --diff-merges=remerge        código 1 |   4 varridos | no_branch.txt@comum, so_no_merge.txt@merge
+--log-opts=--all --diff-merges=first-parent   código 1 |   4 varridos | no_branch.txt@comum, no_branch.txt@merge, so_no_merge.txt@merge
+--log-opts=--all --diff-merges=separate       código 1 |   4 varridos | no_branch.txt@comum, no_branch.txt@merge, so_no_merge.txt@merge, so_no_merge.txt@merge
+--log-opts=--all -m                           código 1 |   4 varridos | no_branch.txt@comum, no_branch.txt@merge, so_no_merge.txt@merge, so_no_merge.txt@merge
+
+### merge de três pais (octopus): octopus.txt só no merge
+5 commits, 1 merge(s)
+--log-opts=--all                              código 0 |   4 varridos | nenhum
+--log-opts=--all -c                           código 0 |   4 varridos | nenhum
+--log-opts=--all --cc                         código 0 |   4 varridos | nenhum
+--log-opts=--all --diff-merges=remerge        código 0 |   4 varridos | nenhum
+--log-opts=--all --diff-merges=first-parent   código 1 |   5 varridos | octopus.txt@merge
+--log-opts=--all --diff-merges=separate       código 1 |   5 varridos | octopus.txt@merge, octopus.txt@merge, octopus.txt@merge
+--log-opts=--all -m                           código 1 |   5 varridos | octopus.txt@merge, octopus.txt@merge, octopus.txt@merge
+
+### merge com conflito: a resolução de conf.txt traz a chave
+4 commits, 1 merge(s)
+--log-opts=--all                              código 0 |   3 varridos | nenhum
+--log-opts=--all -c                           código 0 |   3 varridos | nenhum
+--log-opts=--all --cc                         código 0 |   3 varridos | nenhum
+--log-opts=--all --diff-merges=remerge        código 1 |   4 varridos | b/conf.txt@merge
+--log-opts=--all --diff-merges=first-parent   código 1 |   4 varridos | conf.txt@merge
+--log-opts=--all --diff-merges=separate       código 1 |   4 varridos | conf.txt@merge, conf.txt@merge
+--log-opts=--all -m                           código 1 |   4 varridos | conf.txt@merge, conf.txt@merge
+
+### histórico real do projeto, num clone (--no-local) do repositório local
+122 commits, 6 merge(s)
+--log-opts=--all                              código 0 | 116 varridos | nenhum
+--log-opts=--all -c                           código 0 | 116 varridos | nenhum
+--log-opts=--all --cc                         código 0 | 116 varridos | nenhum
+--log-opts=--all --diff-merges=remerge        código 0 | 116 varridos | nenhum
+--log-opts=--all --diff-merges=first-parent   código 0 | 122 varridos | nenhum
+--log-opts=--all --diff-merges=separate       código 0 | 122 varridos | nenhum
+--log-opts=--all -m                           código 0 | 122 varridos | nenhum
+
+## 2. A provar-regra (seis chaves falsas; sandbox_sem_cifrao entra só no commit de merge)
+
+Com a opção antiga (--log-opts=--all), como antes deste PR:
+código 1
+regra asaas-api-key: não detectou: sandbox_sem_cifrao
+
+Com a opção nova (--log-opts=--all --diff-merges=first-parent):
+código 0
+regra asaas-api-key: 6 de 6 chaves falsas detectadas; saída redigida
+
+## 3. Falso positivo num commit de branch e o .gitleaksignore (opção nova)
+
+sem .gitleaksignore:                              código 1 | no_branch.txt@comum, no_branch.txt@merge
+com a impressão digital do commit comum:          código 1 | no_branch.txt@merge
+com as do commit comum e do merge:                código 0 | nenhum
+com a sem o commit (no_branch.txt:asaas-api-key:1): código 0 | nenhum
+
+## 4. O varrer sobre o clone do histórico real, quando o git log recusa a opção (python -m ci.gitleaks varrer)
+
+opção nova (--all --diff-merges=first-parent): código 0
+   INF 122 commits scanned.
+   -> varredura: nenhum achado
+valor que o git recusa (--all --diff-merges=inexistente): código 1
+   ERR [git] fatal: invalid value for '--diff-merges': 'inexistente'
+   ERR error="stderr is not empty"
+   INF 0 commits scanned.
+   -> varredura reprovada: o gitleaks registrou erro (ERR) ao ler o histórico
+espaço duplo (--all  --diff-merges=first-parent): código 1
+   ERR [git] fatal: ambiguous argument '': unknown revision or path not in the working tree.
+   ERR [git] Use '--' to separate paths from revisions, like this:
+   ERR [git] 'git <command> [<revision>...] -- [<file>...]'
+   ERR error="stderr is not empty"
+   INF 0 commits scanned.
+   -> varredura reprovada: o gitleaks registrou erro (ERR) ao ler o histórico

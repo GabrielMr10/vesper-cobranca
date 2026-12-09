@@ -13,11 +13,11 @@ E   AssertionError: provas/mutmut/Dockerfile: imagem sem tag e digest: ghcr.io/a
 E   assert not ['ghcr.io/astral-sh/uv:0.13.13']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_imagens_fixadas.py::test_dockerfile_so_tem_imagem_por_digest
-1 failed in 0.24s
+1 failed in 0.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_imagens_fixadas.py::test_uv_do_ci_e_do_dockerfile_sao_a_mesma_versao
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.13s
+1 passed in 0.09s
 

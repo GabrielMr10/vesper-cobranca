@@ -14,11 +14,11 @@ E   assert False
 E    +  where False = _pega('sandbox')
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox]
-1 failed in 0.27s
+1 failed in 0.15s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[producao]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.07s
+1 passed in 0.05s
 
