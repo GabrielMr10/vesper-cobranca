@@ -1,0 +1,23 @@
+MUTANTE ci-b-sem-permissions: o bloco permissions sai do topo do workflow: o token volta ao padrão do repositório
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[permissions]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['ci.yml: permissions ausente no topo']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________ test_workflows_do_repositorio[permissions] __________________
+tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
+    assert not achados, "\n".join(achados)
+E   AssertionError: ci.yml: permissions ausente no topo
+E   assert not ['ci.yml: permissions ausente no topo']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[permissions]
+1 failed in 0.94s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.14s
+

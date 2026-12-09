@@ -15,16 +15,16 @@ E     Left contains one more item: b'/v3/payments/pay_Mq7Zx9Kd%2Fx'
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
-1 failed in 0.15s
+1 failed in 0.33s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_api_asaas.py::test_codificacao_segura_o_id_mesmo_sem_a_validacao[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.04s
+1 passed in 0.12s
 
 $ pytest tests/integracao/test_sincronizacao.py::test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.32s
+1 passed in 0.62s
 

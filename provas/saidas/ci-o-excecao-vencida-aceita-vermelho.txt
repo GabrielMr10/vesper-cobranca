@@ -1,0 +1,25 @@
+MUTANTE ci-o-excecao-vencida-aceita: a comparação da validade é invertida: exceção vencida deixa de reprovar
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/ci/test_excecoes.py::test_excecao_vencida_reprova
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["Right contains one more item: 'exceção vencida: PYSEC-2019-179 (flask), validade 2026-12-31'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________________ test_excecao_vencida_reprova _________________________
+tests\ci\test_excecoes.py:62: in test_excecao_vencida_reprova
+    assert problemas_de_validade([E], date(2027, 1, 1)) == [
+E   AssertionError: assert [] == ['exce��o ven...e 2026-12-31']
+E     
+E     Right contains one more item: 'exce��o vencida: PYSEC-2019-179 (flask), validade 2026-12-31'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/ci/test_excecoes.py::test_excecao_vencida_reprova - AssertionErr...
+1 failed in 0.14s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/ci/test_excecoes.py::test_excecao_boa_e_lida
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+

@@ -1,0 +1,25 @@
+MUTANTE ci-p-excecao-sem-justificativa: justificativa sai dos campos obrigatórios: exceção sem justificativa é aceita
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/ci/test_excecoes.py::test_excecao_sem_justificativa_e_recusada
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert None == 'exceção 1: campo faltando: justificativa'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_excecao_sem_justificativa_e_recusada __________________
+tests\ci\test_excecoes.py:34: in test_excecao_sem_justificativa_e_recusada
+    assert motivo_da_recusa(BOA.replace(JUSTIFICATIVA, "")) == "exce��o 1: campo faltando: justificativa"
+E   assert None == 'exce��o 1: campo faltando: justificativa'
+E    +  where None = motivo_da_recusa('[[excecao]]\nid = "PYSEC-2019-179"\npacote = "flask"\nvalidade = 2026-12-31\n')
+E    +    where '[[excecao]]\nid = "PYSEC-2019-179"\npacote = "flask"\nvalidade = 2026-12-31\n' = <built-in method replace of str object at 0x00000214312D3D20>('justificativa = "S� no ambiente de teste, sem entrada externa."\n', '')
+E    +      where <built-in method replace of str object at 0x00000214312D3D20> = '[[excecao]]\nid = "PYSEC-2019-179"\npacote = "flask"\njustificativa = "S� no ambiente de teste, sem entrada externa."\nvalidade = 2026-12-31\n'.replace
+=========================== short test summary info ===========================
+FAILED tests/ci/test_excecoes.py::test_excecao_sem_justificativa_e_recusada
+1 failed in 0.11s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/ci/test_excecoes.py::test_excecao_vencida_reprova
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+

@@ -1,0 +1,26 @@
+MUTANTE ci-s-varredura-sem-redact: o comando da varredura perde o --redact: um achado sairia em claro no log do CI
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/ci/test_gitleaks.py::test_comando_da_varredura
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["At index 4 diff: '--no-banner' != '--redact'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________________ test_comando_da_varredura __________________________
+tests\ci\test_gitleaks.py:103: in test_comando_da_varredura
+    assert comando_da_varredura(Path("g"), Path("r")) == [
+E   AssertionError: assert ['g', 'git', ...s=--all', ...] == ['g', 'git', ...-banner', ...]
+E     
+E     At index 4 diff: '--no-banner' != '--redact'
+E     Right contains one more item: 'r'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/ci/test_gitleaks.py::test_comando_da_varredura - AssertionError:...
+1 failed in 0.14s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/ci/test_gitleaks.py::test_endereco_e_o_release_oficial
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+

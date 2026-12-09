@@ -2,10 +2,10 @@ MUTANTE texto-d-log-sem-saneamento DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_log_saneado.py::test_linhas_de_log_saem_escapadas[achado]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.50s
+1 passed in 0.67s
 
 $ pytest tests/integracao/test_cli.py::test_nome_externo_sai_marcado[achado]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.40s
+1 passed in 0.69s
 

@@ -1,0 +1,23 @@
+MUTANTE ci-j-dockerfile-sem-digest: o FROM do Dockerfile do mutmut volta a ser só a tag
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_imagens_fixadas.py::test_dockerfile_so_tem_imagem_por_digest
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['provas/mutmut/Dockerfile: imagem sem tag e digest: python:3.13.18-slim']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_dockerfile_so_tem_imagem_por_digest ___________________
+tests\guarda\test_imagens_fixadas.py:26: in test_dockerfile_so_tem_imagem_por_digest
+    assert not ruins, "provas/mutmut/Dockerfile: imagem sem tag e digest: " + ", ".join(ruins)
+E   AssertionError: provas/mutmut/Dockerfile: imagem sem tag e digest: python:3.13.18-slim
+E   assert not ['python:3.13.18-slim']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_imagens_fixadas.py::test_dockerfile_so_tem_imagem_por_digest
+1 failed in 0.16s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_imagens_fixadas.py::test_compose_so_tem_imagem_por_digest
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.06s
+

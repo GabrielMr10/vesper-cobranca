@@ -1,0 +1,23 @@
+MUTANTE ci-i-compose-sem-digest: a imagem do Postgres do docker-compose.yml volta a ser só a tag
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_imagens_fixadas.py::test_compose_so_tem_imagem_por_digest
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['docker-compose.yml: imagem sem tag e digest: postgres:17.12']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________________ test_compose_so_tem_imagem_por_digest ____________________
+tests\guarda\test_imagens_fixadas.py:21: in test_compose_so_tem_imagem_por_digest
+    assert not ruins, "docker-compose.yml: imagem sem tag e digest: " + ", ".join(ruins)
+E   AssertionError: docker-compose.yml: imagem sem tag e digest: postgres:17.12
+E   assert not ['postgres:17.12']
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_imagens_fixadas.py::test_compose_so_tem_imagem_por_digest
+1 failed in 0.19s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/guarda/test_imagens_fixadas.py::test_dockerfile_so_tem_imagem_por_digest
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.07s
+
