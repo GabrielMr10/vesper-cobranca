@@ -45,7 +45,7 @@ def _preparar(banco, empresa_id, *cobrancas, autorizar=True, nome="Cliente Teste
         fake.adicionar_cobranca(asaas_id, "cus_1", vencimento, status=status)
     planejar(banco, _api(fake), RelogioFixo(AGORA), empresa_id)
     if autorizar:
-        autorizar_whatsapp(banco, empresa_id, "cus_1", AGORA)
+        autorizar_whatsapp(banco, empresa_id, "cus_1", telefone, AGORA)
     return fake
 
 
@@ -190,8 +190,9 @@ def test_nao_envia_cancelado_outro_dia_email_nem_outra_empresa(banco, vesper_id,
         cliente = conexao.execute(
             sa.text(
                 "INSERT INTO clientes (empresa_id, asaas_id, nome, telefone, autorizado_whatsapp, "
-                "autorizado_whatsapp_em, atualizado_em) "
-                "VALUES (:e, 'cus_1', 'Cliente da Outra', '11988887777', true, :t, :t) RETURNING id"
+                "autorizado_whatsapp_telefone, autorizado_whatsapp_em, atualizado_em) "
+                "VALUES (:e, 'cus_1', 'Cliente da Outra', '11988887777', true, '+5511988887777', :t, :t) "
+                "RETURNING id"
             ),
             {"e": outra_empresa_id, "t": AGORA},
         ).scalar_one()
@@ -269,7 +270,11 @@ def test_vencimento_remarcado_da_etapa_mudou(banco, vesper_id):
 
 
 def test_telefone_invalido_nao_envia_e_conta_falha(banco, vesper_id):
-    fake = _preparar(banco, vesper_id, telefone="1133334444")  # fixo: o planejar inclui o WhatsApp
+    # Autorizado com o celular; depois o Asaas passou a ter um fixo (o planejar já tinha o WhatsApp).
+    # O portão do telefone vem antes do portão do número autorizado.
+    fake = _preparar(banco, vesper_id)
+    with banco.begin() as conexao:
+        conexao.execute(sa.text("UPDATE clientes SET telefone = '1133334444'"))
     enviador = EnviadorFalso()
     antes = len(fake.requisicoes)
 

@@ -28,10 +28,19 @@ class Cliente(Base):
     __table_args__ = (
         sa.UniqueConstraint("empresa_id", "asaas_id", name="uq_clientes_empresa_asaas"),
         sa.UniqueConstraint("empresa_id", "id", name="uq_clientes_empresa_id"),
+        # Autorizado <=> número e data preenchidos (migração 0003).
         sa.CheckConstraint(
-            "(autorizado_whatsapp AND autorizado_whatsapp_em IS NOT NULL) "
-            "OR (NOT autorizado_whatsapp AND autorizado_whatsapp_em IS NULL)",
+            "(autorizado_whatsapp AND autorizado_whatsapp_em IS NOT NULL "
+            "AND autorizado_whatsapp_telefone IS NOT NULL) "
+            "OR (NOT autorizado_whatsapp AND autorizado_whatsapp_em IS NULL "
+            "AND autorizado_whatsapp_telefone IS NULL)",
             name="ck_clientes_autorizacao_whatsapp",
+        ),
+        # O número autorizado é sempre um celular em E.164, como celular_e164 o devolve.
+        sa.CheckConstraint(
+            "autorizado_whatsapp_telefone IS NULL "
+            r"OR autorizado_whatsapp_telefone ~ '^\+55[1-9]{2}9[0-9]{8}$'",
+            name="ck_clientes_autorizado_whatsapp_telefone_formato",
         ),
     )
 
@@ -48,13 +57,15 @@ class Cliente(Base):
     )
     optout_email: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.false())
     atualizado_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
-    # Só os comandos autorizar-whatsapp/revogar-whatsapp mudam estes dois (nunca a sincronização).
+    # Só os comandos autorizar-whatsapp/revogar-whatsapp mudam estes três (nunca a sincronização).
     autorizado_whatsapp: Mapped[bool] = mapped_column(
         sa.Boolean, nullable=False, server_default=sa.false()
     )
     autorizado_whatsapp_em: Mapped[datetime | None] = mapped_column(
         sa.DateTime(timezone=True), nullable=True
     )
+    # O número que autorizou, em E.164: o envio só vai para ele.
+    autorizado_whatsapp_telefone: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
 
 class Cobranca(Base):

@@ -17,6 +17,7 @@ HOJE = date(2026, 3, 10)
 AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
 CABECALHO = "ENVIO FALSO — nenhuma mensagem saiu"
 TELEFONE = "11911112222"
+OUTRO_TELEFONE = "11988887777"
 CANARIO = "CANARIO-chave-asaas-7f3e"
 RODAPE = (
     "    Se já pagou, desconsidere esta mensagem. Dúvidas ou para não receber estes lembretes, "
@@ -28,7 +29,7 @@ def _ambiente(url_banco: str, chave: str = "chave-de-teste") -> dict[str, str]:
     return {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": chave}
 
 
-def _rodar(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-de-teste"):
+def _rodar(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-de-teste", celular=TELEFONE):
     saida = io.StringIO()
     codigo = main(
         list(argv),
@@ -37,6 +38,7 @@ def _rodar(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-d
         transporte=fake.transporte(),
         saida=saida,
         enviador=enviador,
+        ler_celular=lambda: celular,  # o que o operador digitaria
     )
     return codigo, saida.getvalue().splitlines()
 
@@ -77,7 +79,10 @@ def _autorizacao(banco) -> tuple:
     with banco.connect() as conexao:
         return tuple(
             conexao.execute(
-                sa.text("SELECT autorizado_whatsapp, autorizado_whatsapp_em FROM clientes")
+                sa.text(
+                    "SELECT autorizado_whatsapp, autorizado_whatsapp_telefone, autorizado_whatsapp_em "
+                    "FROM clientes"
+                )
             ).one()
         )
 
@@ -246,23 +251,69 @@ def test_autorizar_e_revogar_pelo_comando(banco, url_banco, caplog):
         CODIGO_OK,
         ["Cliente cus_1 autorizado para WhatsApp em 2026-03-10 12:00 (America/Sao_Paulo)"],
     )
-    assert _autorizacao(banco) == (True, AGORA)
+    assert _autorizacao(banco) == (True, "+5511911112222", AGORA)
     assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1", instante=AGORA + timedelta(days=1)) == (
         CODIGO_OK,
-        ["Cliente cus_1 já estava autorizado desde 2026-03-10 12:00 (America/Sao_Paulo); nada mudou"],
+        [
+            "Cliente cus_1 já estava autorizado com este número desde 2026-03-10 12:00 "
+            "(America/Sao_Paulo); nada mudou"
+        ],
     )
+    _trocar_telefone(banco, OUTRO_TELEFONE)
+    assert _rodar(
+        url_banco, fake, "autorizar-whatsapp", "cus_1", instante=AGORA + timedelta(days=1), celular=OUTRO_TELEFONE
+    ) == (
+        CODIGO_OK,
+        [
+            "Cliente cus_1 autorizado para WhatsApp em 2026-03-11 12:00 (America/Sao_Paulo). "
+            "Atenção: a autorização anterior era de outro número e foi substituída"
+        ],
+    )
+    assert _autorizacao(banco) == (True, "+5511988887777", AGORA + timedelta(days=1))
     assert _rodar(url_banco, fake, "revogar-whatsapp", "cus_1") == (
         CODIGO_OK,
         ["Autorização de WhatsApp do cliente cus_1 revogada"],
     )
-    assert _autorizacao(banco) == (False, None)
+    assert _autorizacao(banco) == (False, None, None)
     assert _rodar(url_banco, fake, "revogar-whatsapp", "cus_1") == (
         CODIGO_OK,
         ["Cliente cus_1 não estava autorizado; nada mudou"],
     )
     assert fake.requisicoes[antes:] == []  # autorizar e revogar não falam com o Asaas
-    assert TELEFONE not in caplog.text
-    assert "ana@example.com" not in caplog.text
+    for forma in (TELEFONE, "+5511911112222", OUTRO_TELEFONE, "+5511988887777", "ana@example.com"):
+        assert forma not in caplog.text
+
+
+def _trocar_telefone(banco, telefone: str) -> None:
+    """O que a sincronização faz quando o celular muda no Asaas."""
+    with banco.begin() as conexao:
+        conexao.execute(sa.text("UPDATE clientes SET telefone = :t"), {"t": telefone})
+
+
+@pytest.mark.parametrize(
+    "telefone_no_banco, digitado, mensagem",
+    [
+        (
+            "1133334444",
+            TELEFONE,
+            "Cliente cus_1 não tem celular válido no Asaas: corrija o telefone no Asaas e rode "
+            "`vesper-cobranca planejar` antes de autorizar. Nada mudou",
+        ),
+        (TELEFONE, "1133334444", "O número digitado não é um celular brasileiro válido. Nada mudou"),
+        (
+            TELEFONE,
+            OUTRO_TELEFONE,
+            "O número digitado não é o celular do cliente cus_1 no Asaas. Se o Asaas estiver errado, "
+            "corrija lá e rode `vesper-cobranca planejar` antes de autorizar. Nada mudou",
+        ),
+    ],
+)
+def test_recusas_pelo_comando_saem_com_2(banco, url_banco, telefone_no_banco, digitado, mensagem):
+    fake = _preparar(url_banco, autorizar=False)
+    _trocar_telefone(banco, telefone_no_banco)
+
+    assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1", celular=digitado) == (CODIGO_USO, [mensagem])
+    assert _autorizacao(banco) == (False, None, None)
 
 
 @pytest.mark.parametrize("comando", ["autorizar-whatsapp", "revogar-whatsapp"])
@@ -275,7 +326,7 @@ def test_cliente_inexistente_sai_com_2(banco, url_banco, comando):
     assert linhas == [
         "Cliente cus_nao_existe não encontrado no banco: rode `vesper-cobranca planejar` antes"
     ]
-    assert _autorizacao(banco) == (False, None)
+    assert _autorizacao(banco) == (False, None, None)
 
 
 @pytest.mark.parametrize(
@@ -288,7 +339,7 @@ def test_autorizacao_exige_um_id(banco, url_banco, argv):
 
     assert codigo == CODIGO_USO
     assert linhas[0].startswith("Uso inválido:")
-    assert _autorizacao(banco) == (False, None)
+    assert _autorizacao(banco) == (False, None, None)
 
 
 def test_chave_nao_aparece_na_saida_do_enviar(banco, url_banco, capsys, caplog):
