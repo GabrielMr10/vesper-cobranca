@@ -1,9 +1,9 @@
 # Spec — Vesper Cobrança, Incremento 2.1: autorização de WhatsApp presa ao NÚMERO
 
-Junta o prompt do dono (achado M10 do PR #2), as respostas 1–7 de 2026-12-08 e os três detalhes
-que propus depois delas. A seção "Pontos para aprovação" traz o que decidi sozinho ao desenhar o
-incremento; nada dela vira código antes da aprovação do dono. Em caso de conflito, valem as
-seções "Decisões" e "Pontos para aprovação" (depois de aprovados).
+Junta o prompt do dono (achado M10 do PR #2), as respostas 1–7 de 2026-12-08, os três detalhes
+que propus depois delas e os pontos N1–N8. O dono aprovou tudo em 2026-12-08, com os três ajustes
+da seção "Ajustes do dono na aprovação", que **prevalecem** sobre N2 e N8 e sobre qualquer outro
+trecho desta spec.
 
 ## Objetivo
 Hoje a autorização de WhatsApp vale para o **cliente**. Se o celular muda no Asaas, o número novo
@@ -116,6 +116,24 @@ Os três detalhes que propus depois das respostas:
 - **N8. Downgrade.** Volta ao esquema da 0002 mantendo flag e data (o CHECK antigo aceita) e
   perde o número. Um upgrade depois disso revoga de novo, pela regra do item 1.
 
+## Ajustes do dono na aprovação (2026-12-08)
+- **A1 (amplia N2).** **Nenhum** erro de uso repete o que foi digitado, em todos os comandos e
+  tipos de erro (argumentos a mais, comando desconhecido, argumento faltando etc.). A mensagem
+  diz só o tipo do erro e mostra a linha de uso, sem os valores. Teste parametrizado com um
+  número de celular em cada posição possível da linha de comando: o número nunca aparece na
+  saída nem no log.
+  - Consequência que decidi: um número no lugar do id (`autorizar-whatsapp 11999990000`) não é
+    erro para o argparse e cairia em "cliente 11999990000 não encontrado". Por isso o id do
+    cliente passa a ter de seguir o formato do Asaas, `cus_` seguido de letras, dígitos ou `_`;
+    fora disso, é erro de uso, sem o valor.
+- **A2 (substitui N8).** O downgrade da 0003 também **revoga** as autorizações (flag `false`,
+  data nula), além de remover o número. Com o código anterior, flag e data sem número voltariam a
+  valer para o cliente, que é o buraco que o M10 fecha. O downgrade informa a quantidade revogada
+  como o upgrade. Teste do downgrade: nenhuma autorização sobrevive.
+- **A3.** O leitor do celular injetável existe **só** como parâmetro de `main()`. Nenhum
+  argumento, variável de ambiente ou arquivo ativa outro leitor. Um teste prova que o ponto de
+  entrada real (`executar`) usa sempre a leitura pelo terminal.
+
 ## Critérios de aceite (todos com evidência)
 - **CA1.** Telefone mudou no Asaas depois da autorização: não envia, motivo
   `telefone_mudou_desde_autorizacao`, saída 1, até reautorizar. Reautorizado com o número novo,
@@ -126,8 +144,9 @@ Os três detalhes que propus depois das respostas:
   novos. O mesmo número com outra formatação conta como o mesmo.
 - **CA4.** Revogar limpa flag, número e data.
 - **CA5.** Migração: autorizações antigas sem número ficam revogadas, e a quantidade é informada;
-  os CHECKs recusam os estados incoerentes e os números fora do formato; downgrade para 0002 e
-  upgrade de novo, com o esquema igual ao dos modelos.
+  os CHECKs recusam os estados incoerentes e os números fora do formato; o downgrade para 0002
+  revoga as autorizações (nenhuma sobrevive) e o upgrade de novo deixa o esquema igual ao dos
+  modelos (A2).
 - **CA6.** Corrida entre os portões e a reserva, a mensagem não sai:
   - **forma 1, o número autorizado muda:** revogação; reautorização com outro número; e
     reautorização com outro número seguida da volta do telefone ao texto antigo (N1);
@@ -135,8 +154,10 @@ Os três detalhes que propus depois das respostas:
     estava.
 - **CA7.** A sincronização não altera nenhum campo de autorização, nem quando muda o telefone.
 - **CA8.** Nenhum log ou saída com telefone, inclusive o autorizado e o digitado: em todos os
-  ramos de `autorizar-whatsapp` e `revogar-whatsapp`, no erro de uso com argumentos a mais (N2),
-  no `enviar` com `telefone_mudou_desde_autorizacao` e no aviso da migração.
+  ramos de `autorizar-whatsapp` e `revogar-whatsapp`, em **todo** erro de uso, com o número em
+  qualquer posição da linha de comando (A1), no `enviar` com `telefone_mudou_desde_autorizacao` e
+  nos avisos da migração. O ponto de entrada real (`executar`) lê o celular sempre pelo terminal,
+  sem eco; nenhum argumento, variável de ambiente ou arquivo troca o leitor (A3).
 
 ## Provas exigidas
 - **P1.** Mutação manual, vermelho por asserção do teste-alvo com o sintoma declarado e verde
@@ -169,7 +190,11 @@ menos:
   estrita (os 67 DDDs);
 - `autorizar-whatsapp` só roda em terminal interativo;
 - o número autorizado fica gravado no banco, como `clientes.telefone` já fica;
-- o downgrade perde o número (N8).
+- o downgrade da 0003 revoga as autorizações (A2): depois de um downgrade, todo cliente precisa
+  reautorizar;
+- o leitor injetável do celular só existe como parâmetro de `main()`, para os testes; o
+  `executar` (o comando instalado) lê sempre do terminal, sem eco (A3);
+- o id do cliente nos comandos de autorização tem de seguir o formato do Asaas (`cus_…`) (A1).
 
 7. O que quebra se estiver errado.
 

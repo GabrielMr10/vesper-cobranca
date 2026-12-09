@@ -37,6 +37,9 @@ container; Postgres 17 (Docker local, service no CI); GitHub Actions.
 - Padrão do CHECK de formato, exatamente: `^\+55[1-9]{2}9[0-9]{8}$`.
 - Motivo do portão novo, exatamente: `telefone_mudou_desde_autorizacao`, com `falha=True` (saída
   1) e detalhe `cliente=<id Asaas>`.
+- **Erro de uso nunca repete o que foi digitado** (ajuste A1 da spec): só o tipo do erro e a
+  linha de uso. O id do cliente segue `^cus_[A-Za-z0-9_]+$`; fora disso, erro de uso.
+- O leitor do celular injetável existe só como parâmetro de `main()` (ajuste A3).
 - Códigos de saída do `autorizar-whatsapp`: `0` autorizado (novo, mesmo número ou outro número);
   `2` toda recusa (cliente inexistente, sem celular válido, digitado inválido, número diferente,
   sem terminal, entrada cancelada, uso inválido); `1` só banco indisponível ou erro inesperado.
@@ -154,9 +157,11 @@ def test_portao_numero_autorizado(destino, autorizado, esperado):
   - `test_downgrade_para_0002_e_upgrade_de_volta(banco, vesper_id, caplog)`, com o upgrade num
     `finally`, como no teste da 0002:
     - um cliente autorizado com número; downgrade para `0002`;
-    - a coluna sumiu, o CHECK antigo existe e o de formato não; a linha fica `(True, AGORA)`;
+    - a coluna sumiu, o CHECK antigo existe e o de formato não;
+    - **nenhuma autorização sobrevive (A2):** a linha fica `(False, None)`, e o log diz
+      `migracao_0003_downgrade autorizacoes_whatsapp_revogadas=1`;
     - upgrade para head: `compare_metadata(...) == []`, a linha fica `(False, None, None)` e o
-      log diz `autorizacoes_whatsapp_revogadas=1` (N8).
+      log do upgrade diz `autorizacoes_whatsapp_revogadas=0`.
 - [ ] **Step 2: testes da autorização (`test_autorizacao.py`, reescrito).** O cliente `cus_1`
   tem telefone `TELEFONE`.
   - `test_autorizar_grava_numero_normalizado_e_instante`: `autorizar(..., "(11) 99999-0000", AGORA)`
@@ -248,7 +253,9 @@ def test_portao_numero_autorizado(destino, autorizado, esperado):
        - `ck_clientes_autorizado_whatsapp_telefone_formato`:
          `autorizado_whatsapp_telefone IS NULL OR autorizado_whatsapp_telefone ~ '^\+55[1-9]{2}9[0-9]{8}$'`.
 
-    O `downgrade` desfaz: os dois CHECKs, a coluna e o CHECK antigo da 0002.
+    O `downgrade` primeiro revoga (A2): o mesmo `UPDATE`, contando as linhas, e
+    `log.warning("migracao_0003_downgrade autorizacoes_whatsapp_revogadas=%d", n)`. Depois remove
+    os dois CHECKs e a coluna e recria o CHECK antigo da 0002.
   - **`autorizar_whatsapp`**, numa transação:
     1. `SELECT telefone, autorizado_whatsapp, autorizado_whatsapp_telefone, autorizado_whatsapp_em … FOR UPDATE`;
     2. sem linha: `ClienteNaoEncontrado`;
@@ -284,7 +291,14 @@ def test_portao_numero_autorizado(destino, autorizado, esperado):
   `sys.stdin.isatty()` é falso.
   - Mensagem sem terminal: `autorizar-whatsapp pergunta o celular e só roda num terminal interativo; o número não é aceito por argumento nem por entrada redirecionada. Nada mudou`.
   - Mensagem de cancelamento (`EOFError`, `KeyboardInterrupt`): `Autorização cancelada. Nada mudou`.
-  - Erro de "argumentos a mais": `Uso inválido: argumentos a mais (não mostrados)`.
+  - Erro de uso (A1): `Uso inválido: <tipo>`, seguido da linha de uso, nunca com o que foi
+    digitado. Os tipos, por ordem de detecção na mensagem do argparse:
+    - `unrecognized arguments` → `argumentos a mais`;
+    - `invalid choice` → `comando desconhecido`;
+    - `the following arguments are required` → `faltam argumentos`;
+    - qualquer outra → `argumentos inválidos`;
+    - o id fora de `^cus_[A-Za-z0-9_]+$`, conferido depois do parse →
+      `id do cliente fora do formato do Asaas (cus_...)`.
 
 - [ ] **Step 1: testes (`test_cli_autorizacao.py`).** O leitor injetado registra cada chamada.
   - `test_cliente_sem_celular_nao_pergunta_o_numero`: telefone `FIXO`, código 2, a mensagem
@@ -301,18 +315,43 @@ def test_portao_numero_autorizado(destino, autorizado, esperado):
     Sempre código 2 e nada muda.
   - `test_telefone_mudou_enquanto_o_operador_digitava`: o leitor faz `UPDATE telefone =
     OUTRO_TELEFONE` e devolve `TELEFONE`. Código 2, mensagem `NUMERO_DIFERENTE`, nada muda.
-  - `test_numero_como_argumento_nao_aparece_na_saida`: argv
-    `["autorizar-whatsapp", "cus_1", "11999990000"]`. Código 2, a primeira linha é
-    `Uso inválido: argumentos a mais (não mostrados)`, nenhuma forma do número na saída.
+  - `test_numero_em_qualquer_posicao_nao_aparece(argv, tipo, capsys, caplog)` (A1),
+    parametrizado com `N` em `"11999990000"`, `"+5511999990000"` e `"(11) 99999-0000"`, em cada
+    posição:
+    - `[N]` → `comando desconhecido`;
+    - `[N, "planejar"]` → `comando desconhecido`;
+    - `["planejar", N]`, `["enviar", N]`, `["autorizar-whatsapp", "cus_1", N]` e
+      `["revogar-whatsapp", "cus_1", N]` → `argumentos a mais`;
+    - `["autorizar-whatsapp", N]`, `["revogar-whatsapp", N]` e
+      `["autorizar-whatsapp", "--", N]` → `id do cliente fora do formato do Asaas (cus_...)`;
+    - `[]` e `["autorizar-whatsapp"]` (sem o número) → `faltam argumentos`.
+
+    Código 2; as linhas são `Uso inválido: <tipo>` e a linha de uso; nenhuma forma de número na
+    saída, no `capsys` nem no log; o leitor nunca é chamado; nada muda no banco.
   - `test_leitor_do_terminal_usa_getpass(monkeypatch)`: `sys.stdin` com `isatty() == True` e
     `getpass.getpass` falso, que guarda o prompt. Devolve o valor, o prompt é
     `PERGUNTA_CELULAR`, e ele não tem dígitos.
+  - `test_executar_chama_main_sem_leitor(monkeypatch)` (A3): troca `cli.main` por um espião;
+    `executar()` chama `main()` sem nenhum argumento (logo sem `ler_celular`).
+  - `test_executar_le_o_celular_pelo_terminal(monkeypatch, banco, url_banco)` (A3):
+    - `load_dotenv`, `find_dotenv` e `configurar_log` de `cli` viram no-op (o `.env` real nunca é
+      lido);
+    - o ambiente tem só as variáveis do teste, mais `VESPER_CELULAR=11999990000` e
+      `CELULAR=11999990000`, para mostrar que variável nenhuma é lida;
+    - **sem terminal:** `sys.stdin = io.StringIO(TELEFONE + "\n")` e
+      `sys.argv = ["vesper-cobranca", "autorizar-whatsapp", "cus_1"]`. `executar()` termina com
+      `SystemExit(2)`, a mensagem sem terminal e nada muda;
+    - **com terminal:** um `sys.stdin` com `isatty() == True` e um `getpass.getpass` falso que
+      devolve `TELEFONE` e guarda o prompt. `executar()` termina com `SystemExit(0)`, o
+      `getpass` foi chamado uma vez com `PERGUNTA_CELULAR`, e o cliente fica autorizado com
+      `+5511999990000`.
   - `test_saida_e_log_sem_telefone_em_todos_os_ramos(capsys, caplog)`: roda cada ramo do
     `autorizar-whatsapp` e do `revogar-whatsapp` com `caplog` em DEBUG. Nenhuma forma de número
     aparece na saída, no `capsys` nem no log.
 - [ ] **Step 2:** `uv run pytest tests/integracao/test_cli_autorizacao.py -q`. Expected: FAIL
   (o leitor é chamado antes de conferir o cliente; sem terminal ainda chama o `getpass`; o erro
-  de uso repete o número).
+  de uso repete o número; um número no lugar do id cai em "cliente não encontrado" com o
+  número).
 - [ ] **Step 3: implementar.**
   - **Ordem do ramo `autorizar-whatsapp`:**
     1. `conferir_cliente_para_autorizar`;
@@ -320,8 +359,9 @@ def test_portao_numero_autorizado(destino, autorizado, esperado):
     3. `autorizar_whatsapp`.
   - **Leitura do celular:** `EOFError` ou `KeyboardInterrupt` vira cancelamento, com código 2.
     `_SemTerminal` também sai com código 2.
-  - **Argumentos a mais:** `_Argumentos.error` troca toda mensagem que começa com
-    `unrecognized arguments:` por `argumentos a mais (não mostrados)`.
+  - **Erros de uso (A1):** `_Argumentos.error` nunca guarda a mensagem do argparse, só o tipo
+    detectado. `main` imprime `Uso inválido: <tipo>` e a linha de uso. O formato do id é
+    conferido logo depois do parse.
   - **README:** o `autorizar-whatsapp` pergunta o celular, que precisa ser o do Asaas (se o Asaas
     estiver errado, corrigir lá e rodar `planejar`); reautorizar; revogar; só em terminal; a
     migração revoga as autorizações antigas.
