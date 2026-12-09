@@ -48,6 +48,8 @@ only_mutate = [
     "src/vesper_cobranca/envio/link.py",
     "src/vesper_cobranca/envio/modelos.py",
     "src/vesper_cobranca/envio/portoes.py",
+    # Segurança, PR A: saneamento do texto externo
+    "src/vesper_cobranca/saneamento.py",
 ]
 # Só testes unitários: o container não tem Postgres. test_rodar_provas.py testa a ferramenta da P1
 # (provas/, fora da imagem do mutmut), não os módulos mutados.
