@@ -124,3 +124,20 @@ def test_texto_legitimo_sai_igual_no_log(banco, url_banco, log_real, texto):
     [linha] = _com_evento(fluxo, "registro_rejeitado")
     assert _mensagem(linha) == f"registro_rejeitado asaas_id=pay_{texto} motivo=cliente_ausente"
     _linhas_fisicas(fluxo)
+
+
+def test_status_desconhecido_sai_escapado_uma_vez_so(banco, url_banco, log_real):
+    fluxo, _ = log_real
+    fake = FakeAsaas()
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
+    fake.adicionar_cobranca("pay_1", "cus_1", HOJE, status="PEND\u202eING")
+
+    assert _rodar(url_banco, fake, "planejar") == CODIGO_FALHA
+
+    # O U+202E de verdade sai com uma barra só (N2); duas barras seriam o texto literal.
+    linhas = _com_evento(fluxo, "status_desconhecido")
+    assert linhas
+    assert {_mensagem(linha) for linha in linhas} == {
+        r"status_desconhecido cobranca=pay_1 status='PEND\u202eING'"
+    }
+    _linhas_fisicas(fluxo)

@@ -8,6 +8,7 @@ import logging
 
 import pytest
 
+from vesper_cobranca.saneamento import FormatoDeLogSaneado
 from vesper_cobranca.status import MAPA_STATUS_ASAAS, StatusInterno, StatusMapeado, mapear_status
 
 EM_ABERTO = StatusInterno.EM_ABERTO
@@ -100,6 +101,17 @@ def test_mensagem_exata_do_alerta_de_desconhecido(status, mensagem, caplog):
     caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
     mapear_status(status, apagada=False, cobranca_id="pay_9")
     assert [r.getMessage() for r in _registros_de_alerta(caplog)] == [mensagem]
+
+
+def test_status_desconhecido_sai_escapado_uma_vez_so_no_log(caplog):
+    # N2: só o formatador do log escapa. Um repr antes dele faria o U+202E de verdade sair com
+    # duas barras, igual ao texto literal com a barra.
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+    mapear_status("PEND\u202eING", apagada=False, cobranca_id="pay_9")
+    [registro] = _registros_de_alerta(caplog)
+    assert FormatoDeLogSaneado("%(message)s").format(registro) == (
+        r"status_desconhecido cobranca=pay_9 status='PEND\u202eING'"
+    )
 
 
 def test_mensagem_exata_do_aviso_de_conhecido_nao_cobravel(caplog):

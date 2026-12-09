@@ -57,7 +57,10 @@ def mapear_status(status_asaas: str | None, *, apagada: bool, cobranca_id: str) 
         return StatusMapeado(StatusInterno.CANCELADA, desconhecido=False)
     interno = MAPA_STATUS_ASAAS.get(status_asaas) if status_asaas is not None else None
     if interno is None:
-        exibicao = "<ausente>" if status_asaas is None else repr(status_asaas)
+        # Entre aspas, para um espaço nas pontas aparecer. Sem repr: quem escapa é o formatador do
+        # log, uma vez só (um repr antes faria um caractere invisível sair com a barra dobrada,
+        # igual ao texto literal).
+        exibicao = "<ausente>" if status_asaas is None else f"'{status_asaas}'"
         log.error("status_desconhecido cobranca=%s status=%s", cobranca_id, exibicao)
         return StatusMapeado(StatusInterno.BLOQUEADA, desconhecido=True)
     if interno is StatusInterno.BLOQUEADA:
