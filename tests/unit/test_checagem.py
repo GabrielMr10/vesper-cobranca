@@ -3,11 +3,15 @@
 import logging
 from datetime import date, timedelta
 
+import httpx
 import pytest
 
-from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas
+from tests.ids_externos import MARCADOR, fora_do_formato
+from vesper_cobranca.asaas.api import ApiAsaas
+from vesper_cobranca.asaas.erros import CobrancaNaoEncontrada, FalhaAsaas, IdForaDoFormato
 from vesper_cobranca.asaas.modelos import CobrancaAsaas
 from vesper_cobranca.checagem import Decisao, Motivo, decidir_com_checagem
+from vesper_cobranca.config import URL_SANDBOX, Segredo
 from vesper_cobranca.regra import Canal, ClienteParaRegra, Etapa, LembreteDoDia
 from vesper_cobranca.status import StatusInterno, StatusMapeado
 
@@ -280,3 +284,47 @@ def test_status_desconhecido_na_checagem_loga_o_id_da_cobranca(caplog):
     decidir_com_checagem(LeitorStub(_atual("STATUS_NOVO")), "pay_1", CLIENTE, HOJE)
     erros = [r.getMessage() for r in caplog.records if r.name == "vesper_cobranca.status"]
     assert erros == ["status_desconhecido cobranca=pay_1 status='STATUS_NOVO'"]
+
+
+# Segurança, PR dos ids: quando a reconsulta recusa o id, nem a decisão nem o log o repetem.
+ID_RUIM = fora_do_formato("pay_")["barra"]
+
+
+def test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id(caplog):
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+
+    decisao = decidir_com_checagem(LeitorStub(erro=IdForaDoFormato()), ID_RUIM, CLIENTE, HOJE)
+
+    assert decisao == Decisao(None, (), Motivo.ID_FORA_DO_FORMATO, None, True, None, None)
+    assert [r.getMessage() for r in caplog.records] == [
+        "cobranca_nao_planejada cobranca=None motivo=id_fora_do_formato detalhe=None"
+    ]
+    assert MARCADOR not in caplog.text
+    assert all(MARCADOR not in str(r.args) for r in caplog.records)
+
+
+# O par: o `None` no lugar do id é só para o id fora do formato. Um id válido continua na decisão.
+def test_id_valido_continua_na_decisao_quando_a_consulta_falha(caplog):
+    caplog.set_level(logging.DEBUG, logger="vesper_cobranca")
+
+    decisao = decidir_com_checagem(LeitorStub(erro=FalhaAsaas("timeout")), "pay_1", CLIENTE, HOJE)
+
+    assert (decisao.asaas_id, decisao.motivo, decisao.detalhe) == ("pay_1", Motivo.FALHA_CONSULTA, "timeout")
+    assert [r.getMessage() for r in caplog.records] == [
+        "cobranca_nao_planejada cobranca=pay_1 motivo=falha_na_consulta detalhe=timeout"
+    ]
+
+
+def test_checagem_com_a_api_de_verdade_nao_faz_requisicao():
+    vistas: list[httpx.Request] = []
+
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        vistas.append(requisicao)
+        return httpx.Response(404)
+
+    api = ApiAsaas(URL_SANDBOX, Segredo("chave-de-teste"), transporte=httpx.MockTransport(responder))
+
+    decisao = decidir_com_checagem(api, ID_RUIM, CLIENTE, HOJE)
+
+    assert decisao == Decisao(None, (), Motivo.ID_FORA_DO_FORMATO, None, True, None, None)
+    assert vistas == []

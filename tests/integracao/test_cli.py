@@ -397,3 +397,22 @@ def test_texto_legitimo_sai_igual(banco, url_banco, nome):
 
     assert codigo == CODIGO_OK
     assert f"pay_1 | {nome} | R$ 1.234,50 | {HOJE.isoformat()} | D0 | whatsapp | novo" in saida.split("\n")
+
+
+# Segurança, PR dos ids: a segunda barreira no terminal do `planejar`. Com a validação da
+# sincronização desligada, a reconsulta recusa o id, e a linha sai com o número interno.
+def test_segunda_barreira_no_planejar_sai_sem_o_id(banco, url_banco, monkeypatch):
+    monkeypatch.setattr("vesper_cobranca.asaas.modelos.id_de_cobranca_valido", lambda valor: True)
+    id_ruim = fora_do_formato("pay_")["barra"]
+    fake = _fake(("pay_1", HOJE), (id_ruim, HOJE))
+
+    codigo, saida = _rodar(url_banco, fake)
+
+    with banco.connect() as conexao:
+        interno = conexao.execute(
+            sa.text("SELECT id FROM cobrancas WHERE asaas_id = :a"), {"a": id_ruim}
+        ).scalar_one()
+    assert codigo == CODIGO_FALHA
+    assert f"- | id_fora_do_formato | cobranca_interna={interno}" in saida.split("\n")
+    assert MARCADOR not in saida
+    assert consultas_de_cobranca(fake) == [b"/v3/payments/pay_1"]

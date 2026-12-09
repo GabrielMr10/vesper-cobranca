@@ -10,6 +10,7 @@ import sqlalchemy as sa
 
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.ids_externos import CASOS, MARCADOR, NAO_VAI_AO_BANCO, fora_do_formato
 from tests.integracao.id_no_banco import consultas_de_cobranca, lembrete_de_whatsapp, trocar_id_da_cobranca
 from tests.textos_externos import IDS_FORA_DO_ASCII, MALICIOSOS, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
@@ -461,3 +462,50 @@ def test_texto_externo_proibido_ou_longo_sai_com_1(banco, url_banco, caplog, cas
     assert linhas_com_barrado(saida) == []
     assert f"motivo={motivo}" in caplog.text
     assert _envios(banco) == []
+
+
+# Segurança, PR dos ids (CA2 e CA5): o id fora do formato lido do banco chega à reconsulta, que o
+# recusa. Nenhuma requisição, nenhum envio, falha visível, e o valor não é repetido.
+ID_RUIM = fora_do_formato("pay_")["barra"]
+_GUARDADOS_NO_BANCO = [caso for caso in CASOS if caso not in NAO_VAI_AO_BANCO]
+
+
+@pytest.mark.parametrize("caso", _GUARDADOS_NO_BANCO)
+def test_id_fora_do_formato_no_banco_nao_consulta_nem_envia(banco, url_banco, caso):
+    fake, lembrete, antes = _linha_antiga(banco, url_banco, fora_do_formato("pay_")[caso], autorizar=True)
+    enviador = EnviadorFalso()
+
+    codigo, saida = _rodar_cru(url_banco, fake, "enviar", enviador=enviador)
+
+    assert codigo == CODIGO_FALHA
+    assert f"{lembrete} | - | D0 | id_fora_do_formato | -" in saida.split("\n")
+    assert MARCADOR not in saida
+    assert consultas_de_cobranca(fake, antes) == []
+    assert _envios(banco) == []
+    assert enviador.chamadas == []
+
+
+# O par (condição do dono): o `-` é só para o id fora do formato. Um id válido continua aparecendo.
+def test_id_valido_continua_aparecendo_quando_a_consulta_falha(banco, url_banco):
+    fake = _preparar(url_banco, "pay_1")
+    lembrete = lembrete_de_whatsapp(banco, "pay_1")
+    fake.falhar("cobranca", "timeout", na_chamada=2, cobranca_id="pay_1")  # a 1ª consulta foi a do planejar
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar")
+
+    assert codigo == CODIGO_FALHA
+    assert f"{lembrete} | pay_1 | D0 | falha_na_consulta | timeout" in linhas
+
+
+# Review Focus 3: um id ruim entre bons não para os outros lembretes.
+def test_um_id_fora_do_formato_nao_para_os_outros(banco, url_banco):
+    fake = _preparar(url_banco, "pay_1", "pay_2")
+    ruim, bom = lembrete_de_whatsapp(banco, "pay_1"), lembrete_de_whatsapp(banco, "pay_2")
+    trocar_id_da_cobranca(banco, "pay_1", ID_RUIM)
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar")
+
+    assert codigo == CODIGO_FALHA
+    assert f"{ruim} | - | D0 | id_fora_do_formato | -" in linhas
+    assert f"{bom} | pay_2 | D0 | vesper_vencimento_hoje | falso-1" in linhas
+    assert _envios(banco) == ["enviado"]
