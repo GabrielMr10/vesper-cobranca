@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 44acb69..c7f7fa3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -55,7 +55,7 @@ jobs:
+         run: uv sync --frozen
+ 
+       - name: Testes (sem os marcados sandbox)
+-        run: uv run --frozen pytest
++        run: uv run pytest
+ 
+       - name: Testes deixados de fora pelo marcador sandbox (só coleta, não executa)
+         run: |

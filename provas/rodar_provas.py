@@ -502,6 +502,31 @@ MUTANTES: dict[str, Mutante] = {
         ("ci.yml: passo com continue-on-error (job segredos, passo 4)",),
         verdes_com_mutante=(HISTORICO_INTEIRO,),  # o checkout continua com o histórico inteiro
     ),
+    # PR feat/ci-frozen-e-gitleaks.
+    "ci-ab-testes-sem-frozen": Mutante(
+        "o job testes volta a rodar uv run pytest sem --frozen: o uv pode resolver as dependências de novo no CI",
+        (COMANDOS_DOS_JOBS,),
+        ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
+        verdes_com_mutante=(f"{WORKFLOWS}[run_sem_expressao]",),  # o comando não tem ${{ }}
+    ),
+    "ci-ac-chave-sem-cifrao-nao-conferida": Mutante(
+        "a prova da regra volta a procurar a chave inteira: a forma com $ impressa sem ele passa (M8)",
+        (f"{GITLEAKS}::test_chave_com_cifrao_impressa_sem_ele_reprova[sandbox-saida-sem_cifrao]",),
+        ("assert (0, ['regra a...da redigida']) == (1, ['a saída...ve em claro'])",),
+        verdes_com_mutante=(f"{GITLEAKS}::test_chave_em_claro_reprova",),  # a chave inteira ainda é pega
+    ),
+    "ci-ad-varredura-sem-merges": Mutante(
+        "a varredura perde o --diff-merges=first-parent: o que entra só num commit de merge não é varrido (M19)",
+        (f"{GITLEAKS}::test_comando_da_varredura",),
+        ("At index 6 diff: '--log-opts=--all' != '--log-opts=--all --diff-merges=first-parent'",),
+        verdes_com_mutante=(f"{GITLEAKS}::test_na_prova_uma_chave_so_entra_pelo_commit_de_merge",),
+    ),
+    "ci-ae-varredura-aprova-erro-do-git": Mutante(
+        "o varrer volta a confiar só no código e no relatório: com o git recusando a opção, 0 commits varridos passam",
+        (f"{GITLEAKS}::test_varrer_reprova_quando_o_git_recusa_a_opcao",),
+        ("assert (0, 'varredur...enhum achado') == (1, 'varredur... o histórico')",),
+        verdes_com_mutante=(f"{GITLEAKS}::test_achado_sai_mesmo_com_erro_na_saida",),  # o achado ainda reprova
+    ),
 }
 
 

@@ -60,9 +60,9 @@ COMANDOS = {
         "  exit 1\n"
         "fi",
         "uv sync --frozen",
-        "uv run pytest",
+        "uv run --frozen pytest",
         "set +e\n"
-        "uv run pytest --collect-only -q -m sandbox\n"
+        "uv run --frozen pytest --collect-only -q -m sandbox\n"
         "rc=$?\n"
         "# 5 = nenhum teste coletado (antes de existirem testes de sandbox)\n"
         'if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi',

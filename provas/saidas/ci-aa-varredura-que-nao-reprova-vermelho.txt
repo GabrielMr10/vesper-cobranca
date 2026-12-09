@@ -13,7 +13,7 @@ E   AssertionError: ci.yml: passo com continue-on-error (job segredos, passo 4)
 E   assert not ['ci.yml: passo com continue-on-error (job segredos, passo 4)']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[sem_desligamento]
-1 failed in 0.23s
+1 failed in 0.19s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_o_job_que_varre_segredos_baixa_o_historico_inteiro

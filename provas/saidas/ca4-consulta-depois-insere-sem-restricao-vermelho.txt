@@ -88,9 +88,9 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[11] _______________
 tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
     assert duplicados == []
-E   AssertionError: assert [(1, 'D0', 'w...ail', 2), ...] == []
+E   AssertionError: assert [(3, 'D0', 'w...app', 2), ...] == []
 E     
-E     Left contains 8 more items, first extra item: (1, 'D0', 'whatsapp', 2)
+E     Left contains 8 more items, first extra item: (3, 'D0', 'whatsapp', 2)
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[12] _______________
 tests\integracao\test_concorrencia.py:60: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -409,5 +409,5 @@ FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_na
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[47]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[48]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[49]
-50 failed in 10.55s
+50 failed in 6.98s
 

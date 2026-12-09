@@ -16,11 +16,11 @@ E     At index 0 diff: None != 0
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_o_job_que_varre_segredos_baixa_o_historico_inteiro
-1 failed in 0.27s
+1 failed in 0.20s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[checkout_sem_credencial]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.13s
+1 passed in 0.08s
 

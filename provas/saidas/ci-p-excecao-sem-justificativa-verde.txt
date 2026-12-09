@@ -2,10 +2,10 @@ MUTANTE ci-p-excecao-sem-justificativa DESFEITO: os mesmos testes TÊM de PASSAR
 $ pytest tests/ci/test_excecoes.py::test_excecao_sem_justificativa_e_recusada
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.07s
+1 passed in 0.04s
 
 $ pytest tests/ci/test_excecoes.py::test_excecao_vencida_reprova
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.07s
+1 passed in 0.03s
 

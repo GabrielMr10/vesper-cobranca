@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
@@ -10,8 +11,8 @@ import pytest
 from ci import gitleaks
 from ci.gitleaks import (
     avaliar_varredura,
-    CONFIGURACAO, HashDiferente, SemBinario, avaliar_prova, chaves_falsas, comando_da_varredura,
-    conferir_sha256, endereco, instalar, plataforma, sem_justificativa,
+    CONFIGURACAO, SO_NO_MERGE, HashDiferente, SemBinario, avaliar_prova, chaves_falsas, comando_da_varredura,
+    conferir_sha256, endereco, instalar, montar_repositorio_da_prova, plataforma, sem_justificativa,
 )
 
 
@@ -99,10 +100,12 @@ def test_arquivo_sem_o_binario_na_raiz_e_recusado(tmp_path, monkeypatch):
     assert motivo(lambda: instalar(tmp_path / "d", "linux_x64", lambda _: conteudo)) == "SemBinario: o arquivo não traz gitleaks na raiz"
 
 
-# Alvo do mutante ci-s.
+# Alvo dos mutantes ci-s e ci-ad. Sem o --diff-merges=first-parent, o git log não mostra o que
+# muda dentro de um commit de merge, e o gitleaks não vê o que entrou só ali.
 def test_comando_da_varredura():
     assert comando_da_varredura(Path("g"), Path("r")) == [
-        "g", "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner", "--log-opts=--all", "--exit-code", "1", "r",
+        "g", "git", "--config", str(CONFIGURACAO), "--redact", "--no-banner",
+        "--log-opts=--all --diff-merges=first-parent", "--exit-code", "1", "r",
     ]
     assert comando_da_varredura(Path("g"), Path("r"), Path("s.json"))[-5:] == ["--report-format", "json", "--report-path", "s.json", "r"]
 
@@ -118,6 +121,26 @@ def _forma_de(chave: str) -> str:
 
 
 TODAS = ["formato_antigo", "formato_antigo_sem_cifrao", "producao", "producao_sem_cifrao", "sandbox", "sandbox_sem_cifrao"]
+
+
+def _git_da_prova(repositorio: Path, *argumentos: str) -> list[str]:
+    saida = subprocess.run(["git", *argumentos], cwd=repositorio, check=True, capture_output=True, text=True).stdout
+    return [linha for linha in saida.split("\n") if linha]
+
+
+# A prova da regra com o binário de verdade (provar-regra, no CI) só pega a chave SO_NO_MERGE se a
+# varredura enxergar o commit de merge. Aqui se confere que ela entra só por ele. Só nomes de
+# arquivo entram nas asserções.
+def test_na_prova_uma_chave_so_entra_pelo_commit_de_merge(tmp_path):
+    montar_repositorio_da_prova(tmp_path, chaves_falsas())
+    arquivos = {f"{nome}.txt" for nome in TODAS}
+    pais = _git_da_prova(tmp_path, "rev-list", "--parents", "-n", "1", "HEAD")[0].split()[1:]
+    na_ponta = set(_git_da_prova(tmp_path, "ls-tree", "--name-only", "HEAD")) & arquivos
+    fora_dos_merges = set(_git_da_prova(tmp_path, "log", "--all", "--no-merges", "--name-only", "--format=")) & arquivos
+    assert SO_NO_MERGE in TODAS
+    assert len(pais) == 2
+    assert na_ponta == arquivos
+    assert fora_dos_merges == arquivos - {f"{SO_NO_MERGE}.txt"}
 
 
 # A chave nunca entra numa asserção: na falha, o pytest mostraria o valor dela.
@@ -166,6 +189,27 @@ def test_chave_em_claro_reprova(onde):
     assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
 
 
+# Alvo do mutante ci-ac. O docker compose imprime a chave sem o "$"; a conferência é pelo que vem
+# depois do "aact_", então a chave também não pode aparecer sem o prefixo.
+IMPRESSAS = {
+    "sem_cifrao": lambda chave: chave.removeprefix("$"),
+    "sem_prefixo": lambda chave: chave.partition("aact_")[2],
+}
+
+
+@pytest.mark.parametrize("como", sorted(IMPRESSAS))
+@pytest.mark.parametrize("onde", ["saida", "relatorio"])
+@pytest.mark.parametrize("forma", ["formato_antigo", "producao", "sandbox"])
+def test_chave_com_cifrao_impressa_sem_ele_reprova(forma, onde, como):
+    chaves = chaves_falsas()
+    impressa = IMPRESSAS[como](chaves[forma])
+    completo = _relatorio(*TODAS)
+    saida = "variable is not set: " + impressa if onde == "saida" else ""
+    relatorio = completo.replace("REDACTED", impressa, 1) if onde == "relatorio" else completo
+    codigo, linhas = avaliar_prova(1, saida, relatorio, chaves)
+    assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
+
+
 def test_gitleaksignore_exige_justificativa():
     texto = "# justificativa: exemplo de documentação, não é segredo\naaa:arquivo.md:regra:3\n\nbbb:outro.md:regra:9\n# comentário solto\nccc:x:y:1\n"
     assert sem_justificativa(texto) == ["bbb:outro.md:regra:9", "ccc:x:y:1"]
@@ -181,29 +225,45 @@ ACHADO = {
     "Secret": "SEGREDO-X", "Match": "TRECHO-X", "Line": "LINHA-X",
     "Author": "AUTOR-X", "Email": "EMAIL-X", "Message": "MENSAGEM-X",
 }
+# Revisão. A impressão digital com o commit não serve para o merge de teste do pull request, cujo
+# SHA muda a cada push: a linha traz também a forma sem o commit.
 LINHA_DO_ACHADO = (
     "achado: regra generic-api-key em config.txt:3 (commit 7b64ebca415e); "
-    "impressão digital: 7b64ebca415e58cb9c6add184fedd2d711e1e9b0:config.txt:generic-api-key:3"
+    "impressão digital: 7b64ebca415e58cb9c6add184fedd2d711e1e9b0:config.txt:generic-api-key:3; "
+    "sem o commit: config.txt:generic-api-key:3"
 )
+# A saída do gitleaks 8.30.1 (no stderr, com as cores), medida.
+INF = "\x1b[90m6:55PM\x1b[0m \x1b[32mINF\x1b[0m \x1b[1m{}\x1b[0m\n"
+ERR = "\x1b[90m6:55PM\x1b[0m \x1b[31mERR\x1b[0m \x1b[1m{}\x1b[0m\n"
+LOG_BOM = INF.format("110 commits scanned.") + INF.format("scanned ~2 bytes (2 bytes) in 240ms") + INF.format("no leaks found")
+# Quando o git log recusa a opção (um git sem --diff-merges, ou um espaço duplo no --log-opts), o
+# gitleaks registra o erro, varre 0 commits, sai com 0 e grava "[]".
+LOG_DO_GIT_QUE_RECUSOU = (
+    ERR.format("[git] fatal: invalid value for '--diff-merges': 'inexistente'")
+    + "\x1b[90m6:55PM\x1b[0m \x1b[31mERR\x1b[0m \x1b[36merror=\x1b[0m\x1b[31m\x1b[1m\"stderr is not empty\"\x1b[0m\x1b[0m\n"
+    + INF.format("0 commits scanned.") + INF.format("scanned ~0 bytes (0) in 362ms") + INF.format("no leaks found")
+)
+ERRO_NO_LOG = "varredura reprovada: o gitleaks registrou erro (ERR) ao ler o histórico"
+NENHUM_COMMIT = "varredura reprovada: nenhum commit varrido"
 
 
 def test_varredura_sem_achado():
-    assert avaliar_varredura(0, "[]") == (0, ["varredura: nenhum achado"])
+    assert avaliar_varredura(0, "[]", LOG_BOM) == (0, ["varredura: nenhum achado"])
 
 
 def test_achado_sai_com_o_lugar_e_a_impressao_digital():
-    assert avaliar_varredura(1, json.dumps([ACHADO])) == (1, [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"])
+    assert avaliar_varredura(1, json.dumps([ACHADO]), LOG_BOM) == (1, [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"])
 
 
 def test_achado_nao_mostra_segredo_trecho_autor_nem_mensagem():
-    _, linhas = avaliar_varredura(1, json.dumps([ACHADO]))
+    _, linhas = avaliar_varredura(1, json.dumps([ACHADO]), LOG_BOM)
     vistos = [valor for valor in ("SEGREDO-X", "TRECHO-X", "LINHA-X", "AUTOR-X", "EMAIL-X", "MENSAGEM-X") if valor in "\n".join(linhas)]
     assert vistos == []
 
 
 def test_nome_de_arquivo_com_caractere_de_controle_sai_escapado():
     achado = dict(ACHADO, File="a\x1b[31m.txt", Fingerprint="x:a\x1b[31m.txt:r:1")
-    _, linhas = avaliar_varredura(1, json.dumps([achado]))
+    _, linhas = avaliar_varredura(1, json.dumps([achado]), LOG_BOM)
     assert "\x1b" not in linhas[0] and "a\\u001b[31m.txt" in linhas[0]
 
 
@@ -219,4 +279,50 @@ VARREDURAS_RUINS = [
 
 @pytest.mark.parametrize(("codigo", "relatorio", "linhas"), [c[1:] for c in VARREDURAS_RUINS], ids=[c[0] for c in VARREDURAS_RUINS])
 def test_varredura_reprovada(codigo, relatorio, linhas):
-    assert avaliar_varredura(codigo, relatorio) == (1, linhas)
+    assert avaliar_varredura(codigo, relatorio, LOG_BOM) == (1, linhas)
+
+
+# Revisão. Código 0 e relatório "[]" não bastam: a saída do gitleaks tem de mostrar commits
+# varridos e nenhum erro.
+LOGS_RUINS = [
+    ("git_recusou_a_opcao", LOG_DO_GIT_QUE_RECUSOU, ERRO_NO_LOG),
+    ("erro_com_commits_varridos", LOG_BOM + ERR.format("[git] fatal: bad object"), ERRO_NO_LOG),
+    ("nenhum_commit_varrido", INF.format("0 commits scanned.") + INF.format("no leaks found"), NENHUM_COMMIT),
+    ("sem_a_contagem", INF.format("no leaks found"), NENHUM_COMMIT),
+    ("saida_vazia", "", NENHUM_COMMIT),
+]
+
+
+@pytest.mark.parametrize(("log", "linha"), [c[1:] for c in LOGS_RUINS], ids=[c[0] for c in LOGS_RUINS])
+def test_saida_do_gitleaks_sem_commit_varrido_ou_com_erro_reprova(log, linha):
+    assert avaliar_varredura(0, "[]", log) == (1, [linha])
+
+
+def test_achado_sai_mesmo_com_erro_na_saida():
+    assert avaliar_varredura(1, json.dumps([ACHADO]), LOG_DO_GIT_QUE_RECUSOU) == (
+        1, [LINHA_DO_ACHADO, "varredura reprovada: 1 achado(s)"],
+    )
+
+
+def _gitleaks_falso(monkeypatch, codigo: int, log: str) -> None:
+    def rodar(comando, **_):
+        Path(comando[comando.index("--report-path") + 1]).write_bytes(b"[]\n")
+        return subprocess.CompletedProcess(comando, codigo, "", log)
+
+    monkeypatch.setattr(gitleaks.subprocess, "run", rodar)
+
+
+# Revisão. Alvo do mutante ci-ae: o varrer volta a aprovar quando o git recusa a opção.
+def test_varrer_reprova_quando_o_git_recusa_a_opcao(monkeypatch, capsys):
+    _gitleaks_falso(monkeypatch, 0, LOG_DO_GIT_QUE_RECUSOU)
+    codigo = gitleaks.main(["varrer", "g", "r"])
+    ultima = capsys.readouterr().out.rstrip("\n").rsplit("\n", 1)[-1]
+    assert (codigo, ultima) == (1, ERRO_NO_LOG)
+
+
+def test_varrer_mostra_a_saida_do_gitleaks_e_aprova(monkeypatch, capsys):
+    _gitleaks_falso(monkeypatch, 0, LOG_BOM)
+    codigo = gitleaks.main(["varrer", "g", "r"])
+    saida = capsys.readouterr().out
+    assert (codigo, saida) == (0, LOG_BOM + "varredura: nenhum achado\n")
+
