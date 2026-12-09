@@ -365,7 +365,9 @@ def test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao(valor):
     with pytest.raises(FalhaAsaas) as erro:
         api.obter_cobranca(valor)
 
-    assert (erro.value.motivo, [r.url.raw_path for r in vistas]) == ("id_fora_do_formato", [])
+    # Primeiro as requisições: se alguma saiu, o vermelho mostra o caminho dela.
+    assert [r.url.raw_path for r in vistas] == []
+    assert erro.value.motivo == "id_fora_do_formato"
     assert isinstance(erro.value, IdForaDoFormato)
     assert MARCADOR not in str(erro.value) + repr(erro.value) + repr(erro.value.args)
 
@@ -447,4 +449,5 @@ def test_sem_a_validacao_vazio_e_ponto_nao_saem(monkeypatch, valor):
     with pytest.raises(FalhaAsaas) as erro:
         api.obter_cobranca(valor)
 
-    assert (erro.value.motivo, [r.url.raw_path for r in vistas]) == ("id_fora_do_formato", [])
+    assert [r.url.raw_path for r in vistas] == []
+    assert erro.value.motivo == "id_fora_do_formato"

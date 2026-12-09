@@ -478,7 +478,10 @@ def test_id_fora_do_formato_no_banco_nao_consulta_nem_envia(banco, url_banco, ca
     codigo, saida = _rodar_cru(url_banco, fake, "enviar", enviador=enviador)
 
     assert codigo == CODIGO_FALHA
-    assert f"{lembrete} | - | D0 | id_fora_do_formato | -" in saida.split("\n")
+    # A linha do lembrete, e só ela: se o id for repetido, o vermelho mostra a linha como saiu.
+    assert [linha for linha in saida.split("\n") if linha.startswith(f"{lembrete} | ")] == [
+        f"{lembrete} | - | D0 | id_fora_do_formato | -"
+    ]
     assert MARCADOR not in saida
     assert consultas_de_cobranca(fake, antes) == []
     assert _envios(banco) == []
