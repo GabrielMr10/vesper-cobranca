@@ -3,6 +3,7 @@ MUTANTE ca1-regra-cobra-paga: a regra usa `status != CANCELADA` no lugar de COBR
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa
 (código de saída 1)
+falhas de asserção com o sintoma esperado ['first extra item: LembreteDoDia(', "Left contains one more item: 'pay_1'"]: 6 (de 6 falhas)
 F.FF.FF.F                                                                [100%]
 ================================== FAILURES ===================================
 ___________ test_paga_cancelada_bloqueada_nao_geram_etapa[-3-paga] ____________
@@ -54,10 +55,11 @@ FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[0-bloqueada]
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-paga]
 FAILED tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa[3-bloqueada]
-6 failed, 3 passed in 0.11s
+6 failed, 3 passed in 0.13s
 
 $ pytest tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
 (código de saída 1)
+falhas de asserção com o sintoma esperado ['first extra item: LembreteDoDia(', "Left contains one more item: 'pay_1'"]: 1 (de 1 falhas)
 F                                                                        [100%]
 ================================== FAILURES ===================================
 _____________ test_pagou_antes_da_sincronizacao_nao_e_consultado ______________
@@ -71,11 +73,11 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.checagem:checagem.py:52 cobranca_nao_planejada cobranca=pay_1 motivo=paga_na_checagem detalhe=RECEIVED
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
-1 failed in 0.38s
+1 failed in 0.56s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_checagem.py::test_paga_na_checagem_nao_planeja
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 0.06s
+4 passed in 0.03s
 

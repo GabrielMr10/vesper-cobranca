@@ -14,23 +14,23 @@ index e7b89b0..52efd4e 100644
              ["empresa_id", "cobranca_id"],
              ["cobrancas.empresa_id", "cobrancas.id"],
 diff --git a/src/vesper_cobranca/db/modelos.py b/src/vesper_cobranca/db/modelos.py
-index af80c63..b0f4235 100644
+index 3e3a913..bba3faf 100644
 --- a/src/vesper_cobranca/db/modelos.py
 +++ b/src/vesper_cobranca/db/modelos.py
-@@ -78,7 +78,7 @@ class Cobranca(Base):
+@@ -90,7 +90,7 @@ class Cobranca(Base):
  class LembretePlanejado(Base):
      __tablename__ = "lembretes_planejados"
      __table_args__ = (
 -        sa.UniqueConstraint("cobranca_id", "etapa", "canal", name="uq_lembrete_cobranca_etapa_canal"),
 +        # MUTANTE: sem a restrição única (cobranca_id, etapa, canal)
+         sa.UniqueConstraint("empresa_id", "id", name="uq_lembretes_empresa_id"),
          sa.ForeignKeyConstraint(
              ["empresa_id", "cobranca_id"],
-             ["cobrancas.empresa_id", "cobrancas.id"],
 diff --git a/src/vesper_cobranca/planejamento.py b/src/vesper_cobranca/planejamento.py
-index e1fc1d9..82e9412 100644
+index 9a98ee2..52a35e2 100644
 --- a/src/vesper_cobranca/planejamento.py
 +++ b/src/vesper_cobranca/planejamento.py
-@@ -161,10 +161,20 @@ def _inserir_plano(
+@@ -177,10 +177,20 @@ def _inserir_plano(
  ) -> set[ChaveLembrete]:
      if not plano:
          return set()
@@ -54,7 +54,7 @@ index e1fc1d9..82e9412 100644
              [
                  {
                      "empresa_id": empresa_id,
-@@ -175,13 +185,10 @@ def _inserir_plano(
+@@ -191,13 +201,10 @@ def _inserir_plano(
                      "status": PLANEJADO,
                      "criado_em": agora,
                  }

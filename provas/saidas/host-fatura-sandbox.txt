@@ -1,0 +1,5 @@
+P-B — host do invoiceUrl no sandbox do Asaas (MEDIDO)
+executado em (UTC): 2026-12-08T16:47:52+00:00
+requisição: 1 GET https://api-sandbox.asaas.com/v3/payments/pay_0_rieelhiy4gi079 (só leitura), via ApiAsaas
+invoiceUrl (só esquema, host e 1º segmento do caminho): https://sandbox.asaas.com/i/...
+host medido: sandbox.asaas.com

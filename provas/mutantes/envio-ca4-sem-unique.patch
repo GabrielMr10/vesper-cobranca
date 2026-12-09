@@ -1,0 +1,39 @@
+diff --git a/migrations/versions/0002_envio_whatsapp.py b/migrations/versions/0002_envio_whatsapp.py
+index 4c89736..b50939d 100644
+--- a/migrations/versions/0002_envio_whatsapp.py
++++ b/migrations/versions/0002_envio_whatsapp.py
+@@ -49,7 +49,7 @@ def upgrade() -> None:
+         sa.Column("id_provedor", sa.Text, nullable=True),
+         sa.Column("criado_em", sa.DateTime(timezone=True), nullable=False),
+         sa.Column("atualizado_em", sa.DateTime(timezone=True), nullable=False),
+-        sa.UniqueConstraint("lembrete_id", name="uq_envios_lembrete"),
++        # MUTANTE: sem a restrição única (lembrete_id)
+         sa.ForeignKeyConstraint(
+             ["empresa_id", "lembrete_id"],
+             ["lembretes_planejados.empresa_id", "lembretes_planejados.id"],
+diff --git a/src/vesper_cobranca/db/modelos.py b/src/vesper_cobranca/db/modelos.py
+index 3e3a913..aa172f1 100644
+--- a/src/vesper_cobranca/db/modelos.py
++++ b/src/vesper_cobranca/db/modelos.py
+@@ -124,7 +124,7 @@ class Envio(Base):
+ 
+     __tablename__ = "envios"
+     __table_args__ = (
+-        sa.UniqueConstraint("lembrete_id", name="uq_envios_lembrete"),
++        # MUTANTE: sem a restrição única (lembrete_id)
+         sa.ForeignKeyConstraint(
+             ["empresa_id", "lembrete_id"],
+             ["lembretes_planejados.empresa_id", "lembretes_planejados.id"],
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index dd4cc09..dce2f6f 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -303,7 +303,7 @@ def _reservar(
+             ["empresa_id", "lembrete_id", "canal", "modelo", "status", "criado_em", "atualizado_em"],
+             origem,
+         )
+-        .on_conflict_do_nothing(index_elements=["lembrete_id"])
++        # MUTANTE: INSERT simples, sem ON CONFLICT
+         .returning(Envio.id)
+     )
+     with engine.begin() as conexao:

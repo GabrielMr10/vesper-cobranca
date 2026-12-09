@@ -1,4 +1,4 @@
-"""Tabelas. Espelham a migração 0001 (verificado por teste com compare_metadata).
+"""Tabelas. Espelham as migrações 0001 e 0002 (verificado por teste com compare_metadata).
 
 Toda tabela de negócio tem `empresa_id`; chaves estrangeiras compostas garantem que cobrança,
 cliente e lembrete pertençam sempre à mesma empresa.
@@ -28,6 +28,11 @@ class Cliente(Base):
     __table_args__ = (
         sa.UniqueConstraint("empresa_id", "asaas_id", name="uq_clientes_empresa_asaas"),
         sa.UniqueConstraint("empresa_id", "id", name="uq_clientes_empresa_id"),
+        sa.CheckConstraint(
+            "(autorizado_whatsapp AND autorizado_whatsapp_em IS NOT NULL) "
+            "OR (NOT autorizado_whatsapp AND autorizado_whatsapp_em IS NULL)",
+            name="ck_clientes_autorizacao_whatsapp",
+        ),
     )
 
     id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
@@ -43,6 +48,13 @@ class Cliente(Base):
     )
     optout_email: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.false())
     atualizado_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    # Só os comandos autorizar-whatsapp/revogar-whatsapp mudam estes dois (nunca a sincronização).
+    autorizado_whatsapp: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, server_default=sa.false()
+    )
+    autorizado_whatsapp_em: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
 
 
 class Cobranca(Base):
@@ -79,6 +91,7 @@ class LembretePlanejado(Base):
     __tablename__ = "lembretes_planejados"
     __table_args__ = (
         sa.UniqueConstraint("cobranca_id", "etapa", "canal", name="uq_lembrete_cobranca_etapa_canal"),
+        sa.UniqueConstraint("empresa_id", "id", name="uq_lembretes_empresa_id"),
         sa.ForeignKeyConstraint(
             ["empresa_id", "cobranca_id"],
             ["cobrancas.empresa_id", "cobrancas.id"],
@@ -100,3 +113,40 @@ class LembretePlanejado(Base):
     data_planejada: Mapped[date] = mapped_column(sa.Date, nullable=False)
     status: Mapped[str] = mapped_column(sa.Text, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+
+
+class Envio(Base):
+    """Um envio por lembrete (UNIQUE): a reserva `pendente` vem antes de chamar o enviador.
+
+    "No máximo uma vez": `pendente` ou `falhou` nunca são reenviados automaticamente
+    (docs/adr/0002-envio-no-maximo-uma-vez.md).
+    """
+
+    __tablename__ = "envios"
+    __table_args__ = (
+        sa.UniqueConstraint("lembrete_id", name="uq_envios_lembrete"),
+        sa.ForeignKeyConstraint(
+            ["empresa_id", "lembrete_id"],
+            ["lembretes_planejados.empresa_id", "lembretes_planejados.id"],
+            name="fk_envios_lembrete_mesma_empresa",
+        ),
+        sa.CheckConstraint("canal IN ('whatsapp', 'email')", name="ck_envios_canal"),
+        sa.CheckConstraint("status IN ('pendente', 'enviado', 'falhou')", name="ck_envios_status"),
+        sa.CheckConstraint(
+            "status <> 'enviado' OR id_provedor IS NOT NULL", name="ck_envios_enviado_tem_id"
+        ),
+        sa.CheckConstraint("status <> 'falhou' OR motivo IS NOT NULL", name="ck_envios_falhou_tem_motivo"),
+    )
+
+    id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
+    empresa_id: Mapped[int] = mapped_column(
+        sa.BigInteger, sa.ForeignKey("empresas.id", name="fk_envios_empresa"), nullable=False
+    )
+    lembrete_id: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    canal: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    modelo: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    status: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    motivo: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    id_provedor: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)

@@ -1,18 +1,19 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
-== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py | testes: tests/unit ==
+== Fuso do container: -0300 (os testes trocam para Asia/Tokyo, ver tests/conftest.py) ==
+== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠙ 234/272  🎉 233 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠹ 239/272  🎉 238 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠸ 245/272  🎉 244 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠼ 249/272  🎉 248 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠴ 251/272  🎉 250 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠦ 257/272  🎉 256 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-⠧ 272/272  🎉 271 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0
-44.42 mutations/second
+⠏ Running clean tests
+⠋ Running clean tests
+    done
+⠙ Running forced fail test
+    done
+Running mutation testing
+⠹ 533/533  🎉 531 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+22.11 mutations/second
 == Contagem por status ==
-total: 272
-killed: 271
-survived: 1
+total: 533
+killed: 531
+survived: 2
 timeout: 0
 no_tests: 0
 suspicious: 0
@@ -21,6 +22,7 @@ segfault: 0
 check_was_interrupted_by_user: 0
 == Mutantes que NÃO morreram ==
     vesper_cobranca.status.x_mapear_status__mutmut_8: survived
+    vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
 == Diffs ==
 ---- vesper_cobranca.status.x_mapear_status__mutmut_8
 # vesper_cobranca.status.x_mapear_status__mutmut_8: survived
@@ -35,3 +37,16 @@ check_was_interrupted_by_user: 0
      if interno is None:
          exibicao = "<ausente>" if status_asaas is None else repr(status_asaas)
          log.error("status_desconhecido cobranca=%s status=%s", cobranca_id, exibicao)
+---- vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18
+# vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
+--- src/vesper_cobranca/envio/janela.py
++++ src/vesper_cobranca/envio/janela.py
+@@ -4,5 +4,5 @@
+         raise ValueError("instante sem fuso horário: impossível saber a hora em São Paulo")
+     local = agora.astimezone(FUSO_SP)
+     # time(...) explícito em vez de .time(): o guarda AST do relógio solto proíbe chamadas .time().
+-    hora = time(local.hour, local.minute, local.second, local.microsecond)
++    hora = time(local.hour, local.minute, local.second, )
+     return INICIO <= hora < FIM
+== Mutante do fuso da máquina (astimezone(FUSO_SP) -> astimezone(None)): tem de morrer ==
+    vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_9: killed

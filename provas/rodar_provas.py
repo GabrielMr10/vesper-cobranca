@@ -3,8 +3,14 @@
 Para cada mutante em provas/mutantes/<nome>.patch:
   1. exige árvore limpa (nada modificado fora de provas/saidas);
   2. `git apply --check` e `git apply` do patch (o bug entra no código);
-  3. roda cada teste-alvo separadamente: TEM de falhar (vermelho). Saída 0 (passou), 5 (nenhum
-     teste coletado) ou outra que não 1 (erro de coleta/uso) NÃO contam como prova;
+  3. roda cada teste-alvo separadamente: TEM de falhar (vermelho), e SÓ por falha de asserção na
+     execução do teste (fase `call`, AssertionError ou pytest.fail) cuja mensagem traz um dos
+     `sintomas` declarados para o mutante (o texto que mostra o bug: o envio a mais, a reserva
+     perdedora com UniqueViolation, o código 0 no lugar do 2). Saída 0 (passou), 5 (nenhum teste
+     coletado), outra que não 1, qualquer falha que não seja asserção (erro de coleta, de fixture,
+     de banco, exceção inesperada) e asserção sem o sintoma (um erro de ambiente que o teste
+     embrulhou em `assert erros == {}`, a CLI que saiu com 1) NÃO contam como prova. As falhas são
+     registradas pelo plugin provas/coletor_de_falhas.py;
   4. roda os `verdes_com_mutante`, se houver: TÊM de passar mesmo com o bug;
   5. `git apply -R` (sempre, em `finally`), e roda os testes de novo: TÊM de passar (verde).
 Saídas completas em provas/saidas/<nome>-vermelho.txt e <nome>-verde.txt; resumo em
@@ -13,8 +19,12 @@ provas/saidas/resumo.txt. Termina com código ≠ 0 se qualquer expectativa falh
 Uso: uv run python provas/rodar_provas.py [nome ...]
 """
 
+import json
+import os
 import subprocess
 import sys
+import tempfile
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,12 +34,20 @@ SAIDAS_DIR = RAIZ / "provas" / "saidas"
 
 PLANEJAMENTO = "tests/integracao/test_planejamento.py"
 CONCORRENCIA = "tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam"
+ENVIO = "tests/integracao/test_envio.py"
+JANELA = "tests/unit/test_janela.py::test_dentro_da_janela"
+JANELA_NA_CLI = "tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta"
+CONCORRENCIA_ENVIO = (
+    "tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada"
+)
 
 
 @dataclass(frozen=True)
 class Mutante:
     bug: str
     vermelhos: tuple[str, ...]
+    # Cada falha dos vermelhos tem de trazer na mensagem pelo menos um destes textos.
+    sintomas: tuple[str, ...]
     verdes_com_mutante: tuple[str, ...] = ()
 
 
@@ -37,6 +55,7 @@ MUTANTES: dict[str, Mutante] = {
     "ca1-sem-checagem": Mutante(
         "planejar usa a decisão do banco e não chama decidir_com_checagem",
         (f"{PLANEJAMENTO}::test_pagou_entre_sincronizacao_e_checagem_nao_entra_na_lista",),
+        ("At index 0 diff: 'pay_1' != 'pay_2'",),  # quem pagou entrou na lista
     ),
     "ca1-regra-cobra-paga": Mutante(
         "a regra usa `status != CANCELADA` no lugar de COBRAVEIS",
@@ -44,25 +63,32 @@ MUTANTES: dict[str, Mutante] = {
             "tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa",
             f"{PLANEJAMENTO}::test_pagou_antes_da_sincronizacao_nao_e_consultado",
         ),
+        # a regra gerou lembrete para paga/bloqueada; a cobrança paga foi consultada
+        ("first extra item: LembreteDoDia(", "Left contains one more item: 'pay_1'"),
         # A checagem tem barreira própria para paga: mesmo com a regra quebrada, não planeja.
         verdes_com_mutante=("tests/unit/test_checagem.py::test_paga_na_checagem_nao_planeja",),
     ),
     "ca3-desconhecido-em-aberto": Mutante(
         "mapear_status devolve EM_ABERTO para status desconhecido ou ausente",
         ("tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta",),
+        ("Drill down into differing attribute interno",),  # EM_ABERTO no lugar de BLOQUEADA
     ),
     "ca4-sem-restricao-unica": Mutante(
         "sem a UNIQUE (migração + modelo) e INSERT simples no lugar do ON CONFLICT",
         (f"{PLANEJAMENTO}::test_rodar_duas_vezes_nao_duplica",),
+        ("Left contains 4 more items",),  # lembretes duplicados
     ),
     "ca4-consulta-depois-insere": Mutante(
         "SELECT-se-existe + INSERT no lugar do ON CONFLICT (restrição mantida)",
         (CONCORRENCIA,),
+        # com a UNIQUE mantida não duplica: a execução que perde a corrida quebra na restrição
+        ("UniqueViolation",),
         verdes_com_mutante=(f"{PLANEJAMENTO}::test_rodar_duas_vezes_nao_duplica",),
     ),
     "ca4-consulta-depois-insere-sem-restricao": Mutante(
         "SELECT-se-existe + INSERT, e sem a UNIQUE",
         (CONCORRENCIA,),
+        ("Left contains",),  # a consulta de duplicados devolve linhas
     ),
     "ca5-data-em-utc": Mutante(
         "hoje_em_sao_paulo usa a data em UTC",
@@ -70,6 +96,50 @@ MUTANTES: dict[str, Mutante] = {
             "tests/unit/test_relogio.py::test_hoje_em_sao_paulo_na_fronteira_do_fuso",
             "tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta",
         ),
+        ("datetime.date(2026, 3, 11) = hoje_em_sao_paulo(", "assert [] == [('pay_1'"),  # o dia seguinte
+    ),
+    # ---- Incremento 2: envio ------------------------------------------------------------
+    "envio-ca1-sem-autorizacao": Mutante(
+        "o envio não confere autorização e opt-out, nem no portão nem na reserva (não autorizado recebe)",
+        (f"{ENVIO}::test_cliente_nao_autorizado_nao_recebe",),
+        ("Left contains one more item: MensagemWhatsApp(",),  # o enviador foi chamado
+        # O portão em si continua certo: o bug está em não chamá-lo.
+        verdes_com_mutante=("tests/unit/test_portoes.py::test_portao_autorizacao",),
+    ),
+    "envio-ca2-janela-ate-20h-inclusive": Mutante(
+        "a janela usa `hora <= FIM` (20:00 entra)",
+        (JANELA, JANELA_NA_CLI),
+        ("where True = dentro_da_janela(", "assert 0 == 2"),  # 20:00 dentro; a CLI enviou (0, não 2)
+    ),
+    "envio-ca2-janela-em-utc": Mutante(
+        "a janela compara a hora do instante sem converter para São Paulo",
+        (JANELA, JANELA_NA_CLI),
+        # a janela errou o lado; a CLI trocou 0 e 2 (nunca 1, que seria falha de outra coisa)
+        ("= dentro_da_janela(", "assert 0 == 2", "assert 2 == 0"),
+    ),
+    "envio-ca3-sem-consulta": Mutante(
+        "o envio não consulta o Asaas: decide com os dados do banco (sem link da fatura)",
+        (f"{ENVIO}::test_pagou_depois_do_planejar_nao_recebe",),
+        ("('pay_1', 'link_invalido', 'ausente')",),  # sem consulta, sem link: não viu o pagamento
+    ),
+    "envio-ca3-consulta-ignorada": Mutante(
+        "o envio consulta o Asaas mas não aplica portao_checagem (quem pagou recebe)",
+        (f"{ENVIO}::test_pagou_depois_do_planejar_nao_recebe",),
+        ("Left contains one more item: MensagemWhatsApp(",),  # quem pagou recebeu
+    ),
+    "envio-ca4-reserva-consulta-depois-insere": Mutante(
+        "a reserva faz SELECT em envios e depois INSERT simples (UNIQUE mantida)",
+        (CONCORRENCIA_ENVIO,),
+        # com a UNIQUE mantida não envia duas vezes: a execução que perde a corrida quebra
+        ("UniqueViolation",),
+        # Em sequência a reexecução vê o envio anterior: só a concorrência pega o bug.
+        verdes_com_mutante=(f"{ENVIO}::test_reexecucao_nao_reenvia",),
+    ),
+    "envio-ca4-sem-unique": Mutante(
+        "sem uq_envios_lembrete (migração e modelo) e INSERT sem ON CONFLICT",
+        (CONCORRENCIA_ENVIO,),
+        ("': 2} != {'https://sandbox.asaas.com/i/pay_",),  # 2 chamadas ao enviador por lembrete
+        verdes_com_mutante=(f"{ENVIO}::test_reexecucao_nao_reenvia",),
     ),
 }
 
@@ -85,13 +155,68 @@ def _arvore_limpa() -> bool:
     return estado.returncode == 0 and estado.stdout.strip() == ""
 
 
-def _pytest(alvo: str) -> tuple[int, str]:
-    comando = [sys.executable, "-m", "pytest", alvo, "-q", "-p", "no:cacheprovider", "--tb=short"]
-    rodada = subprocess.run(
-        comando, cwd=RAIZ, capture_output=True, text=True, encoding="utf-8", errors="replace"
+def _tem_sintoma(falha: Mapping[str, object], sintomas: Sequence[str]) -> bool:
+    mensagem = falha.get("mensagem")
+    return isinstance(mensagem, str) and any(sintoma in mensagem for sintoma in sintomas)
+
+
+def classificar_vermelho(
+    codigo: int, falhas: Sequence[Mapping[str, object]], sintomas: Sequence[str]
+) -> str | None:
+    """None se o vermelho é válido (só falhas de asserção na fase call, cada uma com um dos
+    sintomas esperados do mutante); senão, o problema."""
+    if not sintomas:
+        return "mutante sem sintoma esperado declarado"
+    if codigo != 1:
+        return f"código {codigo} (vermelho exige 1: testes executados e reprovados)"
+    if not falhas:
+        return "código 1 sem nenhuma falha registrada pelo coletor"
+    for falha in falhas:
+        if falha.get("fase") != "call" or not falha.get("assercao"):
+            return (
+                f"falha que não é de asserção na execução do teste: {falha.get('nodeid')} "
+                f"(fase {falha.get('fase')}, {falha.get('tipo')})"
+            )
+        if not _tem_sintoma(falha, sintomas):
+            return f"asserção sem o sintoma esperado {list(sintomas)}: {falha.get('nodeid')}"
+    return None
+
+
+def _pytest(alvo: str, sintomas: Sequence[str] = ()) -> tuple[int, str, list[dict[str, object]]]:
+    comando = [
+        sys.executable, "-m", "pytest", alvo, "-q", "-p", "no:cacheprovider", "--tb=short",
+        "-p", "provas.coletor_de_falhas",
+    ]  # fmt: skip
+    with tempfile.TemporaryDirectory() as pasta:
+        arquivo_de_falhas = Path(pasta) / "falhas.jsonl"
+        rodada = subprocess.run(
+            comando,
+            cwd=RAIZ,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env={**os.environ, "PROVA_FALHAS": str(arquivo_de_falhas)},
+        )
+        falhas: list[dict[str, object]] = (
+            [json.loads(linha) for linha in arquivo_de_falhas.read_text(encoding="utf-8").splitlines()]
+            if arquivo_de_falhas.exists()
+            else []
+        )
+    assercoes = sum(
+        1 for f in falhas if f.get("fase") == "call" and f.get("assercao") and _tem_sintoma(f, sintomas)
     )
-    texto = f"$ pytest {alvo}\n(código de saída {rodada.returncode})\n{rodada.stdout}{rodada.stderr}\n"
-    return rodada.returncode, texto
+    texto = (
+        f"$ pytest {alvo}\n(código de saída {rodada.returncode})\n"
+        + (
+            f"falhas de asserção com o sintoma esperado {list(sintomas)}: {assercoes} "
+            f"(de {len(falhas)} falhas)\n"
+            if rodada.returncode and sintomas
+            else ""
+        )
+        + f"{rodada.stdout}{rodada.stderr}\n"
+    )
+    return rodada.returncode, texto, falhas
 
 
 def provar(nome: str, mutante: Mutante) -> list[str]:
@@ -108,14 +233,15 @@ def provar(nome: str, mutante: Mutante) -> list[str]:
     _git("apply", str(patch))
     try:
         for alvo in mutante.vermelhos:
-            codigo, texto = _pytest(alvo)
+            codigo, texto, falhas = _pytest(alvo, mutante.sintomas)
             vermelho.append(texto)
-            if codigo != 1:
-                problemas.append(f"{nome}: {alvo} deveria FALHAR com o mutante (código {codigo})")
+            problema = classificar_vermelho(codigo, falhas, mutante.sintomas)
+            if problema is not None:
+                problemas.append(f"{nome}: {alvo} deveria FALHAR por asserção com o mutante: {problema}")
         if mutante.verdes_com_mutante:
             vermelho.append("== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==\n")
         for alvo in mutante.verdes_com_mutante:
-            codigo, texto = _pytest(alvo)
+            codigo, texto, _ = _pytest(alvo)
             vermelho.append(texto)
             if codigo != 0:
                 problemas.append(f"{nome}: {alvo} deveria PASSAR com o mutante (código {codigo})")
@@ -127,7 +253,7 @@ def provar(nome: str, mutante: Mutante) -> list[str]:
 
     verde = [f"MUTANTE {nome} DESFEITO: os mesmos testes TÊM de PASSAR ==\n"]
     for alvo in (*mutante.vermelhos, *mutante.verdes_com_mutante):
-        codigo, texto = _pytest(alvo)
+        codigo, texto, _ = _pytest(alvo)
         verde.append(texto)
         if codigo != 0:
             problemas.append(f"{nome}: {alvo} deveria PASSAR sem o mutante (código {codigo})")

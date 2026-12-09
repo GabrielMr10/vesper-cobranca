@@ -76,3 +76,98 @@ tratado de propósito.
 ## Resultado
 
 Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts.
+
+---
+
+# Incremento 2 — módulos puros do envio
+
+Ambiente: o mesmo container (Python 3.13.18, Linux x86_64, mutmut 3.10.0), com o mesmo comando.
+Arquivos mutados: os 4 do Incremento 1 mais `envio/janela.py`, `envio/telefone.py`,
+`envio/link.py`, `envio/modelos.py` e `envio/portoes.py`. `envio/orquestracao.py` e
+`envio/enviador.py` ficam fora: não são lógica pura (banco, rede, threads), e quem os prova é a
+P1 (os 7 mutantes manuais do envio) e os testes de integração.
+
+Ajustes na configuração do mutmut (`pyproject.toml`):
+
+- `also_copy = ["docs"]`: o teste "documento = código" dos modelos lê `docs/modelos-whatsapp.md`,
+  e sem a cópia a rodada limpa falhava antes de mutar qualquer coisa;
+- `--ignore=tests/unit/test_rodar_provas.py`: esse teste é da ferramenta da P1 (`provas/`, que
+  não entra na imagem do mutmut) e não exercita nenhum módulo mutado.
+
+## Rodadas
+
+| rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
+|---|---|---|---|---|---|---|
+| 1ª (testes das Tasks 2–6) | 524 | 521 | 3 | 0 | 0 | 0 |
+| 2ª (com `test_fuso_sem_deslocamento_e_recusado`) | 524 | 522 | 2 | 0 | 0 | 0 |
+| 3ª (depois da revisão final: `portao_cliente` em `portoes.py`; container em UTC) | 533 | 531 | 2 | 0 | 0 | 0 |
+| **final** (container em America/Sao_Paulo; testes trocam para Asia/Tokyo) | **533** | **531** | **2** | 0 | 0 | 0 |
+
+Dos 533, 272 são dos módulos do Incremento 1 (mesmo resultado de antes: 271 mortos e o
+equivalente `status_8`) e 261 são dos módulos do envio. Os 9 mutantes novos vêm de
+`portao_cliente` (o único código novo nos módulos mutados) e morreram todos; o único teste
+unitário que chama esse portão é `test_portoes.py::test_portao_cliente`. "Sem teste" ficou em **0**.
+
+## O mutante que dependia do fuso da máquina
+
+`vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_9`
+
+```diff
+-    local = agora.astimezone(FUSO_SP)
++    local = agora.astimezone(None)
+```
+
+O mutante usa o fuso da máquina no lugar de São Paulo. Os testes só o pegam numa máquina fora de
+São Paulo, e por isso o resultado dependia de onde o mutmut rodava (achado da revisão
+independente do PR #2):
+
+- **Antes do conftest novo (`09229b5`), container em UTC:** morto. Por isso a 3ª rodada contou 531.
+- **Mesmo código, container em `TZ=America/Sao_Paulo`:** **sobreviveu** (medido de novo com
+  `mutmut run` só desse mutante).
+- **Agora:** `tests/conftest.py` troca o fuso do processo para Asia/Tokyo, nem UTC nem São Paulo,
+  onde existe `time.tzset`. O script do mutmut roda o container em `TZ=America/Sao_Paulo`, o pior
+  caso, e imprime o status desse mutante no fim de `mutmut.txt`: `killed`.
+
+A contagem não mudou (533, 531 e 2), mas agora ela não depende do fuso da máquina. No Windows não
+existe `time.tzset`: a suíte local roda no fuso da máquina e não pega esse tipo de bug. O mutmut só
+roda em Linux, e a CI também.
+
+## O sobrevivente que um teste novo matou
+
+`vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_1`
+
+```diff
+-    if agora.tzinfo is None or agora.utcoffset() is None:
++    if agora.tzinfo is None and agora.utcoffset() is None:
+```
+
+Com `and`, um instante com `tzinfo` cujo `utcoffset()` devolve `None` passaria pela guarda, e o
+Python o converteria como se fosse hora local da máquina: a janela seria decidida no fuso do
+servidor, e não no de São Paulo. Morreu com `test_fuso_sem_deslocamento_e_recusado`, que usa um
+`tzinfo` sem deslocamento e exige o `ValueError` com a mensagem exata.
+
+## Sobrevivente equivalente (justificado)
+
+`vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18`
+
+```diff
+-    hora = time(local.hour, local.minute, local.second, local.microsecond)
++    hora = time(local.hour, local.minute, local.second, )
+```
+
+**Por que é equivalente.** Os limites da janela (`INICIO = 08:00` e `FIM = 20:00`) caem em minutos
+inteiros. Descartar os microssegundos só diminui a hora em menos de 1 segundo, e nunca a leva
+para o outro lado de um limite: para `hora >= 08:00:00`, a hora truncada continua `>= 08:00:00`;
+para `hora < 20:00:00`, a truncada continua menor. Para toda entrada possível, o resultado é
+igual nos dois códigos. Os casos `07:59:59.999999` (fora) e `19:59:59.999999` (dentro) de
+`test_dentro_da_janela` passam nos dois, como devem.
+
+**Por que o código não foi simplificado.** Comparar a hora completa deixa explícito que não há
+arredondamento. Com o código truncado (só hora e minuto), o mutante equivalente apenas mudaria de
+lugar.
+
+`vesper_cobranca.status.x_mapear_status__mutmut_8` continua equivalente, pelo motivo já dado acima.
+
+## Resultado
+
+Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts.

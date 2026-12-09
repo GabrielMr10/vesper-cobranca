@@ -4,7 +4,8 @@
 set -eu
 cd /app
 echo "== $(mutmut --version) | $(python --version) | $(uname -sm) =="
-echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py | testes: tests/unit =="
+echo "== Fuso do container: $(date +%z) (os testes trocam para Asia/Tokyo, ver tests/conftest.py) =="
+echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit =="
 codigo=0
 mutmut run > /tmp/mutmut-run.log 2>&1 || codigo=$?
 echo "== mutmut run terminou com código ${codigo} (últimas linhas do log) =="
@@ -31,3 +32,5 @@ if [ -s /tmp/nao-mortos.txt ]; then
 else
     echo "(nenhum)"
 fi
+echo "== Mutante do fuso da máquina (astimezone(FUSO_SP) -> astimezone(None)): tem de morrer =="
+mutmut results --all true 2>&1 | grep "x_dentro_da_janela__mutmut_9:" || echo "(não encontrado)"

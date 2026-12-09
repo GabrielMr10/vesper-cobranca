@@ -42,6 +42,15 @@ only_mutate = [
     "src/vesper_cobranca/checagem.py",
     "src/vesper_cobranca/status.py",
     "src/vesper_cobranca/dinheiro.py",
+    # Incremento 2: só a lógica pura do envio (orquestração e enviador ficam com a P1 e a integração).
+    "src/vesper_cobranca/envio/janela.py",
+    "src/vesper_cobranca/envio/telefone.py",
+    "src/vesper_cobranca/envio/link.py",
+    "src/vesper_cobranca/envio/modelos.py",
+    "src/vesper_cobranca/envio/portoes.py",
 ]
-# Só testes unitários: o container não tem Postgres.
-pytest_add_cli_args_test_selection = ["tests/unit"]
+# Só testes unitários: o container não tem Postgres. test_rodar_provas.py testa a ferramenta da P1
+# (provas/, fora da imagem do mutmut), não os módulos mutados.
+pytest_add_cli_args_test_selection = ["tests/unit", "--ignore=tests/unit/test_rodar_provas.py"]
+# O teste "documento = código" dos modelos de WhatsApp lê docs/modelos-whatsapp.md.
+also_copy = ["docs"]

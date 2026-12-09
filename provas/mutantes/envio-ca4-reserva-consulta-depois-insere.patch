@@ -1,0 +1,21 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index b69daf7..a84c256 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -324,10 +324,15 @@ def _reservar(
+             ["empresa_id", "lembrete_id", "canal", "modelo", "status", "criado_em", "atualizado_em"],
+             origem,
+         )
+-        .on_conflict_do_nothing(index_elements=["lembrete_id"])
++        # MUTANTE: sem ON CONFLICT; consulta antes e insere depois (check-then-insert)
+         .returning(Envio.id)
+     )
+     with engine.begin() as conexao:
++        ja_existe = conexao.execute(
++            sa.select(Envio.id).where(Envio.lembrete_id == lembrete_id, Envio.empresa_id == empresa_id)
++        ).first()
++        if ja_existe is not None:
++            return RESERVADO_POR_OUTRA
+         envio_id = conexao.execute(inserir).scalar_one_or_none()
+         if envio_id is not None:
+             return envio_id

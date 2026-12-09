@@ -49,7 +49,7 @@ def engine() -> Iterator[Engine]:
 def banco(engine: Engine) -> Engine:
     with engine.begin() as conexao:
         conexao.execute(
-            sa.text("TRUNCATE lembretes_planejados, cobrancas, clientes RESTART IDENTITY CASCADE")
+            sa.text("TRUNCATE envios, lembretes_planejados, cobrancas, clientes RESTART IDENTITY CASCADE")
         )
         conexao.execute(sa.text("DELETE FROM empresas WHERE slug <> 'vesper'"))
     return engine

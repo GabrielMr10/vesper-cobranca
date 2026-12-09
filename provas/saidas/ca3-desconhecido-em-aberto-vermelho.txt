@@ -3,6 +3,7 @@ MUTANTE ca3-desconhecido-em-aberto: mapear_status devolve EM_ABERTO para status 
 == Com o mutante: estes testes TÊM de FALHAR ==
 $ pytest tests/unit/test_status.py::test_desconhecido_ou_ausente_bloqueia_com_alerta
 (código de saída 1)
+falhas de asserção com o sintoma esperado ['Drill down into differing attribute interno']: 6 (de 6 falhas)
 FFFFFF                                                                   [100%]
 ================================== FAILURES ===================================
 _________ test_desconhecido_ou_ausente_bloqueia_com_alerta[inventado] _________
