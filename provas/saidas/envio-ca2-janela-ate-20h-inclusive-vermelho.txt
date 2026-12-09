@@ -21,10 +21,10 @@ falhas de asserção com o sintoma esperado ['where True = dentro_da_janela(', '
 ...F                                                                     [100%]
 ================================== FAILURES ===================================
 ______________ test_janela_de_ponta_a_ponta[instante3-2-0-20:00] ______________
-tests\integracao\test_cli_envio.py:101: in test_janela_de_ponta_a_ponta
+tests\integracao\test_cli_envio.py:106: in test_janela_de_ponta_a_ponta
     assert codigo == codigo_esperado
 E   assert 0 == 2
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta[instante3-2-0-20:00]
-1 failed, 3 passed in 1.36s
+1 failed, 3 passed in 1.15s
 

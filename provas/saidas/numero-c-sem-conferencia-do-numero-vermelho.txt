@@ -1,0 +1,27 @@
+MUTANTE numero-c-sem-conferencia-do-numero: nem o portão nem a reserva conferem o número autorizado
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio.py::test_telefone_mudou_depois_da_autorizacao_nao_envia
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["Left contains one more item: '+5511988887777'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________ test_telefone_mudou_depois_da_autorizacao_nao_envia _____________
+tests\integracao\test_envio.py:509: in test_telefone_mudou_depois_da_autorizacao_nao_envia
+    assert _destinos(enviador) == []
+E   AssertionError: assert ['+5511988887777'] == []
+E     
+E     Left contains one more item: '+5511988887777'
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio.py::test_telefone_mudou_depois_da_autorizacao_nao_envia
+1 failed in 0.59s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_portoes.py::test_portao_numero_autorizado
+(código de saída 0)
+...                                                                      [100%]
+3 passed in 0.04s
+

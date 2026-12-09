@@ -1,0 +1,15 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index 5f044fc..ab5553f 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -236,9 +236,7 @@ def _processar(
+     telefone = portao_telefone(lembrete.telefone)
+     if isinstance(telefone, Barrado):
+         return telefone
+-    barrado = portao_numero_autorizado(telefone, lembrete.autorizado_telefone, lembrete.cliente_asaas_id)
+-    if barrado is not None:
+-        return barrado
++    # MUTANTE: o portão confere só a flag e o opt-out, sem o número autorizado
+     assert lembrete.telefone is not None  # portao_telefone barra o telefone ausente
+ 
+     # Rede: nenhuma conexão de banco aberta aqui. Só o canal WhatsApp interessa à regra.

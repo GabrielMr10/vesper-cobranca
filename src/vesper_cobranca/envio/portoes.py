@@ -42,6 +42,19 @@ def portao_telefone(telefone: str | None) -> str | Barrado:
     return e164
 
 
+def portao_numero_autorizado(
+    destino: str, numero_autorizado: str | None, cliente_asaas_id: str
+) -> Barrado | None:
+    """O número de destino é o número que autorizou? Os dois já vêm normalizados (E.164).
+
+    Diferente (o celular mudou no Asaas depois da autorização) é falha: alguém precisa
+    reautorizar ou revogar. O detalhe diz qual cliente, nunca o número.
+    """
+    if destino != numero_autorizado:
+        return Barrado("telefone_mudou_desde_autorizacao", f"cliente={cliente_asaas_id}", True)
+    return None
+
+
 def portao_checagem(decisao: Decisao, etapa: Etapa) -> Barrado | None:
     """Re-checagem no Asaas: a cobrança ainda pede ESTE lembrete de WhatsApp hoje?"""
     if decisao.motivo is Motivo.SEM_ETAPA_APOS_CHECAGEM:

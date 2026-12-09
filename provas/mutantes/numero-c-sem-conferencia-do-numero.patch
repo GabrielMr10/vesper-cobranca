@@ -1,0 +1,23 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index 5f044fc..6776220 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -236,9 +236,7 @@ def _processar(
+     telefone = portao_telefone(lembrete.telefone)
+     if isinstance(telefone, Barrado):
+         return telefone
+-    barrado = portao_numero_autorizado(telefone, lembrete.autorizado_telefone, lembrete.cliente_asaas_id)
+-    if barrado is not None:
+-        return barrado
++    # MUTANTE: nem o portão nem a reserva conferem o número autorizado
+     assert lembrete.telefone is not None  # portao_telefone barra o telefone ausente
+ 
+     # Rede: nenhuma conexão de banco aberta aqui. Só o canal WhatsApp interessa à regra.
+@@ -331,7 +329,6 @@ def _reservar(
+         cliente.empresa_id == cobranca.empresa_id,
+         cliente.autorizado_whatsapp.is_(True),
+         cliente.optout_whatsapp.is_(False),
+-        cliente.autorizado_whatsapp_telefone == destino,
+         cliente.telefone == telefone_lido,
+     )
+     origem = (

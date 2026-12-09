@@ -30,10 +30,26 @@ existem. Os modelos de mensagem (rascunho) estão em `docs/modelos-whatsapp.md`.
 Comandos:
 
 - `vesper-cobranca autorizar-whatsapp <id do cliente no Asaas>`: registra que o cliente autorizou
-  receber lembretes por WhatsApp, com a data e hora. Autorizar de novo mantém a data original. O
-  cliente precisa já estar no banco (rode `vesper-cobranca planejar` antes).
-- `vesper-cobranca revogar-whatsapp <id do cliente no Asaas>`: remove a autorização e a data.
-  Não há histórico de consentimento.
+  receber lembretes por WhatsApp **neste número**, com a data e hora. A autorização vale só para
+  o número que autorizou.
+  - O comando **pergunta** o celular que o cliente autorizou. A digitação não aparece na tela, e
+    o número nunca vem na linha de comando nem aparece na saída ou no log. O comando só roda num
+    terminal interativo: com a entrada redirecionada (`echo … | …`), ele recusa.
+  - O número digitado tem de ser o celular do cliente no Asaas (a comparação é feita depois de
+    normalizar, então a formatação não importa). Se for diferente, ou se o cliente não tiver
+    celular válido, o comando recusa com código 2 e nada muda. **Se o número do Asaas estiver
+    errado, corrija no Asaas e rode `vesper-cobranca planejar` antes de autorizar.**
+  - Autorizar de novo com o mesmo número mantém a data original. Com outro número (o celular
+    mudou no Asaas), é um novo consentimento: número e data novos substituem os anteriores.
+  - O id segue o formato do Asaas (`cus_…`). O cliente precisa já estar no banco (rode
+    `vesper-cobranca planejar` antes).
+- `vesper-cobranca revogar-whatsapp <id do cliente no Asaas>`: remove a autorização, o número e a
+  data. Não há histórico de consentimento.
+- Erros de uso dizem só o tipo do erro e mostram a linha de uso; nunca repetem o que foi
+  digitado.
+- A migração 0003 (`uv run alembic upgrade head`, com `VESPER_DATABASE_URL` apontando para o banco) **revoga todas as autorizações anteriores**, que não
+  tinham número, e avisa quantas revogou. Cada cliente precisa ser autorizado de novo. O
+  downgrade da 0003 também revoga todas.
 - `vesper-cobranca enviar` (sem argumentos): envia os lembretes de WhatsApp planejados para hoje.
   A saída começa sempre com `ENVIO FALSO — nenhuma mensagem saiu`.
 
@@ -46,15 +62,20 @@ Portões, nesta ordem, antes de cada envio:
 1. o lembrete ainda não tem envio registrado (nunca se envia duas vezes, nem o que falhou);
 2. o cliente está autorizado e não pediu para sair do WhatsApp (opt-out);
 3. o telefone é um celular brasileiro válido, normalizado para `+55DD9XXXXXXXX`;
-4. a cobrança é consultada **de novo** no Asaas: paga, cancelada, apagada, bloqueada, não
+4. o telefone (normalizado) é **o número que autorizou**. Se o celular mudou no Asaas depois da
+   autorização, o motivo é `telefone_mudou_desde_autorizacao`, com o detalhe `cliente=<id>`, e a
+   saída é 1: alguém precisa reautorizar (com o número novo) ou revogar;
+5. a cobrança é consultada **de novo** no Asaas: paga, cancelada, apagada, bloqueada, não
    encontrada ou com vencimento remarcado não recebe;
-5. o link da fatura é `https` num domínio de fatura do Asaas;
-6. nenhum parâmetro da mensagem é vazio ou tem quebra de linha, tab ou mais de 4 espaços seguidos;
-7. a janela ainda está aberta e o lembrete é reservado no banco (um envio por lembrete).
+6. o link da fatura é `https` num domínio de fatura do Asaas;
+7. nenhum parâmetro da mensagem é vazio ou tem quebra de linha, tab ou mais de 4 espaços seguidos;
+8. a janela ainda está aberta e o lembrete é reservado no banco (um envio por lembrete). A
+   reserva confere de novo a autorização, o número autorizado e o telefone: se algo mudou durante
+   a execução, o motivo é `autorizacao_mudou_antes_da_reserva`.
 
 Códigos de saída do `enviar`: 0 quando tudo saiu ou só houve bloqueios legítimos (não autorizado,
 opt-out, paga, cancelada, já enviado...); 1 quando algo falhou (consulta ao Asaas, enviador,
-telefone, link ou parâmetro inválido de cliente autorizado, janela que fechou no meio, envio
+telefone que mudou desde a autorização, telefone, link ou parâmetro inválido de cliente autorizado, janela que fechou no meio, envio
 `pendente` sem confirmação); 2 para uso ou configuração errados, ou fora da janela no início.
 
 A saída e o log nunca trazem o telefone. O link da fatura aparece só na prévia do texto, que

@@ -38,7 +38,7 @@ def test_duas_execucoes_simultaneas_enviam_uma_vez_cada(banco, vesper_id, rodada
     for i, link in enumerate(LINKS):
         fake.adicionar_cobranca(f"pay_{i}", "cus_1", HOJE, invoiceUrl=link)  # 4 lembretes de WhatsApp
     planejar(banco, _api(fake), RelogioFixo(AGORA), vesper_id)
-    autorizar_whatsapp(banco, vesper_id, "cus_1", AGORA)
+    autorizar_whatsapp(banco, vesper_id, "cus_1", "11999990000", AGORA)  # o celular do Asaas falso
 
     barreira = threading.Barrier(2, timeout=10)
     fake.ao_consultar_cobranca = lambda _asaas_id: barreira.wait()

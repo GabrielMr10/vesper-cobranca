@@ -10,11 +10,13 @@ banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente a
 """
 
 import argparse
+import getpass
 import logging
 import os
+import re
 import sys
 import traceback
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import NoReturn, TextIO
 
@@ -23,7 +25,15 @@ from dotenv import find_dotenv, load_dotenv
 from sqlalchemy.exc import ArgumentError, OperationalError
 
 from vesper_cobranca.asaas.api import ApiAsaas
-from vesper_cobranca.autorizacao import ClienteNaoEncontrado, autorizar_whatsapp, revogar_whatsapp
+from vesper_cobranca.autorizacao import (
+    CelularRecusado,
+    ClienteNaoEncontrado,
+    MotivoRecusa,
+    Situacao,
+    autorizar_whatsapp,
+    conferir_cliente_para_autorizar,
+    revogar_whatsapp,
+)
 from vesper_cobranca.config import ConfiguracaoInvalida, ler_configuracao
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
 from vesper_cobranca.db.sessao import criar_engine
@@ -39,6 +49,27 @@ from vesper_cobranca.sincronizacao import FalhaSincronizacao
 CODIGO_OK = 0
 CODIGO_FALHA = 1
 CODIGO_USO = 2
+
+PERGUNTA_CELULAR = "Celular que o cliente autorizou (não aparece na tela): "
+SEM_TERMINAL = (
+    "autorizar-whatsapp pergunta o celular e só roda num terminal interativo; o número não é "
+    "aceito por argumento nem por entrada redirecionada. Nada mudou"
+)
+AUTORIZACAO_CANCELADA = "Autorização cancelada. Nada mudou"
+# Formato do id de cliente do Asaas. Fora dele é erro de uso, sem repetir o valor: um celular
+# digitado no lugar do id não pode voltar em "cliente <número> não encontrado".
+_ID_DO_CLIENTE = re.compile(r"cus_[A-Za-z0-9_]+")
+_RECUSA = {
+    MotivoRecusa.CLIENTE_SEM_CELULAR: (
+        "Cliente {cliente} não tem celular válido no Asaas: corrija o telefone no Asaas e rode "
+        "`vesper-cobranca planejar` antes de autorizar. Nada mudou"
+    ),
+    MotivoRecusa.DIGITADO_INVALIDO: "O número digitado não é um celular brasileiro válido. Nada mudou",
+    MotivoRecusa.NUMERO_DIFERENTE: (
+        "O número digitado não é o celular do cliente {cliente} no Asaas. Se o Asaas estiver errado, "
+        "corrija lá e rode `vesper-cobranca planejar` antes de autorizar. Nada mudou"
+    ),
+}
 
 CABECALHO_ENVIO_FALSO = "ENVIO FALSO — nenhuma mensagem saiu"
 
@@ -64,6 +95,26 @@ def local_do_erro(erro: BaseException) -> tuple[str, int, str] | None:
 
 
 class _UsoInvalido(Exception):
+    """Só o TIPO do erro de uso. A mensagem do argparse repete o que foi digitado (pode ser um
+    celular) e nunca é guardada nem mostrada."""
+
+    def __init__(self, tipo: str) -> None:
+        super().__init__(tipo)
+        self.tipo = tipo
+
+
+def _tipo_do_erro_de_uso(mensagem: str) -> str:
+    # Pelo começo da mensagem, que é do argparse; o resto pode ser texto digitado.
+    if mensagem.startswith("unrecognized arguments:"):
+        return "argumentos a mais"
+    if mensagem.startswith("the following arguments are required:"):
+        return "faltam argumentos"
+    if re.match(r"argument [a-z_]+: invalid choice:", mensagem):
+        return "comando desconhecido"
+    return "argumentos inválidos"
+
+
+class _SemTerminal(Exception):
     pass
 
 
@@ -71,7 +122,7 @@ class _Argumentos(argparse.ArgumentParser):
     """argparse que devolve o erro em vez de encerrar o processo (main sempre retorna um código)."""
 
     def error(self, message: str) -> NoReturn:
-        raise _UsoInvalido(message)
+        raise _UsoInvalido(_tipo_do_erro_de_uso(message)) from None
 
 
 def _analisador() -> _Argumentos:
@@ -110,18 +161,23 @@ def main(
     transporte: httpx.BaseTransport | None = None,
     saida: TextIO | None = None,
     enviador: EnviadorWhatsApp | None = None,
+    ler_celular: Callable[[], str] | None = None,
 ) -> int:
+    """`ler_celular` existe só para os testes injetarem o que o operador digitaria. O ponto de
+    entrada real (`executar`) nunca o passa: o celular é sempre lido do terminal, sem eco."""
     destino: TextIO = sys.stdout if saida is None else saida
     analisador = _analisador()
     try:
         argumentos = analisador.parse_args(argv)
     except _UsoInvalido as erro:
-        print(f"Uso inválido: {erro}", file=destino)
-        print(analisador.format_usage().rstrip(), file=destino)
-        return CODIGO_USO
+        return _uso_invalido(erro.tipo, analisador, destino)
     except SystemExit as encerramento:  # --help
         return int(encerramento.code or 0)
     comando: str = argumentos.comando
+    if comando in ("autorizar-whatsapp", "revogar-whatsapp") and not _ID_DO_CLIENTE.fullmatch(
+        argumentos.asaas_id
+    ):
+        return _uso_invalido("id do cliente fora do formato do Asaas (cus_...)", analisador, destino)
 
     if comando == "enviar":
         print(CABECALHO_ENVIO_FALSO, file=destino)
@@ -147,16 +203,34 @@ def main(
         with engine.connect() as conexao:
             empresa_id = obter_empresa_id(conexao)
         if comando == "autorizar-whatsapp":
-            autorizado = autorizar_whatsapp(engine, empresa_id, argumentos.asaas_id, relogio_em_uso.agora())
-            assert autorizado.autorizado_em is not None
+            # Antes de perguntar: ninguém digita o número de um cliente inexistente ou sem celular.
+            conferir_cliente_para_autorizar(engine, empresa_id, argumentos.asaas_id)
+            try:
+                celular = (_ler_celular_do_terminal if ler_celular is None else ler_celular)()
+            except _SemTerminal:
+                print(SEM_TERMINAL, file=destino)
+                return CODIGO_USO
+            except (EOFError, KeyboardInterrupt):
+                print(AUTORIZACAO_CANCELADA, file=destino)
+                return CODIGO_USO
+            autorizado = autorizar_whatsapp(
+                engine, empresa_id, argumentos.asaas_id, celular, relogio_em_uso.agora()
+            )
+            cliente = _texto(autorizado.asaas_id)
             quando = f"{autorizado.autorizado_em.astimezone(FUSO_SP):%Y-%m-%d %H:%M} ({FUSO_SP.key})"
-            if autorizado.mudou:
-                print(f"Cliente {_texto(autorizado.asaas_id)} autorizado para WhatsApp em {quando}", file=destino)
-            else:
+            if autorizado.situacao is Situacao.MESMO_NUMERO:
                 print(
-                    f"Cliente {_texto(autorizado.asaas_id)} já estava autorizado desde {quando}; nada mudou",
+                    f"Cliente {cliente} já estava autorizado com este número desde {quando}; nada mudou",
                     file=destino,
                 )
+            elif autorizado.situacao is Situacao.OUTRO_NUMERO:
+                print(
+                    f"Cliente {cliente} autorizado para WhatsApp em {quando}. Atenção: a autorização "
+                    "anterior era de outro número e foi substituída",
+                    file=destino,
+                )
+            else:
+                print(f"Cliente {cliente} autorizado para WhatsApp em {quando}", file=destino)
             return CODIGO_OK
         if comando == "revogar-whatsapp":
             revogado = revogar_whatsapp(engine, empresa_id, argumentos.asaas_id)
@@ -189,6 +263,9 @@ def main(
             return CODIGO_FALHA if envio.houve_falha else CODIGO_OK
 
         relatorio = planejar(engine, api, relogio_em_uso, empresa_id)
+    except CelularRecusado as recusa:
+        print(_RECUSA[recusa.motivo].format(cliente=_texto(recusa.asaas_id)), file=destino)
+        return CODIGO_USO
     except ClienteNaoEncontrado as erro:
         print(
             f"Cliente {_texto(erro.asaas_id)} não encontrado no banco: rode `vesper-cobranca planejar` antes",
@@ -236,6 +313,23 @@ def main(
 
     _imprimir(relatorio, destino)
     return CODIGO_FALHA if relatorio.houve_falha else CODIGO_OK
+
+
+def _uso_invalido(tipo: str, analisador: argparse.ArgumentParser, destino: TextIO) -> int:
+    print(f"Uso inválido: {tipo}", file=destino)
+    print(analisador.format_usage().rstrip(), file=destino)
+    return CODIGO_USO
+
+
+def _ler_celular_do_terminal() -> str:
+    """Lê o celular sem eco: o número não aparece na tela nem fica no histórico do terminal.
+
+    Só num terminal interativo: entrada redirecionada (`echo … | vesper-cobranca …`) deixaria o
+    número no histórico do shell, e o getpass, sem terminal, leria a entrada com aviso.
+    """
+    if sys.stdin is None or not sys.stdin.isatty():
+        raise _SemTerminal
+    return getpass.getpass(PERGUNTA_CELULAR)
 
 
 def _texto(valor: str | None) -> str:

@@ -103,12 +103,16 @@ def test_resync_nao_sobrescreve_optout(banco, vesper_id):
 
 
 def test_resync_nao_sobrescreve_autorizacao_whatsapp(banco, vesper_id):
-    # CA1 do incremento 2: a autorização só muda pelos comandos autorizar/revogar.
+    # CA1 do incremento 2 e CA7 do 2.1: a autorização (flag, número e data) só muda pelos comandos
+    # autorizar/revogar, nem quando a sincronização muda o telefone.
     fake = _fake_basico()
     sincronizar(banco, _api(fake), vesper_id, HOJE, AGORA)
     with banco.begin() as conexao:
         conexao.execute(
-            sa.text("UPDATE clientes SET autorizado_whatsapp = true, autorizado_whatsapp_em = :t"),
+            sa.text(
+                "UPDATE clientes SET autorizado_whatsapp = true, "
+                "autorizado_whatsapp_telefone = '+5511999990000', autorizado_whatsapp_em = :t"
+            ),
             {"t": AGORA},
         )
     fake.adicionar_cliente("cus_1", nome="Ana Maria", telefone="11933334444", email="ana@example.com")
@@ -116,16 +120,25 @@ def test_resync_nao_sobrescreve_autorizacao_whatsapp(banco, vesper_id):
     sincronizar(banco, _api(fake), vesper_id, HOJE, DEPOIS)
 
     [cliente] = _linhas(
-        banco, "SELECT nome, telefone, autorizado_whatsapp, autorizado_whatsapp_em FROM clientes"
+        banco,
+        "SELECT nome, telefone, autorizado_whatsapp, autorizado_whatsapp_telefone, "
+        "autorizado_whatsapp_em FROM clientes",
     )
     assert (cliente["nome"], cliente["telefone"]) == ("Ana Maria", "11933334444")
-    assert (cliente["autorizado_whatsapp"], cliente["autorizado_whatsapp_em"]) == (True, AGORA)
+    assert (
+        cliente["autorizado_whatsapp"],
+        cliente["autorizado_whatsapp_telefone"],
+        cliente["autorizado_whatsapp_em"],
+    ) == (True, "+5511999990000", AGORA)
 
 
 def test_cliente_novo_nasce_nao_autorizado(banco, vesper_id):
     sincronizar(banco, _api(_fake_basico()), vesper_id, HOJE, AGORA)
-    [cliente] = _linhas(banco, "SELECT autorizado_whatsapp, autorizado_whatsapp_em FROM clientes")
-    assert (cliente["autorizado_whatsapp"], cliente["autorizado_whatsapp_em"]) == (False, None)
+    [cliente] = _linhas(
+        banco,
+        "SELECT autorizado_whatsapp, autorizado_whatsapp_telefone, autorizado_whatsapp_em FROM clientes",
+    )
+    assert tuple(cliente.values()) == (False, None, None)
 
 
 @pytest.mark.parametrize("tipo", ["timeout", "http_500", "json_malformado"])

@@ -2,17 +2,17 @@
 == Fuso do container: -0300 (os testes trocam para Asia/Tokyo, ver tests/conftest.py) ==
 == Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py | testes: tests/unit ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠏ Running clean tests
-⠋ Running clean tests
+⠦ Running clean tests
+⠧ Running clean tests
     done
-⠙ Running forced fail test
+⠇ Running forced fail test
     done
 Running mutation testing
-⠹ 533/533  🎉 531 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
-22.11 mutations/second
+⠏ 543/543  🎉 541 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0
+34.57 mutations/second
 == Contagem por status ==
-total: 533
-killed: 531
+total: 543
+killed: 541
 survived: 2
 timeout: 0
 no_tests: 0
@@ -50,3 +50,14 @@ check_was_interrupted_by_user: 0
      return INICIO <= hora < FIM
 == Mutante do fuso da máquina (astimezone(FUSO_SP) -> astimezone(None)): tem de morrer ==
     vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_9: killed
+== Mutantes do portão do número autorizado (Incremento 2.1): todos têm de morrer ==
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_1: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_2: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_3: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_4: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_5: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_6: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_7: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_8: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_9: killed
+    vesper_cobranca.envio.portoes.x_portao_numero_autorizado__mutmut_10: killed

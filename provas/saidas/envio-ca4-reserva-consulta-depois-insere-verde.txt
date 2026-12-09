@@ -7,5 +7,5 @@ $ pytest tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simult
 $ pytest tests/integracao/test_envio.py::test_reexecucao_nao_reenvia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.50s
+1 passed in 0.48s
 

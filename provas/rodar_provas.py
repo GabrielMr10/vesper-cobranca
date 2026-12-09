@@ -37,6 +37,8 @@ CONCORRENCIA = "tests/integracao/test_concorrencia.py::test_duas_execucoes_simul
 ENVIO = "tests/integracao/test_envio.py"
 JANELA = "tests/unit/test_janela.py::test_dentro_da_janela"
 JANELA_NA_CLI = "tests/integracao/test_cli_envio.py::test_janela_de_ponta_a_ponta"
+CLI_ENVIO = "tests/integracao/test_cli_envio.py"
+PORTAO_NUMERO = "tests/unit/test_portoes.py::test_portao_numero_autorizado"
 CONCORRENCIA_ENVIO = (
     "tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada"
 )
@@ -100,11 +102,13 @@ MUTANTES: dict[str, Mutante] = {
     ),
     # ---- Incremento 2: envio ------------------------------------------------------------
     "envio-ca1-sem-autorizacao": Mutante(
-        "o envio não confere autorização e opt-out, nem no portão nem na reserva (não autorizado recebe)",
+        # Incremento 2.1: sem o número na conta, o portão do número barraria o não autorizado.
+        "o envio não confere a autorização (flag, opt-out e número), nem no portão nem na reserva "
+        "(não autorizado recebe)",
         (f"{ENVIO}::test_cliente_nao_autorizado_nao_recebe",),
         ("Left contains one more item: MensagemWhatsApp(",),  # o enviador foi chamado
-        # O portão em si continua certo: o bug está em não chamá-lo.
-        verdes_com_mutante=("tests/unit/test_portoes.py::test_portao_autorizacao",),
+        # Os portões em si continuam certos: o bug está em não chamá-los.
+        verdes_com_mutante=("tests/unit/test_portoes.py::test_portao_autorizacao", PORTAO_NUMERO),
     ),
     "envio-ca2-janela-ate-20h-inclusive": Mutante(
         "a janela usa `hora <= FIM` (20:00 entra)",
@@ -140,6 +144,42 @@ MUTANTES: dict[str, Mutante] = {
         (CONCORRENCIA_ENVIO,),
         ("': 2} != {'https://sandbox.asaas.com/i/pay_",),  # 2 chamadas ao enviador por lembrete
         verdes_com_mutante=(f"{ENVIO}::test_reexecucao_nao_reenvia",),
+    ),
+    # ---- Incremento 2.1: a autorização vale só para o número que autorizou --------------------
+    "numero-a-portao-so-flag": Mutante(
+        "o portão confere só a flag e o opt-out, sem o número autorizado",
+        (
+            f"{ENVIO}::test_telefone_mudou_depois_da_autorizacao_nao_envia",
+            f"{CLI_ENVIO}::test_telefone_mudou_no_asaas_sai_com_1_ate_reautorizar",
+        ),
+        # A reserva ainda barra, mas como bloqueio legítimo: motivo errado e a CLI sai com 0, não 1
+        # (ninguém fica sabendo que precisa reautorizar).
+        ("'autorizacao_mudou_antes_da_reserva'", "assert 0 == 1"),
+        verdes_com_mutante=(PORTAO_NUMERO,),
+    ),
+    "numero-b-reserva-sem-numero": Mutante(
+        "a reserva não confere se o número autorizado ainda é o destino",
+        (f"{ENVIO}::test_numero_autorizado_muda_e_o_telefone_volta_durante_a_execucao_nao_envia",),
+        ("Left contains one more item: '+5511999990000'",),  # saiu para um número que já não é o autorizado
+        # O portão e a conferência do telefone pegam os outros casos: só a corrida com volta pega este.
+        verdes_com_mutante=(
+            f"{ENVIO}::test_telefone_mudou_depois_da_autorizacao_nao_envia",
+            f"{ENVIO}::test_telefone_muda_durante_a_execucao_nao_envia",
+            f"{ENVIO}::test_reautorizado_com_outro_numero_durante_a_execucao_nao_envia",
+        ),
+    ),
+    "numero-c-sem-conferencia-do-numero": Mutante(
+        "nem o portão nem a reserva conferem o número autorizado",
+        (f"{ENVIO}::test_telefone_mudou_depois_da_autorizacao_nao_envia",),
+        ("Left contains one more item: '+5511988887777'",),  # a mensagem foi para o número novo
+        verdes_com_mutante=(PORTAO_NUMERO,),
+    ),
+    "numero-d-reserva-sem-telefone": Mutante(
+        "a reserva não confere se o telefone ainda é o texto lido no início",
+        (f"{ENVIO}::test_telefone_muda_durante_a_execucao_nao_envia",),
+        ("Left contains one more item: '+5511999990000'",),  # saiu para o telefone antigo
+        # A reautorização com outro número a conferência do número ainda pega.
+        verdes_com_mutante=(f"{ENVIO}::test_reautorizado_com_outro_numero_durante_a_execucao_nao_envia",),
     ),
 }
 

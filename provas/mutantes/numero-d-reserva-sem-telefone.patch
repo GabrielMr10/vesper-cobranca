@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao.py b/src/vesper_cobranca/envio/orquestracao.py
+index 5f044fc..fcde110 100644
+--- a/src/vesper_cobranca/envio/orquestracao.py
++++ b/src/vesper_cobranca/envio/orquestracao.py
+@@ -332,7 +332,7 @@ def _reservar(
+         cliente.autorizado_whatsapp.is_(True),
+         cliente.optout_whatsapp.is_(False),
+         cliente.autorizado_whatsapp_telefone == destino,
+-        cliente.telefone == telefone_lido,
++        # MUTANTE: a reserva não confere se o telefone ainda é o lido no início
+     )
+     origem = (
+         sa.select(
