@@ -59,7 +59,7 @@ COMANDOS = {
         '  echo "ASAAS_API_KEY definida no CI: proibido (o CI não fala com o Asaas)"\n'
         "  exit 1\n"
         "fi",
-        "uv sync --frozen",
+        "uv sync --locked",
         "uv run --frozen pytest",
         "set +e\n"
         "uv run --frozen pytest --collect-only -q -m sandbox\n"
@@ -68,6 +68,11 @@ COMANDOS = {
         'if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi',
     ],
     "auditoria": ["uv run --frozen --group auditoria python -m ci.auditar"],
+    "imagem": [
+        "uv run --frozen pytest tests/guarda/test_producao.py -q -p no:cacheprovider",
+        "docker build --file docker/producao/Dockerfile --tag vesper-cobranca:ci .",
+        "uv run --frozen python -m ci.imagem conferir vesper-cobranca:ci",
+    ],
     "segredos": [
         'uv run --frozen python -m ci.gitleaks instalar "$RUNNER_TEMP/gitleaks"',
         'uv run --frozen python -m ci.gitleaks varrer "$RUNNER_TEMP/gitleaks/gitleaks" .',
