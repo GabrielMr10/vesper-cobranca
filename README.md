@@ -11,6 +11,12 @@ mesmo lembrete também por e-mail, também com um enviador **falso**.
 
 A branch `main` recebe código apenas por PR revisado.
 
+## Produção
+
+A parte 1 da produção põe no ar o agendador do `planejar`, sem envio real: em produção o
+`enviar` recusa com código 2. O passo a passo, com a conferência de cada passo e como desligar,
+está em [docs/producao/runbook.md](docs/producao/runbook.md).
+
 ## Configuração: a chave do Asaas vai entre aspas simples
 
 Copie `.env.exemplo` para `.env` (o `.env` nunca é versionado) e grave a chave do Asaas
