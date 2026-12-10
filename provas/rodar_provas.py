@@ -991,6 +991,12 @@ MUTANTES: dict[str, Mutante] = {
         (f"{MIGRAR}::test_migrar_recusa_superusuario",),
         ("assert 0 == 2",),
     ),
+    "prod-migrar-sem-apontar-o-init": Mutante(
+        "o migrar com o login recusado diz só que o banco está indisponível, sem apontar o init "
+        "do Postgres (achado da revisão final)",
+        (f"{MIGRAR}::test_migrar_com_login_recusado_aponta_o_init_do_postgres",),
+        ("assert 'login recusado' in",),
+    ),
     # ---- Produção, parte 1: o agendador --------------------------------------------------------
     "prod-agenda-fora-da-hora": Mutante(
         "o agendador roda antes das 08:05 (o >= vira <)",
