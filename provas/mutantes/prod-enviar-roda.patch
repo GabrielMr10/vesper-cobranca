@@ -1,0 +1,20 @@
+diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
+index faa5b61..5add81c 100644
+--- a/src/vesper_cobranca/cli.py
++++ b/src/vesper_cobranca/cli.py
+@@ -297,15 +297,6 @@ def main(
+     except ConfiguracaoInvalida as erro:
+         escrita.linha(f"Configuração inválida: {erro}")
+         return CODIGO_USO
+-    # Antes do banco e do Asaas: em produção o enviar não reserva nada enquanto um dos enviadores
+-    # for o falso. A parte 3 troca só a aceitação do enviador real; esta condição fica.
+-    if (
+-        comando == "enviar"
+-        and configuracao.ambiente is Ambiente.PRODUCAO
+-        and (type(enviador) is EnviadorFalso or type(enviador_email) is EnviadorEmailFalso)
+-    ):
+-        escrita.linha(ENVIAR_RECUSADO_EM_PRODUCAO)
+-        return CODIGO_USO
+     try:
+         engine = criar_engine(configuracao.url_banco)
+     except ArgumentError:

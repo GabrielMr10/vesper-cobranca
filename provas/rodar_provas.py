@@ -93,6 +93,8 @@ LOG_JSON = "tests/integracao/test_log_json.py"
 PLANEJAR_EM_JSON = f"{LOG_JSON}::test_planejar_em_json_sem_dado_pessoal"
 SANEAMENTO = "tests/unit/test_saneamento.py"
 MODO = "tests/unit/test_modo_de_saida.py"
+ENVIAR_EM_PRODUCAO = f"{CLI_ENVIO}::test_enviar_em_producao_recusa_sem_reservar"
+ENVIAR_EM_JSON = f"{LOG_JSON}::test_enviar_recusado_em_json"
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
 
@@ -924,6 +926,18 @@ MUTANTES: dict[str, Mutante] = {
             f"{MODO}::test_json_em_qualquer_outro_caso[producao]",
             f"{MODO}::test_texto_com_sandbox_exato",
         ),
+    ),
+    # ---- Produção, parte 1: o enviar travado ---------------------------------------------------
+    "prod-enviar-roda": Mutante(
+        "sem a trava: o enviar roda em produção com os enviadores falsos",
+        (ENVIAR_EM_PRODUCAO, ENVIAR_EM_JSON),
+        # com a tabela de hosts completada, o WhatsApp reserva e envia; sem ela, o KeyError dá 1
+        ("linhas em envios", "assert 1 == 2"),
+    ),
+    "prod-enviar-recusa-tarde": Mutante(
+        "a trava fica depois do canal WhatsApp, quando a reserva e o envio já aconteceram",
+        (ENVIAR_EM_PRODUCAO, ENVIAR_EM_JSON),
+        ("linhas em envios", "assert 1 == 2"),
     ),
 }
 
