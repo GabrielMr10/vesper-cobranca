@@ -24,6 +24,20 @@ def lembrete_de_whatsapp(banco: Engine, asaas_id: str) -> int:
         ).scalar_one()
 
 
+def lembrete_de_email_da_mesma_cobranca(banco: Engine, lembrete_whatsapp: int) -> int:
+    """O id do lembrete de e-mail da cobrança do lembrete de WhatsApp dado (vale depois da troca
+    do id da cobrança, que não muda o `cobranca_id`)."""
+    with banco.connect() as conexao:
+        return conexao.execute(
+            sa.text(
+                "SELECT e.id FROM lembretes_planejados e JOIN lembretes_planejados w "
+                "ON w.cobranca_id = e.cobranca_id AND w.empresa_id = e.empresa_id "
+                "WHERE w.id = :w AND e.canal = 'email' AND e.etapa = w.etapa"
+            ),
+            {"w": lembrete_whatsapp},
+        ).scalar_one()
+
+
 def trocar_id_da_cobranca(banco: Engine, de: str, para: str) -> None:
     with banco.begin() as conexao:
         resultado = conexao.execute(

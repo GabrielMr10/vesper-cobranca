@@ -1,14 +1,16 @@
 """Comandos `vesper-cobranca`:
 
 - `planejar`: mostra e grava o que cobrar hoje (não envia nada);
-- `enviar`: envia os lembretes de WhatsApp de hoje pelo enviador FALSO (nada chama a Meta);
+- `enviar`: envia os lembretes de WhatsApp e depois os de e-mail de hoje, pelos enviadores FALSOS
+  (nada chama a Meta nem servidor de e-mail); cada canal roda com a própria proteção;
 - `autorizar-whatsapp <id>` e `revogar-whatsapp <id>`: autorização de WhatsApp do cliente;
 - `autorizar-email <id>` e `revogar-email <id>`: autorização de e-mail do cliente, presa ao
   endereço.
 
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
-banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado);
-2 = uso ou configuração errados, cliente inexistente, ou `enviar` fora da janela de envio.
+banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado; no
+`enviar`, também erro num canal ou a janela fechada entre os canais); 2 = uso ou configuração
+errados, cliente inexistente, ou `enviar` fora da janela de envio no começo.
 
 Saída única: tudo o que vai ao terminal passa por `_escrever`, que troca cada caractere de
 controle, de formatação, surrogate, de uso privado ou não atribuído por `?`. Texto vindo do Asaas
@@ -54,9 +56,11 @@ from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
 from vesper_cobranca.db.sessao import criar_engine
 from vesper_cobranca.dinheiro import formatar_reais
 from vesper_cobranca.envio.enviador import EnviadorFalso, EnviadorWhatsApp
+from vesper_cobranca.envio.enviador_email import EnviadorEmail, EnviadorEmailFalso
 from vesper_cobranca.envio.janela import FIM, INICIO
 from vesper_cobranca.envio.link import HOSTS_DE_FATURA
 from vesper_cobranca.envio.orquestracao import ForaDaJanela, RelatorioDeEnvio, enviar_lembretes
+from vesper_cobranca.envio.orquestracao_email import RelatorioDeEnvioEmail, enviar_lembretes_email
 from vesper_cobranca.planejamento import RelatorioDoDia, planejar
 from vesper_cobranca.relogio import FUSO_SP, Relogio, RelogioDoSistema
 from vesper_cobranca.saneamento import FormatoDeLogSaneado, marcar_para_terminal, para_terminal
@@ -166,8 +170,8 @@ class _Argumentos(argparse.ArgumentParser):
 def _analisador() -> _Argumentos:
     analisador = _Argumentos(
         prog="vesper-cobranca",
-        description="Planeja os lembretes de cobrança de hoje, envia os de WhatsApp (envio falso) e "
-        "registra as autorizações de WhatsApp e de e-mail.",
+        description="Planeja os lembretes de cobrança de hoje, envia os de WhatsApp e de e-mail (envio "
+        "falso) e registra as autorizações de WhatsApp e de e-mail.",
     )
     comandos = analisador.add_subparsers(dest="comando", required=True, metavar="comando")
     comandos.add_parser(
@@ -178,10 +182,12 @@ def _analisador() -> _Argumentos:
     )
     comandos.add_parser(
         "enviar",
-        help="envia os lembretes de WhatsApp de hoje (ENVIO FALSO: nada chama a Meta)",
-        description="Envia os lembretes de WhatsApp planejados para hoje, das 08:00 às 20:00 de "
-        "America/Sao_Paulo, só para clientes autorizados, depois de reconferir cada cobrança no "
-        "Asaas. Neste incremento o envio é FALSO: nenhuma mensagem sai.",
+        help="envia os lembretes de WhatsApp e de e-mail de hoje (ENVIO FALSO: nada chama a Meta "
+        "nem servidor de e-mail)",
+        description="Envia os lembretes de WhatsApp e depois os de e-mail planejados para hoje, das "
+        "08:00 às 20:00 de America/Sao_Paulo, só para clientes autorizados em cada canal, depois de "
+        "reconferir cada cobrança no Asaas. O e-mail usa o remetente de VESPER_EMAIL_REMETENTE. "
+        "Neste incremento o envio é FALSO: nenhuma mensagem sai.",
     )
     for nome, ajuda in (
         ("autorizar-whatsapp", "registra que o cliente autorizou receber lembretes por WhatsApp"),
@@ -202,6 +208,7 @@ def main(
     transporte: httpx.BaseTransport | None = None,
     saida: TextIO | None = None,
     enviador: EnviadorWhatsApp | None = None,
+    enviador_email: EnviadorEmail | None = None,
     ler_celular: Callable[[], str] | None = None,
     ler_email: Callable[[], str] | None = None,
 ) -> int:
@@ -226,7 +233,10 @@ def main(
         _escrever(destino, CABECALHO_ENVIO_FALSO)
         if enviador is None:
             enviador = EnviadorFalso()
-        elif type(enviador) is not EnviadorFalso:  # nem subclasse: nada real neste incremento
+        if enviador_email is None:
+            enviador_email = EnviadorEmailFalso()
+        # Nem subclasse: nada real neste incremento, em nenhum dos dois canais.
+        if type(enviador) is not EnviadorFalso or type(enviador_email) is not EnviadorEmailFalso:
             _escrever(destino, "Só o enviador falso é aceito neste incremento")
             return CODIGO_USO
 
@@ -326,16 +336,11 @@ def main(
 
         api = ApiAsaas(configuracao.asaas_url, configuracao.asaas_chave, transporte=transporte)
         if comando == "enviar":
-            assert enviador is not None
+            assert enviador is not None and enviador_email is not None
+            hosts = HOSTS_DE_FATURA[configuracao.asaas_url]
+            # Canal WhatsApp, com a própria proteção. Fora da janela no começo: nenhum canal roda.
             try:
-                envio = enviar_lembretes(
-                    engine,
-                    api,
-                    enviador,
-                    relogio_em_uso,
-                    empresa_id,
-                    HOSTS_DE_FATURA[configuracao.asaas_url],
-                )
+                envio = enviar_lembretes(engine, api, enviador, relogio_em_uso, empresa_id, hosts)
             except ForaDaJanela as fora:
                 _escrever(
                     destino,
@@ -343,8 +348,33 @@ def main(
                     f"agora são {fora.agora_sp:%H:%M}. Nada foi enviado.",
                 )
                 return CODIGO_USO
-            _imprimir_envio(envio, destino)
-            return CODIGO_FALHA if envio.houve_falha else CODIGO_OK
+            except Exception as erro:  # noqa: BLE001 — a barreira do canal: o e-mail roda igual
+                _erro_no_canal("whatsapp", erro, destino)
+                falhou_whatsapp = True
+            else:
+                _imprimir_envio(envio, destino)
+                falhou_whatsapp = envio.houve_falha
+
+            # Canal e-mail, com a própria proteção. A janela pode ter fechado entre os canais.
+            _escrever(destino, "")
+            try:
+                envio_email = enviar_lembretes_email(
+                    engine, api, enviador_email, relogio_em_uso, empresa_id, hosts, configuracao.email_remetente
+                )
+            except ForaDaJanela as fora:
+                _escrever(
+                    destino,
+                    f"Fora da janela de envio ({INICIO:%H:%M}–{FIM:%H:%M}, {FUSO_SP.key}): "
+                    f"agora são {fora.agora_sp:%H:%M}. Nenhum e-mail foi enviado.",
+                )
+                falhou_email = True
+            except Exception as erro:  # noqa: BLE001 — a barreira do canal
+                _erro_no_canal("email", erro, destino)
+                falhou_email = True
+            else:
+                _imprimir_envio_email(envio_email, destino)
+                falhou_email = envio_email.houve_falha
+            return CODIGO_FALHA if falhou_whatsapp or falhou_email else CODIGO_OK
 
         relatorio = planejar(engine, api, relogio_em_uso, empresa_id)
     except CelularRecusado as recusa:
@@ -400,6 +430,40 @@ def main(
 
     _imprimir(relatorio, destino)
     return CODIGO_FALHA if relatorio.houve_falha else CODIGO_OK
+
+
+_NOME_DO_CANAL = {"whatsapp": "WhatsApp", "email": "e-mail"}
+
+
+def _erro_no_canal(canal: str, erro: Exception, destino: TextIO) -> None:
+    """A proteção de um canal do `enviar`: registra e mostra o erro, e o outro canal segue.
+
+    Como a última barreira do `main`: sem str(erro) nem traceback (podem conter dados de clientes
+    ou parâmetros de conexão); do erro inesperado, só tipo, arquivo, linha e função.
+    """
+    nome = _NOME_DO_CANAL[canal]
+    if isinstance(erro, OperationalError):
+        log.error("banco_indisponivel canal=%s erro=%s", canal, type(erro.orig or erro).__name__)
+        _escrever(
+            destino,
+            f"Banco de dados indisponível no canal {nome}: confira VESPER_DATABASE_URL e se o "
+            "Postgres está no ar",
+        )
+        return
+    arquivo, linha, funcao = local_do_erro(erro) or ("desconhecido", 0, "desconhecido")
+    log.error(
+        "erro_inesperado canal=%s tipo=%s arquivo=%s linha=%d funcao=%s",
+        canal,
+        type(erro).__name__,
+        arquivo,
+        linha,
+        funcao,
+    )
+    _escrever(
+        destino,
+        f"Erro inesperado no canal {nome} ({type(erro).__name__}): canal interrompido; o que já foi "
+        "enviado está registrado na tabela envios",
+    )
 
 
 def _uso_invalido(tipo: str, analisador: argparse.ArgumentParser, destino: TextIO) -> int:
@@ -540,3 +604,45 @@ def executar() -> None:
     load_dotenv(find_dotenv(usecwd=True))
     configurar_log()
     sys.exit(main())
+
+
+def _imprimir_envio_email(relatorio: RelatorioDeEnvioEmail, saida: TextIO) -> None:
+    """Seção do e-mail no `enviar`. Sem prévia, sem endereço, sem nome e sem remetente: só ids."""
+    linhas = [f"Lembretes de e-mail de {relatorio.hoje.isoformat()} ({FUSO_SP.key})", "", "Enviados"]
+    for enviado in relatorio.enviados:
+        linhas.append(
+            " | ".join(
+                (
+                    str(enviado.lembrete_id),
+                    _texto(enviado.cobranca_asaas_id),
+                    enviado.etapa.value,
+                    enviado.modelo,
+                    _texto(enviado.id_provedor),
+                )
+            )
+        )
+    if not relatorio.enviados:
+        linhas.append("(nenhum)")
+
+    linhas += ["", "Não enviados"]
+    for nao in relatorio.nao_enviados:
+        linhas.append(
+            " | ".join(
+                (
+                    str(nao.lembrete_id),
+                    _texto(nao.cobranca_asaas_id),
+                    nao.etapa.value,
+                    nao.motivo,
+                    _texto(nao.detalhe),
+                )
+            )
+        )
+    if not relatorio.nao_enviados:
+        linhas.append("(nenhum)")
+
+    linhas += [
+        "",
+        f"Resumo: {len(relatorio.enviados)} enviados, {len(relatorio.nao_enviados)} não enviados",
+    ]
+    for linha in linhas:
+        _escrever(saida, linha)

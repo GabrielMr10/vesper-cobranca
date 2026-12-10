@@ -14,10 +14,16 @@ from datetime import date, datetime, timezone
 
 import pytest
 
+from tests.enderecos_externos import REMETENTE
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
 from tests.ids_externos import CASOS, MARCADOR, NAO_VAI_AO_BANCO, fora_do_formato
-from tests.integracao.id_no_banco import consultas_de_cobranca, lembrete_de_whatsapp, trocar_id_da_cobranca
+from tests.integracao.id_no_banco import (
+    consultas_de_cobranca,
+    lembrete_de_email_da_mesma_cobranca,
+    lembrete_de_whatsapp,
+    trocar_id_da_cobranca,
+)
 from tests.textos_externos import IDS_FORA_DO_ASCII, LEGITIMOS, MALICIOSOS, linhas_com_barrado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, configurar_log, main
 from vesper_cobranca.saneamento import FormatoDeLogSaneado, escape
@@ -25,6 +31,7 @@ from vesper_cobranca.saneamento import FormatoDeLogSaneado, escape
 HOJE = date(2026, 3, 10)
 AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
 TELEFONE = "11911112222"
+EMAIL_ANA = "ana@example.com"
 _INICIO = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} (INFO|WARNING|ERROR) ")
 
 
@@ -42,28 +49,34 @@ def log_real():
     httpx_log.setLevel(niveis[1])
 
 
-def _rodar(url_banco: str, fake: FakeAsaas, *argv: str) -> int:
+def _rodar(url_banco: str, fake: FakeAsaas, *argv: str, remetente: str | None = None) -> int:
+    ambiente = {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": "chave-de-teste"}
+    if remetente is not None:
+        ambiente["VESPER_EMAIL_REMETENTE"] = remetente
     return main(
         list(argv),
-        ambiente={"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": "chave-de-teste"},
+        ambiente=ambiente,
         relogio=RelogioFixo(AGORA),
         transporte=fake.transporte(),
         saida=io.StringIO(),
         ler_celular=lambda: TELEFONE,  # o que o operador digitaria no autorizar-whatsapp
+        ler_email=lambda: EMAIL_ANA,  # e no autorizar-email
     )
 
 
 def _linha_antiga(
-    banco, url_banco: str, novo_id: str, *, autorizar: bool = False
+    banco, url_banco: str, novo_id: str, *, autorizar: bool = False, autorizar_email: bool = False
 ) -> tuple[FakeAsaas, int, int]:
-    """Planeja com `pay_1` e troca o id direto no banco; devolve o fake, o lembrete e quantas
-    requisições o fake já tinha recebido."""
+    """Planeja com `pay_1` e troca o id direto no banco; devolve o fake, o lembrete de WhatsApp e
+    quantas requisições o fake já tinha recebido."""
     fake = FakeAsaas()
     fake.adicionar_cliente("cus_1", nome="Ana", telefone=TELEFONE, email="ana@example.com")
     fake.adicionar_cobranca("pay_1", "cus_1", HOJE, valor="1234.50")
     assert _rodar(url_banco, fake, "planejar") == CODIGO_OK
     if autorizar:
         assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1") == CODIGO_OK
+    if autorizar_email:
+        assert _rodar(url_banco, fake, "autorizar-email", "cus_1") == CODIGO_OK
     lembrete = lembrete_de_whatsapp(banco, "pay_1")
     trocar_id_da_cobranca(banco, "pay_1", novo_id)
     return fake, lembrete, len(fake.recebidas)
@@ -204,15 +217,23 @@ def test_status_desconhecido_sai_escapado_uma_vez_so(banco, url_banco, log_real)
 @pytest.mark.parametrize("caso", [caso for caso in CASOS if caso not in NAO_VAI_AO_BANCO])
 def test_id_fora_do_formato_no_banco_nao_chega_ao_log(banco, url_banco, log_real, caso):
     fluxo, _ = log_real
-    fake, lembrete, antes = _linha_antiga(banco, url_banco, fora_do_formato("pay_")[caso], autorizar=True)
+    # E12: autorizado também para e-mail, com o remetente: os dois canais chegam à reconsulta.
+    fake, lembrete, antes = _linha_antiga(
+        banco, url_banco, fora_do_formato("pay_")[caso], autorizar=True, autorizar_email=True
+    )
+    lembrete_email = lembrete_de_email_da_mesma_cobranca(banco, lembrete)
 
-    assert _rodar(url_banco, fake, "enviar") == CODIGO_FALHA
+    assert _rodar(url_banco, fake, "enviar", remetente=REMETENTE) == CODIGO_FALHA
 
     assert [_mensagem(linha) for linha in _com_evento(fluxo, "envio_nao_realizado")] == [
         f"envio_nao_realizado lembrete={lembrete} cobranca=None motivo=id_fora_do_formato detalhe=None"
     ]
+    assert [_mensagem(linha) for linha in _com_evento(fluxo, "envio_email_nao_realizado")] == [
+        f"envio_email_nao_realizado lembrete={lembrete_email} cobranca=None motivo=id_fora_do_formato detalhe=None"
+    ]
     assert [_mensagem(linha) for linha in _com_evento(fluxo, "cobranca_nao_planejada")] == [
-        "cobranca_nao_planejada cobranca=None motivo=id_fora_do_formato detalhe=None"
+        "cobranca_nao_planejada cobranca=None motivo=id_fora_do_formato detalhe=None",
+        "cobranca_nao_planejada cobranca=None motivo=id_fora_do_formato detalhe=None",
     ]
     assert MARCADOR not in fluxo.getvalue()
     _linhas_fisicas(fluxo)

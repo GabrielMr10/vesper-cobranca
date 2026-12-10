@@ -32,6 +32,9 @@ class Configuracao:
     url_banco: str = field(repr=False)  # contém a senha do banco
     asaas_url: str
     asaas_chave: Segredo
+    # Remetente do e-mail: opcional (sem ele, o canal e-mail barra antes da reserva) e fora do
+    # repr. Lido sem strip: quem valida é o portão do remetente, que recusa o que vier torto.
+    email_remetente: str | None = field(default=None, repr=False)
 
 
 def ler_configuracao(ambiente: Mapping[str, str]) -> Configuracao:
@@ -48,4 +51,9 @@ def ler_configuracao(ambiente: Mapping[str, str]) -> Configuracao:
             f"ASAAS_BASE_URL precisa ser o sandbox ({URL_SANDBOX}); "
             "produção está fora do escopo deste incremento"
         )
-    return Configuracao(url_banco=url_banco, asaas_url=asaas_url, asaas_chave=Segredo(chave))
+    return Configuracao(
+        url_banco=url_banco,
+        asaas_url=asaas_url,
+        asaas_chave=Segredo(chave),
+        email_remetente=ambiente.get("VESPER_EMAIL_REMETENTE") or None,
+    )

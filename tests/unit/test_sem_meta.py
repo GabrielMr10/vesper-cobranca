@@ -92,7 +92,7 @@ def test_configuracao_le_so_as_variaveis_conhecidas():
         }
     )
     ler_configuracao(ambiente)
-    assert ambiente.lidas == {"VESPER_DATABASE_URL", "ASAAS_API_KEY", "ASAAS_BASE_URL"}
+    assert ambiente.lidas == {"VESPER_DATABASE_URL", "ASAAS_API_KEY", "ASAAS_BASE_URL", "VESPER_EMAIL_REMETENTE"}
 
 
 def _le_ambiente(arvore: ast.AST) -> bool:
