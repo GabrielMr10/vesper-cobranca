@@ -99,6 +99,8 @@ PAPEIS = "tests/integracao/test_papeis.py"
 NAO_CONSEGUE = f"{PAPEIS}::test_o_sistema_nao_consegue"
 MIGRAR = "tests/integracao/test_migrar.py"
 NAO_NEGOU = "assert 'nenhum erro' == 'InsufficientPrivilege'"  # o Postgres deixou o sistema fazer
+AGENDADOR = "tests/unit/test_agendador.py"
+AGENDAR = "tests/integracao/test_agendar.py"
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
 
@@ -987,6 +989,39 @@ MUTANTES: dict[str, Mutante] = {
         "o migrar aceita rodar como superusuário",
         (f"{MIGRAR}::test_migrar_recusa_superusuario",),
         ("assert 0 == 2",),
+    ),
+    # ---- Produção, parte 1: o agendador --------------------------------------------------------
+    "prod-agenda-fora-da-hora": Mutante(
+        "o agendador roda antes das 08:05 (o >= vira <)",
+        (f"{AGENDADOR}::test_sobe_antes_das_0805_espera",),
+        ("assert [('reservar'",),
+    ),
+    "prod-agenda-sem-reserva": Mutante(
+        "o agendador chama o planejar mesmo quando a reserva do dia não deu",
+        (
+            f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",
+            f"{AGENDADOR}::test_dia_ja_terminado_nao_chama_e_emite_ja_rodou",
+        ),
+        # no cli, o segundo agendar roda o planejar e cai no término que não acha a linha aberta
+        ("assert 1 == 0", "assert [('reservar'"),
+    ),
+    "prod-agenda-reserva-consulta-depois-insere": Mutante(
+        "a reserva consulta e depois insere (com a linha única mantida)",
+        (f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]",),
+        # a consulta não vê a linha ainda não confirmada; o INSERT espera e cai na linha única
+        # (o SQLAlchemy embrulha o UniqueViolation do psycopg em IntegrityError)
+        ("tipo=IntegrityError",),
+        verdes_com_mutante=(
+            f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",
+            f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[rollback]",
+        ),
+    ),
+    "prod-agenda-retoma-sem-termino": Mutante(
+        "a reserva retoma a rodada sem término (ON CONFLICT DO UPDATE ... WHERE terminada_em IS NULL)",
+        (f"{AGENDAR}::test_reinicio_depois_de_rodada_sem_termino_nao_chama",),
+        ("assert 1 == 0",),
+        # a rodada terminada continua sem retomar: só a sem término mostra o bug
+        verdes_com_mutante=(f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",),
     ),
 }
 
