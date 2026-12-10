@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
+index efd8fa9..8f76576 100644
+--- a/src/vesper_cobranca/cli.py
++++ b/src/vesper_cobranca/cli.py
+@@ -588,6 +588,7 @@ def _imprimir_em_json(relatorio: RelatorioDoDia, saida: _Saida) -> None:
+             etapa=item.etapa.value,
+             canal=item.canal.value,
+             novo=item.novo,
++            cliente=item.cliente_nome,
+         )
+     for nao in relatorio.nao_planejadas:
+         saida.evento("nao_planejada", cobranca=nao.cobranca_asaas_id, motivo=nao.motivo, detalhe=nao.detalhe)

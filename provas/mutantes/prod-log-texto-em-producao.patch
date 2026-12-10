@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
+index efd8fa9..c69c7e6 100644
+--- a/src/vesper_cobranca/cli.py
++++ b/src/vesper_cobranca/cli.py
+@@ -664,7 +664,7 @@ def configurar_log(fluxo: TextIO | None = None, modo: Modo = Modo.TEXTO) -> logg
+     """
+     if modo is Modo.JSON:
+         handler = logging.StreamHandler(sys.stdout if fluxo is None else fluxo)
+-        handler.setFormatter(FormatoDeLogJson())
++        handler.setFormatter(FormatoDeLogSaneado("%(asctime)s %(levelname)s %(name)s %(message)s"))
+     else:
+         handler = logging.StreamHandler(sys.stderr if fluxo is None else fluxo)
+         handler.setFormatter(FormatoDeLogSaneado("%(asctime)s %(levelname)s %(name)s %(message)s"))

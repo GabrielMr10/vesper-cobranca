@@ -89,6 +89,10 @@ EMAIL_ENVIADO = "Left contains one more item: MensagemEmail()"  # o enviador fal
 RODAR_PROVAS = "tests/unit/test_rodar_provas.py"
 # Produção, parte 1.
 CONFIG = "tests/unit/test_config.py"
+LOG_JSON = "tests/integracao/test_log_json.py"
+PLANEJAR_EM_JSON = f"{LOG_JSON}::test_planejar_em_json_sem_dado_pessoal"
+SANEAMENTO = "tests/unit/test_saneamento.py"
+MODO = "tests/unit/test_modo_de_saida.py"
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
 
@@ -884,6 +888,42 @@ MUTANTES: dict[str, Mutante] = {
         ("a chave apareceu na mensagem",),
         # A recusa continua certa: só o teste do eco pega o vazamento.
         verdes_com_mutante=(f"{CONFIG}::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]",),
+    ),
+    # ---- Produção, parte 1: saída e log em JSON -----------------------------------------------
+    "prod-log-texto-em-producao": Mutante(
+        "em JSON o log vai ao stdout, mas com o formatador de texto",
+        (PLANEJAR_EM_JSON,),
+        ("JSON no stdout",),  # 'linha que não é JSON no stdout'
+    ),
+    "prod-log-no-stderr-em-producao": Mutante(
+        "configurar_log ignora o modo: o log de produção sai em texto no stderr",
+        (PLANEJAR_EM_JSON,),
+        ("o log saiu no stderr",),
+    ),
+    "prod-relatorio-com-nome": Mutante(
+        "o evento lembrete_do_dia leva o nome do cliente",
+        (PLANEJAR_EM_JSON,),
+        ("dado pessoal no stdout",),
+    ),
+    "prod-json-com-traceback": Mutante(
+        "o formatador JSON leva o traceback quando o registro tem exc_info",
+        (f"{SANEAMENTO}::test_log_json_sem_traceback",),
+        ("Extra items in the left set",),  # a chave 'traceback' a mais
+        verdes_com_mutante=(f"{SANEAMENTO}::test_log_json_uma_linha_por_registro",),
+    ),
+    "prod-texto-com-ambiente-invalido": Mutante(
+        "modo_de_saida só dá JSON com producao: ausente e torto saem em texto",
+        (
+            f"{MODO}::test_json_em_qualquer_outro_caso[ausente]",
+            f"{MODO}::test_json_em_qualquer_outro_caso[espaco-antes]",
+            f"{MODO}::test_json_em_qualquer_outro_caso[maiusculas]",
+        ),
+        ("assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>",),
+        # producao continua JSON e sandbox continua texto: só os casos tortos pegam o bug.
+        verdes_com_mutante=(
+            f"{MODO}::test_json_em_qualquer_outro_caso[producao]",
+            f"{MODO}::test_texto_com_sandbox_exato",
+        ),
     ),
 }
 
