@@ -95,6 +95,10 @@ SANEAMENTO = "tests/unit/test_saneamento.py"
 MODO = "tests/unit/test_modo_de_saida.py"
 ENVIAR_EM_PRODUCAO = f"{CLI_ENVIO}::test_enviar_em_producao_recusa_sem_reservar"
 ENVIAR_EM_JSON = f"{LOG_JSON}::test_enviar_recusado_em_json"
+PAPEIS = "tests/integracao/test_papeis.py"
+NAO_CONSEGUE = f"{PAPEIS}::test_o_sistema_nao_consegue"
+MIGRAR = "tests/integracao/test_migrar.py"
+NAO_NEGOU = "assert 'nenhum erro' == 'InsufficientPrivilege'"  # o Postgres deixou o sistema fazer
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
 
@@ -938,6 +942,51 @@ MUTANTES: dict[str, Mutante] = {
         "a trava fica depois do canal WhatsApp, quando a reserva e o envio já aconteceram",
         (ENVIAR_EM_PRODUCAO, ENVIAR_EM_JSON),
         ("linhas em envios", "assert 1 == 2"),
+    ),
+    # ---- Produção, parte 1: os papéis do banco e o migrar --------------------------------------
+    "prod-papel-com-delete": Mutante(
+        "a lista do sistema ganha DELETE e TRUNCATE em envios",
+        (f"{NAO_CONSEGUE}[delete]", f"{NAO_CONSEGUE}[truncate]", f"{MIGRAR}::test_migrar_aplica_e_concede"),
+        (NAO_NEGOU, "assert not True"),
+        # A lista exata compara com PERMISSOES, que o mutante mudou junto: ela não pega este bug.
+        verdes_com_mutante=(f"{PAPEIS}::test_o_sistema_tem_exatamente_a_lista",),
+    ),
+    "prod-papel-sem-update-envios": Mutante(
+        "a lista do sistema perde o UPDATE em envios",
+        (
+            f"{CLI_ENVIO}::test_saida_lista_enviados_e_nao_enviados_sem_telefone",
+            f"{MIGRAR}::test_migrar_aplica_e_concede",
+        ),
+        # o enviar do cli, como o papel de teste, cai no ProgrammingError ao concluir o envio
+        ("assert 1 == 0", "_pode("),
+    ),
+    "prod-temp-nao-revogado": Mutante(
+        "o papeis.psql não tira do PUBLIC o CONNECT e o TEMPORARY do banco",
+        (f"{NAO_CONSEGUE}[create-temp-table]",),
+        (NAO_NEGOU,),
+    ),
+    "prod-create-no-public": Mutante(
+        "o papeis.psql dá CREATE no esquema public ao sistema",
+        (f"{NAO_CONSEGUE}[create-table]", f"{NAO_CONSEGUE}[create-function]"),
+        (NAO_NEGOU,),
+    ),
+    "prod-privilegio-padrao-amplo": Mutante(
+        "o papeis.psql dá ao sistema USAGE e SELECT padrão em tudo o que o dono criar",
+        (f"{NAO_CONSEGUE}[esquema-outro]",),
+        (NAO_NEGOU,),
+        # O REVOKE ALL do aplicar_permissoes tira o SELECT padrão em alembic_version: só o
+        # esquema criado pelo dono fora do public mostra o bug.
+        verdes_com_mutante=(f"{NAO_CONSEGUE}[alembic-version]",),
+    ),
+    "prod-connect-em-outro-banco": Mutante(
+        "o papeis.psql não tira do PUBLIC o CONNECT em postgres e template1",
+        (f"{PAPEIS}::test_o_sistema_nao_conecta_ao_banco_postgres",),
+        ("assert 'nenhum erro' == 'OperationalError'",),
+    ),
+    "prod-migrar-como-superusuario": Mutante(
+        "o migrar aceita rodar como superusuário",
+        (f"{MIGRAR}::test_migrar_recusa_superusuario",),
+        ("assert 0 == 2",),
     ),
 }
 

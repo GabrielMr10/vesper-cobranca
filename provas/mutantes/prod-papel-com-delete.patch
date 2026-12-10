@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/db/permissoes.py b/src/vesper_cobranca/db/permissoes.py
+index 99e4910..245c5aa 100644
+--- a/src/vesper_cobranca/db/permissoes.py
++++ b/src/vesper_cobranca/db/permissoes.py
+@@ -23,7 +23,7 @@ PERMISSOES: Mapping[str, tuple[str, ...]] = MappingProxyType(
+         "clientes": _LER_E_GRAVAR,
+         "cobrancas": _LER_E_GRAVAR,
+         "lembretes_planejados": _LER_E_GRAVAR,
+-        "envios": _LER_E_GRAVAR,
++        "envios": (*_LER_E_GRAVAR, "DELETE", "TRUNCATE"),
+     }
+ )
+ 
