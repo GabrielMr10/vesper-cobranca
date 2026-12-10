@@ -10,7 +10,7 @@
     done
 Running mutation testing
 ⠦ 1302/1302  🎉 1292 🫥 0  ⏰ 0  🤔 0  🙁 10  🔇 0  🧙 0
-22.94 mutations/second
+22.02 mutations/second
 == Contagem por status ==
 total: 1302
 killed: 1292

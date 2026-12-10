@@ -13,11 +13,11 @@ E   AssertionError: ci.yml: action fora da lista permitida: outro-dono/outra-act
 E   assert not ['ci.yml: action fora da lista permitida: outro-dono/outra-action']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[actions_permitidas]
-1 failed in 0.24s
+1 failed in 0.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.16s
+1 passed in 0.07s
 

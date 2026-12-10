@@ -20,11 +20,11 @@ INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v
 INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments?dueDate%5Bge%5D=2026-03-07&dueDate%5Ble%5D=2026-03-13&offset=0&limit=100 "HTTP/1.1 200 OK"
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_sincronizacao.py::test_id_fora_do_formato_nao_entra_no_banco[barra-cobranca]
-1 failed in 0.50s
+1 failed in 1.34s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.14s
 

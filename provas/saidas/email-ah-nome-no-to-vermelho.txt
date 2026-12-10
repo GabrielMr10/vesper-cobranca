@@ -7,7 +7,7 @@ falhas de asserção com o sintoma esperado ["At index 0 diff: 'Cliente' != ''"]
 F                                                                        [100%]
 ================================== FAILURES ===================================
 ________________________ test_to_e_o_endereco_sem_nome ________________________
-tests\unit\test_mensagem_email.py:62: in test_to_e_o_endereco_sem_nome
+tests\unit\test_mensagem_email.py:71: in test_to_e_o_endereco_sem_nome
     assert (destinatario.display_name, destinatario.addr_spec) == ("", EMAIL)
 E   AssertionError: assert ('Cliente', '...@example.com') == ('', 'cliente@example.com')
 E     
@@ -15,11 +15,11 @@ E     At index 0 diff: 'Cliente' != ''
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_to_e_o_endereco_sem_nome - Ass...
-1 failed in 0.39s
+1 failed in 0.12s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_date_vem_do_relogio
 (código de saída 0)
 ..                                                                       [100%]
-2 passed in 0.86s
+2 passed in 0.05s
 

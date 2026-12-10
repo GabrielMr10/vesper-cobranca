@@ -7,10 +7,10 @@ falhas de asserção com o sintoma esperado ['a montagem chamou socket.getfqdn']
 F                                                                        [100%]
 ================================== FAILURES ===================================
 _________________ test_montagem_nao_consulta_nome_de_maquina __________________
-tests\unit\test_mensagem_email.py:109: in test_montagem_nao_consulta_nome_de_maquina
+tests\unit\test_mensagem_email.py:153: in test_montagem_nao_consulta_nome_de_maquina
     mensagem = _montar()
                ^^^^^^^^^
-tests\unit\test_mensagem_email.py:31: in _montar
+tests\unit\test_mensagem_email.py:32: in _montar
     return montar_mensagem(remetente, destino, assunto, corpo, agora)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 src\vesper_cobranca\envio\mensagem_email.py:55: in montar_mensagem
@@ -19,16 +19,16 @@ src\vesper_cobranca\envio\mensagem_email.py:55: in montar_mensagem
 C:\Python313\Lib\email\utils.py:310: in make_msgid
     domain = socket.getfqdn()
              ^^^^^^^^^^^^^^^^
-tests\unit\test_mensagem_email.py:102: in chamada
+tests\unit\test_mensagem_email.py:146: in chamada
     raise AssertionError(f"a montagem chamou socket.{nome}")
 E   AssertionError: a montagem chamou socket.getfqdn
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_montagem_nao_consulta_nome_de_maquina
-1 failed in 0.39s
+1 failed in 0.10s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_corpo_e_texto_puro
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.41s
+1 passed in 0.06s
 

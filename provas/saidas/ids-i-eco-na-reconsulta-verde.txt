@@ -2,15 +2,15 @@ MUTANTE ids-i-eco-na-reconsulta DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_cli_envio.py::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 1.34s
+1 passed in 0.76s
 
 $ pytest tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.10s
+1 passed in 0.05s
 
 $ pytest tests/unit/test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.09s
+1 passed in 0.05s
 

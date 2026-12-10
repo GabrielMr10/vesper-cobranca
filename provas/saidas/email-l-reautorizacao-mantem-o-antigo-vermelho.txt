@@ -23,11 +23,11 @@ E     ...Full output truncated, use '-vv' to show
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_autorizacao_email.py::test_reautorizar_com_outro_endereco_e_consentimento_novo
-1 failed in 0.83s
+1 failed in 0.54s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_autorizacao_email.py::test_mesmo_endereco_mantem_a_data
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.87s
+1 passed in 0.44s
 

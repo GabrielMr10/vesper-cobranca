@@ -21,11 +21,11 @@ WARNING  vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envi
 INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:156 envio_email_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=True
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio_email.py::test_remetente_invalido_nao_envia[lista_virgula]
-1 failed in 1.34s
+1 failed in 0.52s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio_email.py::test_sem_remetente_nada_reserva_e_depois_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 1.03s
+1 passed in 0.45s
 

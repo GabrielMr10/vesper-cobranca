@@ -151,12 +151,12 @@ E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[14] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
-E   assert {2: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
+E   assert {1: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: BrokenBarrierError(),
-E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
+E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
+E      2: BrokenBarrierError()}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[15] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -241,32 +241,32 @@ E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[23] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[24] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[25] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[26] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -351,22 +351,22 @@ E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[34] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
-E   assert {2: Integrity...arrierError()} == {}
-E     
-E     Left contains 2 more items:
-E     {1: BrokenBarrierError(),
-E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
-E     Use -v to get more diff
-___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[35] ___________
-tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
-    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
 E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
 E   assert {1: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
 E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
 E      2: BrokenBarrierError()}
+E     Use -v to get more diff
+___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[35] ___________
+tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
+    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
+E     
+E     Left contains 2 more items:
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[36] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -411,52 +411,52 @@ E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[40] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[41] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[42] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[43] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[44] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[45] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -481,12 +481,12 @@ E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[47] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 2: BrokenBarrierError()}
-E   assert {1: Integrity...arrierError()} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'), 1: BrokenBarrierError()}
+E   assert {2: Integrity...arrierError()} == {}
 E     
 E     Left contains 2 more items:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.'),
-E      2: BrokenBarrierError()}
+E     {1: BrokenBarrierError(),
+E      2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"\nDETAIL:  Key (lembrete_id)=(2) already exists.')}
 E     Use -v to get more diff
 ___________ test_duas_execucoes_simultaneas_enviam_uma_vez_cada[48] ___________
 tests\integracao\test_concorrencia_envio.py:65: in test_duas_execucoes_simultaneas_enviam_uma_vez_cada
@@ -559,11 +559,11 @@ FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultan
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[47]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[48]
 FAILED tests/integracao/test_concorrencia_envio.py::test_duas_execucoes_simultaneas_enviam_uma_vez_cada[49]
-50 failed in 4.76s
+50 failed in 6.22s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio.py::test_reexecucao_nao_reenvia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.43s
+1 passed in 0.51s
 

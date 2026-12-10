@@ -14,11 +14,11 @@ E     ci.yml: o texto pull_request_target aparece no arquivo
 E   assert not ['ci.yml: gatilho n�o permitido: pull_request_target', 'ci.yml: o texto pull_request_target aparece no arquivo']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[gatilhos]
-1 failed in 0.27s
+1 failed in 0.12s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[permissions]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.12s
+1 passed in 0.06s
 

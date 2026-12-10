@@ -13,11 +13,11 @@ E   AssertionError: ci.yml: uses fora do padr�o (SHA de 40 caracteres e a tag 
 E   assert not ['ci.yml: uses fora do padr�o (SHA de 40 caracteres e a tag no coment�rio): actions/checkout@v7']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
-1 failed in 0.27s
+1 failed in 0.12s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[permissions]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.10s
+1 passed in 0.06s
 
