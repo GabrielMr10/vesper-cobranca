@@ -67,6 +67,8 @@ class Planejar:
 
 
 def _agendar(url_banco: str, tempo: Tempo, planejar: Planejar, **extras: str) -> int:
+    # A URL leva a senha do papel de teste: guarde o código numa variável antes do assert, para o
+    # pytest não mostrar a chamada (e a senha) na explicação da falha.
     return main(
         ["agendar"],
         ambiente=ambiente_de_teste(url_banco, **extras),
@@ -105,9 +107,11 @@ def _inserir_sem_termino(conexao, empresa_id: int) -> None:
 def test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar(banco, url_banco, caplog):
     caplog.set_level(logging.INFO)
     planejar = Planejar()
-    assert _agendar(url_banco, Tempo(_sp(DIA, 9)), planejar) == CODIGO_OK
+    codigo = _agendar(url_banco, Tempo(_sp(DIA, 9)), planejar)
+    assert codigo == CODIGO_OK
     assert planejar.chamadas == 1
-    assert _agendar(url_banco, Tempo(_sp(DIA, 15)), planejar) == CODIGO_OK
+    codigo = _agendar(url_banco, Tempo(_sp(DIA, 15)), planejar)
+    assert codigo == CODIGO_OK
     assert planejar.chamadas == 1
     assert _linhas(banco) == [(DIA, _sp(DIA, 9), True, 0)]
     assert "planejar_agendado_ja_rodou dia=2026-03-10" in _mensagens(caplog)
@@ -115,15 +119,18 @@ def test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar(banco, url_ban
 
 def test_no_dia_seguinte_chama(banco, url_banco):
     planejar = Planejar()
-    assert _agendar(url_banco, Tempo(_sp(DIA, 9)), planejar) == CODIGO_OK
+    codigo = _agendar(url_banco, Tempo(_sp(DIA, 9)), planejar)
+    assert codigo == CODIGO_OK
     amanha = DIA + timedelta(days=1)
-    assert _agendar(url_banco, Tempo(_sp(amanha, 8, 30)), planejar) == CODIGO_OK
+    codigo = _agendar(url_banco, Tempo(_sp(amanha, 8, 30)), planejar)
+    assert codigo == CODIGO_OK
     assert planejar.chamadas == 2
     assert [linha[0] for linha in _linhas(banco)] == [DIA, amanha]
 
 
 def test_grava_o_codigo_do_planejar(banco, url_banco):
-    assert _agendar(url_banco, Tempo(_sp(DIA, 9)), Planejar(codigo=1)) == CODIGO_OK
+    codigo = _agendar(url_banco, Tempo(_sp(DIA, 9)), Planejar(codigo=1))
+    assert codigo == CODIGO_OK
     assert _linhas(banco) == [(DIA, _sp(DIA, 9), True, 1)]
 
 
@@ -190,7 +197,8 @@ def test_reinicio_depois_de_rodada_sem_termino_nao_chama(banco, url_banco, vespe
     with banco.begin() as conexao:
         _inserir_sem_termino(conexao, vesper_id)
     planejar = Planejar()
-    assert _agendar(url_banco, Tempo(_sp(DIA, 9)), planejar) == CODIGO_OK
+    codigo = _agendar(url_banco, Tempo(_sp(DIA, 9)), planejar)
+    assert codigo == CODIGO_OK
     assert planejar.chamadas == 0
     assert "planejar_agendado_sem_termino dia=2026-03-10" in _mensagens(caplog)
     assert _linhas(banco) == [(DIA, _sp(DIA, 8, 5), False, None)]
@@ -219,7 +227,8 @@ def test_planejar_a_mao_nao_toca_a_tabela(banco, url_banco):
 def test_agendar_confere_a_configuracao_ao_subir(banco, url_banco, extras):
     tempo = Tempo(_sp(DIA, 9))
     planejar = Planejar()
-    assert _agendar(url_banco, tempo, planejar, **extras) == CODIGO_USO
+    codigo = _agendar(url_banco, tempo, planejar, **extras)
+    assert codigo == CODIGO_USO
     assert (tempo.dormidas, planejar.chamadas) == (0, 0)
     assert _linhas(banco) == []
 
@@ -227,5 +236,6 @@ def test_agendar_confere_a_configuracao_ao_subir(banco, url_banco, extras):
 def test_agendar_sem_banco_falha_com_1_sem_chamar():
     tempo = Tempo(_sp(DIA, 9))
     planejar = Planejar()
-    assert _agendar(BANCO_INEXISTENTE, tempo, planejar) == CODIGO_FALHA
+    codigo = _agendar(BANCO_INEXISTENTE, tempo, planejar)
+    assert codigo == CODIGO_FALHA
     assert (tempo.dormidas, planejar.chamadas) == (0, 0)
