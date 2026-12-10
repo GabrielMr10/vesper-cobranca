@@ -157,7 +157,7 @@ PARECE_LINK = {
 def test_nome_que_parece_link_vira_generico(caso):
     escolhido = escolher_nome(PARECE_LINK[caso])
     virou_generico = escolhido is NomeGenerico.PARECE_LINK
-    assert virou_generico is True
+    assert virou_generico is True, f"nome com cara de link na saudação, caso {caso}"  # sem o valor
 
 
 @pytest.mark.parametrize(

@@ -31,7 +31,7 @@ from vesper_cobranca.envio.endereco import (
 @pytest.mark.parametrize("caso", RECUSADOS)
 def test_endereco_recusado(caso):
     aceito = endereco_email(RECUSADOS[caso]) is not None
-    assert aceito is False
+    assert aceito is False, f"endereço aceito no caso {caso}"  # o id do caso, nunca o valor
 
 
 @pytest.mark.parametrize("valor", SEM_MARCADOR, ids=SEM_MARCADOR_IDS)
