@@ -79,5 +79,7 @@ pytest_add_cli_args_test_selection = [
     "--ignore=tests/unit/test_rodar_provas.py",
     "--deselect=tests/unit/test_local_do_erro.py::test_erro_nascido_numa_biblioteca_aponta_a_linha_do_projeto_que_a_chamou",
 ]
-# O teste "documento = código" dos modelos de WhatsApp lê docs/modelos-whatsapp.md.
-also_copy = ["docs"]
+# O teste "documento = código" dos modelos de WhatsApp lê docs/modelos-whatsapp.md, e os testes
+# montam as chaves falsas com ci/gitleaks.py (tests/fakes/ambiente.py): sem a pasta ci, a coleta
+# falha e nenhum mutante é testado.
+also_copy = ["docs", "ci"]
