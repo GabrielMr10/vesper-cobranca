@@ -116,7 +116,9 @@ def _secoes(linhas: list[str]) -> tuple[list[str], list[str]]:
     """O cabeçalho, a seção do WhatsApp, uma linha em branco e a seção do e-mail: devolve as duas
     seções, conferindo o cabeçalho e a linha em branco entre elas."""
     assert linhas[0] == CABECALHO
-    inicio = next(i for i, linha in enumerate(linhas) if linha.startswith("Lembretes de e-mail de "))
+    inicios = [i for i, linha in enumerate(linhas) if linha.startswith("Lembretes de e-mail de ")]
+    assert len(inicios) == 1, f"a saída não tem uma seção do e-mail: {linhas}"
+    inicio = inicios[0]
     assert linhas[inicio - 1] == ""
     return linhas[1 : inicio - 1], linhas[inicio:]
 

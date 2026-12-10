@@ -182,6 +182,8 @@ def test_autorizado_recebe_a_mensagem_exata(banco, vesper_id):
 
     relatorio = _enviar(banco, fake, enviador, vesper_id)
 
+    assert relatorio.nao_enviados == ()  # antes de desempacotar: o vermelho mostra o motivo
+    assert len(enviador.chamadas) == 1
     [mensagem] = enviador.chamadas
     assert (mensagem.remetente, mensagem.destinatario) == (REMETENTE, EMAIL)
     lida = _ler(mensagem)
@@ -839,7 +841,10 @@ def test_reservado_por_outra_execucao_entre_selecao_e_reserva(banco, vesper_id):
     fake.ao_consultar_cobranca = outra_execucao_reserva
     enviador = EnviadorEmailFalso()
 
-    relatorio = _enviar(banco, fake, enviador, vesper_id)
+    try:
+        relatorio = _enviar(banco, fake, enviador, vesper_id)
+    except Exception as erro:  # a corrida não pode virar erro: perde quem chegou depois, e só
+        pytest.fail(f"a corrida virou erro: {type(erro).__name__}")
 
     assert enviador.chamadas == []
     assert _motivos(relatorio) == [("pay_1", "reservado_por_outra_execucao", None)]
