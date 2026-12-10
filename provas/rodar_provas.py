@@ -101,6 +101,7 @@ MIGRAR = "tests/integracao/test_migrar.py"
 NAO_NEGOU = "assert 'nenhum erro' == 'InsufficientPrivilege'"  # o Postgres deixou o sistema fazer
 AGENDADOR = "tests/unit/test_agendador.py"
 AGENDAR = "tests/integracao/test_agendar.py"
+GUARDA_DE_PRODUCAO = "tests/guarda/test_producao.py"
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
 
@@ -1022,6 +1023,37 @@ MUTANTES: dict[str, Mutante] = {
         ("assert 1 == 0",),
         # a rodada terminada continua sem retomar: só a sem término mostra o bug
         verdes_com_mutante=(f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",),
+    ),
+    # ---- Produção, parte 1: a imagem do sistema --------------------------------------------
+    "prod-imagem-sem-digest": Mutante(
+        "a etapa final usa o Python só pela tag",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[digest]",),
+        ("Dockerfile: imagem sem tag e digest: python:3.13.18-slim",),
+    ),
+    "prod-imagem-root": Mutante(
+        "a última etapa roda como root",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[usuario]",),
+        ("Dockerfile: a última etapa roda como root (USER root)",),
+    ),
+    "prod-imagem-add-url": Mutante(
+        "a construção baixa um arquivo por ADD de URL",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[add_de_url]",),
+        ("Dockerfile: ADD de URL (https://)",),
+    ),
+    "prod-imagem-arg-segredo": Mutante(
+        "a etapa final declara ARG ASAAS_API_KEY, sem valor",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[segredo]",),
+        ("Dockerfile: ARG com nome de segredo: ASAAS_API_KEY",),
+    ),
+    "prod-imagem-expose": Mutante(
+        "a imagem declara EXPOSE 8000",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[expose]",),
+        ("Dockerfile: EXPOSE não é permitido (8000)",),
+    ),
+    "prod-ignore-aberto": Mutante(
+        "o ignore perde o * do começo e deixa entrar o contexto inteiro",
+        (f"{GUARDA_DE_PRODUCAO}::test_ignore_de_producao",),
+        ("Dockerfile.dockerignore: a primeira regra não é *",),
     ),
 }
 

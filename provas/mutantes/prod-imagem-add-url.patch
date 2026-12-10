@@ -1,0 +1,12 @@
+diff --git a/docker/producao/Dockerfile b/docker/producao/Dockerfile
+index d004596..aa58964 100644
+--- a/docker/producao/Dockerfile
++++ b/docker/producao/Dockerfile
+@@ -22,6 +22,7 @@ COPY pyproject.toml uv.lock .python-version README.md ./
+ RUN uv sync --locked --no-dev --no-install-project
+ # Depois o projeto, instalado no venv como pacote (sem editável): o src não vai para a final.
+ COPY src/ src/
++ADD https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-gnu.tar.gz /tmp/uv.tar.gz
+ RUN uv sync --locked --no-dev --no-editable
+ 
+ FROM python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS final

@@ -1,0 +1,13 @@
+diff --git a/docker/producao/Dockerfile b/docker/producao/Dockerfile
+index d004596..0542a38 100644
+--- a/docker/producao/Dockerfile
++++ b/docker/producao/Dockerfile
+@@ -24,7 +24,7 @@ RUN uv sync --locked --no-dev --no-install-project
+ COPY src/ src/
+ RUN uv sync --locked --no-dev --no-editable
+ 
+-FROM python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS final
++FROM python:3.13.18-slim AS final
+ 
+ RUN groupadd --system --gid 10001 vesper \
+     && useradd --system --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent \

@@ -1,0 +1,12 @@
+diff --git a/docker/producao/Dockerfile b/docker/producao/Dockerfile
+index d004596..1ce04f8 100644
+--- a/docker/producao/Dockerfile
++++ b/docker/producao/Dockerfile
+@@ -37,6 +37,7 @@ ENV PATH=/opt/venv/bin:$PATH \
+ 
+ COPY --from=construcao /opt/venv /opt/venv
+ WORKDIR /app
++ARG ASAAS_API_KEY
+ COPY alembic.ini ./
+ COPY migrations/ migrations/
+ 
