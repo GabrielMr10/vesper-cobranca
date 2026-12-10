@@ -10,7 +10,9 @@
 - `segredos-do-banco`: sorteia as senhas do banco de produção e imprime as linhas para o painel.
   Roda na máquina do operador, só com `VESPER_AMBIENTE=sandbox`, e não lê mais nada;
 - `migrar`: em produção, o passo à parte das migrações, como o papel dono. Aplica o Alembic e
-  concede ao papel do sistema só a lista medida. Lê só `VESPER_AMBIENTE` e `VESPER_DATABASE_URL`.
+  concede ao papel do sistema só a lista medida. Lê só `VESPER_AMBIENTE` e `VESPER_DATABASE_URL`;
+- `agendar`: o processo do serviço agendador. Roda o `planejar` às 08:05 de São Paulo, uma vez
+  por dia, com a reserva do dia no banco (`agendador.py`). SIGTERM pede para parar entre as voltas.
 
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
 banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado; no
@@ -32,7 +34,10 @@ import getpass
 import logging
 import os
 import re
+import signal
+import subprocess
 import sys
+import threading
 import traceback
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -45,8 +50,10 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from dotenv import find_dotenv, load_dotenv
+from sqlalchemy import Engine
 from sqlalchemy.exc import ArgumentError, OperationalError
 
+from vesper_cobranca.agendador import rodar as rodar_o_agendador
 from vesper_cobranca.asaas.api import ApiAsaas
 from vesper_cobranca.autorizacao import (
     CelularRecusado,
@@ -73,6 +80,7 @@ from vesper_cobranca.config import (
     ler_configuracao_do_banco,
     modo_de_saida,
 )
+from vesper_cobranca.db.agendamento import DiarioNoBanco
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
 from vesper_cobranca.db.permissoes import PAPEL_DO_SISTEMA, PERMISSOES, aplicar_permissoes
 from vesper_cobranca.db.scram import SegredosDoBanco, linhas_para_o_painel, sortear_segredos
@@ -236,6 +244,13 @@ def _analisador() -> _Argumentos:
         subcomando = comandos.add_parser(nome, help=ajuda, description=ajuda[0].upper() + ajuda[1:] + ".")
         subcomando.add_argument("asaas_id", help="id do cliente no Asaas (ex.: cus_000005219613)")
     comandos.add_parser(
+        "agendar",
+        help="roda o planejar às 08:05 de America/Sao_Paulo, uma vez por dia (o serviço agendador)",
+        description="Processo de longa duração: às 08:05 de America/Sao_Paulo reserva o dia no banco "
+        "e roda o planejar num processo filho; um reinício no mesmo dia não roda de novo. Não envia "
+        "nada.",
+    )
+    comandos.add_parser(
         "migrar",
         help="aplica as migrações como o papel dono e concede ao papel do sistema só o medido",
         description="Passo à parte das migrações em produção: roda o Alembic com o alembic.ini da "
@@ -296,11 +311,14 @@ def main(
     ler_email: Callable[[], str] | None = None,
     sortear: Callable[[], SegredosDoBanco] | None = None,
     papel_do_sistema: str = PAPEL_DO_SISTEMA,
+    executar_planejar: Callable[[], int] | None = None,
+    dormir: Callable[[int], None] | None = None,
+    deve_parar: Callable[[], bool] | None = None,
 ) -> int:
     """`ler_celular` e `ler_email` existem só para os testes injetarem o que o operador digitaria;
-    `sortear`, o sorteio dos segredos do banco; `papel_do_sistema`, o papel de teste do `migrar`.
-    O ponto de entrada real (`executar`) nunca os passa: celular e e-mail são sempre lidos do
-    terminal, sem eco."""
+    `sortear`, o sorteio dos segredos do banco; `papel_do_sistema`, o papel de teste do `migrar`;
+    `executar_planejar`, `dormir` e `deve_parar`, o mundo do `agendar`. O ponto de entrada real
+    (`executar`) nunca os passa: celular e e-mail são sempre lidos do terminal, sem eco."""
     lido: Mapping[str, str] = os.environ if ambiente is None else ambiente
     relogio_em_uso: Relogio = RelogioDoSistema() if relogio is None else relogio
     # O formato vem antes de tudo, até do erro de uso: em produção nada sai em texto.
@@ -359,6 +377,9 @@ def main(
     try:
         with engine.connect() as conexao:
             empresa_id = obter_empresa_id(conexao)
+        if comando == "agendar":
+            _agendar(engine, empresa_id, relogio_em_uso, dormir, deve_parar, executar_planejar)
+            return CODIGO_OK
         if comando == "autorizar-whatsapp":
             # Antes de perguntar: ninguém digita o número de um cliente inexistente ou sem celular.
             conferir_cliente_para_autorizar(engine, empresa_id, argumentos.asaas_id)
@@ -548,6 +569,38 @@ def _erro_no_canal(canal: str, erro: Exception, escrita: _Saida) -> None:
         f"Erro inesperado no canal {nome} ({type(erro).__name__}): canal interrompido; o que já foi "
         "enviado está registrado na tabela envios",
     )
+
+
+def _agendar(
+    engine: Engine,
+    empresa_id: int,
+    relogio: Relogio,
+    dormir: Callable[[int], None] | None,
+    deve_parar: Callable[[], bool] | None,
+    executar_planejar: Callable[[], int] | None,
+) -> None:
+    """O serviço agendador. Sem `deve_parar` injetado (produção), o SIGTERM pede para parar: o
+    pedido vale entre as voltas, nunca no meio do `planejar`, e acorda o sono na hora."""
+    parar = threading.Event()
+    if deve_parar is None:
+        signal.signal(signal.SIGTERM, lambda _sinal, _quadro: parar.set())
+
+    def dormir_ate_parar(segundos: int) -> None:
+        parar.wait(segundos)
+
+    rodar_o_agendador(
+        relogio,
+        dormir_ate_parar if dormir is None else dormir,
+        parar.is_set if deve_parar is None else deve_parar,
+        DiarioNoBanco(engine, empresa_id),
+        _planejar_em_outro_processo if executar_planejar is None else executar_planejar,
+    )
+
+
+def _planejar_em_outro_processo() -> int:
+    """O `planejar` num processo filho, com o ambiente e o stdout herdados: o log JSON do filho
+    segue no mesmo fluxo, e uma falha dele não derruba o agendador."""
+    return subprocess.run(["vesper-cobranca", "planejar"], check=False).returncode
 
 
 def _registrar_erro_inesperado(erro: BaseException) -> None:

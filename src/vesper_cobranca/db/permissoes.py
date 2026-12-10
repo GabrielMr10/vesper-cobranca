@@ -24,6 +24,8 @@ PERMISSOES: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "cobrancas": _LER_E_GRAVAR,
         "lembretes_planejados": _LER_E_GRAVAR,
         "envios": _LER_E_GRAVAR,
+        # O agendador: reserva a linha do dia (INSERT), grava o fim (UPDATE) e consulta (SELECT).
+        "execucoes_agendadas": _LER_E_GRAVAR,
     }
 )
 

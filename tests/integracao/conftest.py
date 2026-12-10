@@ -75,7 +75,10 @@ def url_do_sistema(engine: Engine) -> str:
 def banco(engine: Engine) -> Engine:
     with engine.begin() as conexao:
         conexao.execute(
-            sa.text("TRUNCATE envios, lembretes_planejados, cobrancas, clientes RESTART IDENTITY CASCADE")
+            sa.text(
+                "TRUNCATE execucoes_agendadas, envios, lembretes_planejados, cobrancas, clientes "
+                "RESTART IDENTITY CASCADE"
+            )
         )
         conexao.execute(sa.text("DELETE FROM empresas WHERE slug <> 'vesper'"))
     return engine
