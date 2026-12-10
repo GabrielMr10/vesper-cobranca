@@ -15,11 +15,11 @@ E     At index 6 diff: '--log-opts=--all' != '--log-opts=--all --diff-merges=fir
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/ci/test_gitleaks.py::test_comando_da_varredura - AssertionError:...
-1 failed in 0.19s
+1 failed in 0.25s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_gitleaks.py::test_na_prova_uma_chave_so_entra_pelo_commit_de_merge
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 1.36s
+1 passed in 3.04s
 

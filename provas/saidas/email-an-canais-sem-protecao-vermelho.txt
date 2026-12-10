@@ -1,0 +1,54 @@
+MUTANTE email-an-canais-sem-protecao: o enviar perde a proteção de cada canal: o erro de um derruba a execução inteira
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_cli_envio.py::test_erro_inesperado_no_whatsapp_nao_impede_o_email
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['a saída não tem uma seção do e-mail', "At index 14 diff: 'Erro inesperado (RuntimeError): execução interrompida"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________ test_erro_inesperado_no_whatsapp_nao_impede_o_email _____________
+tests\integracao\test_cli_envio.py:705: in test_erro_inesperado_no_whatsapp_nao_impede_o_email
+    whatsapp, email = _secoes(linhas)
+                      ^^^^^^^^^^^^^^^
+tests\integracao\test_cli_envio.py:120: in _secoes
+    assert len(inicios) == 1, f"a sa�da n�o tem uma se��o do e-mail: {linhas}"
+E   AssertionError: a sa�da n�o tem uma se��o do e-mail: ['ENVIO FALSO � nenhuma mensagem saiu', 'Erro inesperado (RuntimeError): execu��o interrompida; o que j� foi enviado est� registrado na tabela envios']
+E   assert 0 == 1
+E    +  where 0 = len([])
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+ERROR    vesper_cobranca.cli:cli.py:403 erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/cli.py linha=343 funcao=main
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli_envio.py::test_erro_inesperado_no_whatsapp_nao_impede_o_email
+1 failed in 1.85s
+
+$ pytest tests/integracao/test_cli_envio.py::test_erro_inesperado_no_email_mantem_o_whatsapp
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['a saída não tem uma seção do e-mail', "At index 14 diff: 'Erro inesperado (RuntimeError): execução interrompida"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_erro_inesperado_no_email_mantem_o_whatsapp _______________
+tests\integracao\test_cli_envio.py:726: in test_erro_inesperado_no_email_mantem_o_whatsapp
+    assert linhas == [
+E   AssertionError: assert ['ENVIO FALSO...3/2026.', ...] == ['ENVIO FALSO...3/2026.', ...]
+E     
+E     At index 14 diff: 'Erro inesperado (RuntimeError): execu��o interrompida; o que j� foi enviado est� registrado na tabela envios' != 'Erro inesperado no canal e-mail (RuntimeError): canal interrompido; o que j� foi enviado est� registrado na tabela envios'
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
+INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:132 envio_registrado lembrete=2 modelo=vesper_vencimento_hoje id_provedor=falso-1
+INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:165 envio_concluido hoje=2026-03-10 enviados=1 nao_enviados=0 falha=False
+ERROR    vesper_cobranca.cli:cli.py:403 erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/cli.py linha=358 funcao=main
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli_envio.py::test_erro_inesperado_no_email_mantem_o_whatsapp
+1 failed in 1.76s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_cli_envio.py::test_falha_do_whatsapp_nao_impede_o_email
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 1.11s
+

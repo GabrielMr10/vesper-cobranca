@@ -1,0 +1,23 @@
+MUTANTE email-ao-montagem-sem-segunda-conferencia: montar_mensagem sem a segunda conferência do remetente e do destino
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_mensagem_email.py::test_montagem_recusa_endereco_nao_normalizado[destino-lista_virgula]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE MensagemRecusada']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____ test_montagem_recusa_endereco_nao_normalizado[destino-lista_virgula] _____
+tests\unit\test_mensagem_email.py:150: in test_montagem_recusa_endereco_nao_normalizado
+    with pytest.raises(MensagemRecusada) as erro:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE MensagemRecusada
+=========================== short test summary info ===========================
+FAILED tests/unit/test_mensagem_email.py::test_montagem_recusa_endereco_nao_normalizado[destino-lista_virgula]
+1 failed in 0.27s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_mensagem_email.py::test_montagem_recusa_assunto_fora_do_ascii[acento]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.12s
+

@@ -1,0 +1,27 @@
+MUTANTE email-y-sem-envio-anterior: o envio de e-mail não olha o envio anterior: o pendente deixado por uma queda é tentado de novo
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_pendente_deixado_por_queda_nao_e_reenviado
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["At index 0 diff: ('pay_1', 'reservado_por_outra_execucao', None) != ('pay_1', 'pendente_sem_confirmacao', None)"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_pendente_deixado_por_queda_nao_e_reenviado _______________
+tests\integracao\test_envio_email.py:698: in test_pendente_deixado_por_queda_nao_e_reenviado
+    assert _motivos(relatorio) == [("pay_1", "pendente_sem_confirmacao", None)]
+E   AssertionError: assert [('pay_1', 'r...cucao', None)] == [('pay_1', 'p...macao', None)]
+E     
+E     At index 0 diff: ('pay_1', 'reservado_por_outra_execucao', None) != ('pay_1', 'pendente_sem_confirmacao', None)
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_pendente_deixado_por_queda_nao_e_reenviado
+1 failed in 1.10s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_envio_email.py::test_reservado_por_outra_execucao_entre_selecao_e_reserva
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.86s
+

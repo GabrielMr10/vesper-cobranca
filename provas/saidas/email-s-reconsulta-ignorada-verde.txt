@@ -1,0 +1,11 @@
+MUTANTE email-s-reconsulta-ignorada DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_envio_email.py::test_pagou_depois_do_planejar_nao_recebe
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.88s
+
+$ pytest tests/unit/test_portoes_email.py::test_portao_checagem_email
+(código de saída 0)
+.......                                                                  [100%]
+7 passed in 0.12s
+

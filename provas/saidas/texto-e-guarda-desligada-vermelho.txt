@@ -15,11 +15,11 @@ E     Right contains one more item: 'a.md:2:5: U+202E'
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_texto_versionado.py::test_guarda_aponta_arquivo_linha_e_codigo
-1 failed in 0.63s
+1 failed in 0.47s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_texto_versionado.py::test_repositorio_sem_caractere_invisivel_literal
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.80s
+1 passed in 0.78s
 

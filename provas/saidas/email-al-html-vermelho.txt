@@ -1,0 +1,25 @@
+MUTANTE email-al-html: o corpo sai como text/html
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_mensagem_email.py::test_corpo_e_texto_puro
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'text/html' == 'text/plain'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________________________ test_corpo_e_texto_puro ___________________________
+tests\unit\test_mensagem_email.py:118: in test_corpo_e_texto_puro
+    assert lida.get_content_type() == "text/plain"
+E   AssertionError: assert 'text/html' == 'text/plain'
+E     
+E     - text/plain
+E     + text/html
+=========================== short test summary info ===========================
+FAILED tests/unit/test_mensagem_email.py::test_corpo_e_texto_puro - Assertion...
+1 failed in 0.36s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_mensagem_email.py::test_message_id_no_formato
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.18s
+

@@ -9,15 +9,24 @@ FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                       [100%]
 _______________ test_duas_execucoes_simultaneas_nao_duplicam[0] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
+E     
+E     Left contains 1 more item:
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[1] _______________
+tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
 E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E   assert {1: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
 E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
------------------------------ Captured log setup ------------------------------
-WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
-_______________ test_duas_execucoes_simultaneas_nao_duplicam[1] _______________
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[2] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
 E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
@@ -25,15 +34,6 @@ E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
 E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E     Use -v to get more diff
-_______________ test_duas_execucoes_simultaneas_nao_duplicam[2] _______________
-tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
-    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
-E     
-E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 _______________ test_duas_execucoes_simultaneas_nao_duplicam[3] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -56,31 +56,13 @@ E     Use -v to get more diff
 _______________ test_duas_execucoes_simultaneas_nao_duplicam[5] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 _______________ test_duas_execucoes_simultaneas_nao_duplicam[6] _______________
-tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
-    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
-E     
-E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E     Use -v to get more diff
-_______________ test_duas_execucoes_simultaneas_nao_duplicam[7] _______________
-tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
-    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
-E     
-E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E     Use -v to get more diff
-_______________ test_duas_execucoes_simultaneas_nao_duplicam[8] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
 E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
@@ -88,6 +70,24 @@ E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
 E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[7] _______________
+tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
+E     
+E     Left contains 1 more item:
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     Use -v to get more diff
+_______________ test_duas_execucoes_simultaneas_nao_duplicam[8] _______________
+tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
+E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {1: Integrity...ady exists.')} == {}
+E     
+E     Left contains 1 more item:
+E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 _______________ test_duas_execucoes_simultaneas_nao_duplicam[9] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -110,11 +110,11 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[11] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[12] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -128,11 +128,11 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[13] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[14] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -155,11 +155,11 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[16] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[17] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -173,29 +173,29 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[18] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[19] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[20] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[21] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -236,20 +236,20 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[25] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[26] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[27] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -263,20 +263,20 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[28] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
-E     
-E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E     Use -v to get more diff
-______________ test_duas_execucoes_simultaneas_nao_duplicam[29] _______________
-tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
-    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
 E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
 E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[29] _______________
+tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
+E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {1: Integrity...ady exists.')} == {}
+E     
+E     Left contains 1 more item:
+E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[30] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -326,20 +326,20 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[35] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[36] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[37] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -353,38 +353,38 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[38] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {2: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {1: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[39] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {2: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {1: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[40] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {2: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {1: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[41] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {2: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {1: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[42] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -407,13 +407,22 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[44] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
+E     
+E     Left contains 1 more item:
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     Use -v to get more diff
+______________ test_duas_execucoes_simultaneas_nao_duplicam[45] _______________
+tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
+    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
 E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E   assert {1: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
 E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
-______________ test_duas_execucoes_simultaneas_nao_duplicam[45] _______________
+______________ test_duas_execucoes_simultaneas_nao_duplicam[46] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
 E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
@@ -421,15 +430,6 @@ E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
 E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E     Use -v to get more diff
-______________ test_duas_execucoes_simultaneas_nao_duplicam[46] _______________
-tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
-    assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
-E     
-E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[47] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
@@ -452,11 +452,11 @@ E     Use -v to get more diff
 ______________ test_duas_execucoes_simultaneas_nao_duplicam[49] _______________
 tests\integracao\test_concorrencia.py:51: in test_duas_execucoes_simultaneas_nao_duplicam
     assert erros == {}, f"execu��es terminaram com erro: {erros!r}"
-E   AssertionError: execu��es terminaram com erro: {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
-E   assert {1: Integrity...ady exists.')} == {}
+E   AssertionError: execu��es terminaram com erro: {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E   assert {2: Integrity...ady exists.')} == {}
 E     
 E     Left contains 1 more item:
-E     {1: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
+E     {2: IntegrityError('(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_lembrete_cobranca_etapa_canal"\nDETAIL:  Key (cobranca_id, etapa, canal)=(1, D0, email) already exists.')}
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[0]
@@ -509,11 +509,11 @@ FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_na
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[47]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[48]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[49]
-50 failed in 7.20s
+50 failed in 4.52s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_planejamento.py::test_rodar_duas_vezes_nao_duplica
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.51s
+1 passed in 0.45s
 

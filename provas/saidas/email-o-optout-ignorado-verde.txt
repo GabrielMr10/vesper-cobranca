@@ -1,0 +1,11 @@
+MUTANTE email-o-optout-ignorado DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_envio_email.py::test_optout_email_nao_recebe_mesmo_autorizado
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.89s
+
+$ pytest tests/unit/test_portoes_email.py::test_portao_autorizacao_email
+(código de saída 0)
+....                                                                     [100%]
+4 passed in 0.11s
+

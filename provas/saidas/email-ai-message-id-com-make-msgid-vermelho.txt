@@ -1,0 +1,34 @@
+MUTANTE email-ai-message-id-com-make-msgid: o Message-ID volta a ser make_msgid() sem domínio (consulta o nome da máquina)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_mensagem_email.py::test_montagem_nao_consulta_nome_de_maquina
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['a montagem chamou socket.getfqdn']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________ test_montagem_nao_consulta_nome_de_maquina __________________
+tests\unit\test_mensagem_email.py:109: in test_montagem_nao_consulta_nome_de_maquina
+    mensagem = _montar()
+               ^^^^^^^^^
+tests\unit\test_mensagem_email.py:31: in _montar
+    return montar_mensagem(remetente, destino, assunto, corpo, agora)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\vesper_cobranca\envio\mensagem_email.py:55: in montar_mensagem
+    mensagem["Message-ID"] = email.utils.make_msgid()
+                             ^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Python313\Lib\email\utils.py:310: in make_msgid
+    domain = socket.getfqdn()
+             ^^^^^^^^^^^^^^^^
+tests\unit\test_mensagem_email.py:102: in chamada
+    raise AssertionError(f"a montagem chamou socket.{nome}")
+E   AssertionError: a montagem chamou socket.getfqdn
+=========================== short test summary info ===========================
+FAILED tests/unit/test_mensagem_email.py::test_montagem_nao_consulta_nome_de_maquina
+1 failed in 0.39s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_mensagem_email.py::test_corpo_e_texto_puro
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.41s
+

@@ -1,0 +1,11 @@
+MUTANTE email-x-reserva-sem-on-conflict DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_envio_email.py::test_reservado_por_outra_execucao_entre_selecao_e_reserva
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.89s
+
+$ pytest tests/integracao/test_envio_email.py::test_reexecucao_nao_reenvia
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 1.19s
+

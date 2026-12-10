@@ -1,0 +1,11 @@
+MUTANTE email-a-match-com-cifrao DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/unit/test_endereco.py::test_endereco_recusado[lf]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.08s
+
+$ pytest tests/unit/test_endereco.py::test_endereco_recusado[cr]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.06s
+

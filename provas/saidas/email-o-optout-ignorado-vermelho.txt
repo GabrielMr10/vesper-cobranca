@@ -1,0 +1,27 @@
+MUTANTE email-o-optout-ignorado: o opt-out de e-mail é ignorado no portão e na reserva
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_optout_email_nao_recebe_mesmo_autorizado
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['Left contains one more item: MensagemEmail()']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_optout_email_nao_recebe_mesmo_autorizado ________________
+tests\integracao\test_envio_email.py:170: in test_optout_email_nao_recebe_mesmo_autorizado
+    assert enviador.chamadas == []
+E   assert [MensagemEmail()] == []
+E     
+E     Left contains one more item: MensagemEmail()
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_optout_email_nao_recebe_mesmo_autorizado
+1 failed in 1.39s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_portoes_email.py::test_portao_autorizacao_email
+(código de saída 0)
+....                                                                     [100%]
+4 passed in 0.14s
+

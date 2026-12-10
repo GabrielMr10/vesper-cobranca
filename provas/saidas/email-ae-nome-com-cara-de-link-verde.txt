@@ -1,0 +1,11 @@
+MUTANTE email-ae-nome-com-cara-de-link DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/unit/test_modelos_email.py::test_nome_que_parece_link_vira_generico[https]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.15s
+
+$ pytest tests/unit/test_modelos_email.py::test_limite_do_nome
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.16s
+

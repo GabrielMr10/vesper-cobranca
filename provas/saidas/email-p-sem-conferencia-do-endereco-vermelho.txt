@@ -1,0 +1,31 @@
+MUTANTE email-p-sem-conferencia-do-endereco: o envio não compara o e-mail de hoje com o endereço autorizado, nem no portão nem na reserva
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['Left contains one more item: MensagemEmail()']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________ test_email_mudou_depois_da_autorizacao_nao_envia _______________
+tests\integracao\test_envio_email.py:296: in test_email_mudou_depois_da_autorizacao_nao_envia
+    assert enviador.chamadas == []
+E   assert [MensagemEmail()] == []
+E     
+E     Left contains one more item: MensagemEmail()
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:129 envio_email_registrado lembrete=1 modelo=email_vencimento_hoje id_provedor=falso-email-1
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:156 envio_email_concluido hoje=2026-03-10 enviados=1 nao_enviados=0 falha=False
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
+1 failed in 1.29s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_portoes_email.py::test_portao_endereco_autorizado
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.10s
+

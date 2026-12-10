@@ -2,10 +2,10 @@ MUTANTE ci-n-yaml-load DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/guarda/test_yaml_seguro.py::test_nenhum_carregamento_inseguro_de_yaml
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.58s
+1 passed in 1.07s
 
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.12s
 

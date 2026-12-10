@@ -1,0 +1,24 @@
+MUTANTE email-h-ponto-solto: o ponto entra na classe da parte local: ponto duplo, no começo e no fim passam
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_endereco.py::test_endereco_recusado[ponto_duplo]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['endereço aceito no caso ponto_duplo']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________________ test_endereco_recusado[ponto_duplo] _____________________
+tests\unit\test_endereco.py:34: in test_endereco_recusado
+    assert aceito is False, f"endere�o aceito no caso {caso}"  # o id do caso, nunca o valor
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: endere�o aceito no caso ponto_duplo
+E   assert True is False
+=========================== short test summary info ===========================
+FAILED tests/unit/test_endereco.py::test_endereco_recusado[ponto_duplo] - Ass...
+1 failed in 0.26s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_endereco.py::test_endereco_aceito[ponto]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.08s
+

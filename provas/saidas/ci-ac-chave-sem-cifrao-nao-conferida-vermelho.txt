@@ -15,11 +15,11 @@ E     At index 0 diff: 0 != 1
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/ci/test_gitleaks.py::test_chave_com_cifrao_impressa_sem_ele_reprova[sandbox-saida-sem_cifrao]
-1 failed in 0.19s
+1 failed in 0.52s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_gitleaks.py::test_chave_em_claro_reprova
 (código de saída 0)
 ..                                                                       [100%]
-2 passed in 0.06s
+2 passed in 0.07s
 

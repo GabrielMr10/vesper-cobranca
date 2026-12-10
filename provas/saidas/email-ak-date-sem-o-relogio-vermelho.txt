@@ -1,0 +1,33 @@
+MUTANTE email-ak-date-sem-o-relogio: o Date vem do relógio da máquina, não do relógio injetado
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_mensagem_email.py::test_date_vem_do_relogio
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['- Tue, 10 Mar 2026 12:00:00 -0300', '- Wed, 01 Jul 2026 20:30:00 -0300']: 2 (de 2 falhas)
+FF                                                                       [100%]
+================================== FAILURES ===================================
+_______________________ test_date_vem_do_relogio[marco] _______________________
+tests\unit\test_mensagem_email.py:74: in test_date_vem_do_relogio
+    assert _ler(_montar(agora=agora))["Date"] == esperado
+E   AssertionError: assert 'Wed, 09 Dec ...3:08:33 -0300' == 'Tue, 10 Mar ...2:00:00 -0300'
+E     
+E     - Tue, 10 Mar 2026 12:00:00 -0300
+E     + Wed, 09 Dec 2026 23:08:33 -0300
+_______________________ test_date_vem_do_relogio[julho] _______________________
+tests\unit\test_mensagem_email.py:74: in test_date_vem_do_relogio
+    assert _ler(_montar(agora=agora))["Date"] == esperado
+E   AssertionError: assert 'Wed, 09 Dec ...3:08:33 -0300' == 'Wed, 01 Jul ...0:30:00 -0300'
+E     
+E     - Wed, 01 Jul 2026 20:30:00 -0300
+E     + Wed, 09 Dec 2026 23:08:33 -0300
+=========================== short test summary info ===========================
+FAILED tests/unit/test_mensagem_email.py::test_date_vem_do_relogio[marco] - A...
+FAILED tests/unit/test_mensagem_email.py::test_date_vem_do_relogio[julho] - A...
+2 failed in 0.33s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_mensagem_email.py::test_message_id_no_formato
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.15s
+
