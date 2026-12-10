@@ -1,4 +1,7 @@
-"""Guardas dos arquivos de produção: o init do Postgres (cresce com a imagem e o compose).
+"""Guardas dos arquivos de produção: o init do Postgres e a imagem do sistema (cresce com o compose).
+
+A imagem: cada regra de `ci.producao` sobre `docker/producao/Dockerfile` devolve nada, e o
+ignore libera exatamente o que a imagem copia.
 
 O teste de integração roda o mesmo `papeis.psql` por um executor que troca `:'x'` por literal e
 `:"x"` por identificador, comando a comando. Para ele ser fiel ao psql, o arquivo só pode usar
@@ -10,10 +13,16 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from ci.producao import REGRAS_DO_DOCKERFILE, problemas_do_ignore, regras_do_ignore
 from vesper_cobranca.db.permissoes import PAPEL_DO_SISTEMA, PAPEL_DONO
 
 RAIZ = Path(__file__).resolve().parents[2]
 INIT = RAIZ / "docker" / "producao" / "postgres-init"
+DOCKERFILE = RAIZ / "docker" / "producao" / "Dockerfile"
+IGNORE = RAIZ / "docker" / "producao" / "Dockerfile.dockerignore"
+LIBERADOS = ["pyproject.toml", "uv.lock", ".python-version", "README.md", "src/", "alembic.ini", "migrations/"]
 _CITADA = re.compile(r""":'([a-z_]+)'|:"([a-z_]+)\"""")
 VARIAVEIS = {"banco", "dono", "sistema", "verificador_dono", "verificador_sistema"}
 
@@ -60,3 +69,28 @@ def test_o_sh_tem_o_bit_de_execucao():
         text=True,
     ).stdout
     assert saida.split(" ", 1)[0] == "100755"
+
+
+@pytest.mark.parametrize("regra", sorted(REGRAS_DO_DOCKERFILE))
+def test_dockerfile_de_producao(regra):
+    problemas = REGRAS_DO_DOCKERFILE[regra](DOCKERFILE.read_text(encoding="utf-8"))
+    assert problemas == []
+
+
+def test_ignore_de_producao():
+    assert problemas_do_ignore(IGNORE.read_text(encoding="utf-8")) == []
+
+
+def test_ignore_libera_so_o_que_a_imagem_usa():
+    regras = regras_do_ignore(IGNORE.read_text(encoding="utf-8"))
+    assert regras == ["*", *[f"!{caminho}" for caminho in LIBERADOS], "**/__pycache__"]
+
+
+def test_cada_copy_do_contexto_esta_liberado():
+    # COPY sem --from lê do contexto: cada origem tem de estar na lista do ignore, e vice-versa.
+    origens: set[str] = set()
+    for linha in DOCKERFILE.read_text(encoding="utf-8").split("\n"):
+        palavras = linha.split()
+        if palavras[:1] == ["COPY"] and not any(p.startswith("--from=") for p in palavras):
+            origens.update(palavras[1:-1])
+    assert sorted(origens) == sorted(LIBERADOS)

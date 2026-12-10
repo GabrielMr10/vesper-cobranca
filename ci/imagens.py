@@ -38,7 +38,7 @@ def imagens_do_compose(texto: str) -> list[str]:
     return resultado
 
 
-def _instrucoes(texto: str) -> list[list[str]]:
+def instrucoes(texto: str) -> list[list[str]]:
     """As instruções do Dockerfile em palavras, com as linhas continuadas por ``\\`` já juntas."""
     instrucoes: list[list[str]] = []
     atual = ""
@@ -71,7 +71,7 @@ def imagens_do_dockerfile(texto: str) -> list[str]:
     def de_fora(referencia: str) -> bool:
         return referencia.lower() not in estagios and _NUMERO.fullmatch(referencia) is None
 
-    for palavras in _instrucoes(texto):
+    for palavras in instrucoes(texto):
         comando, argumentos = palavras[0].upper(), palavras[1:]
         if comando == "FROM":
             posicionais = [palavra for palavra in argumentos if not palavra.startswith("--")]
