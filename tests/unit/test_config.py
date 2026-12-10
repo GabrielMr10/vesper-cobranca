@@ -33,7 +33,9 @@ def _recusa(ambiente: dict[str, str]) -> ConfiguracaoInvalida:
 def test_ambiente_ausente_falha():
     ambiente = _ambiente()
     del ambiente["VESPER_AMBIENTE"]
-    assert "VESPER_AMBIENTE não definida" in str(_recusa(ambiente))
+    # A mensagem sai numa variável: dentro do assert, o pytest mostraria o ambiente com a chave.
+    mensagem = str(_recusa(ambiente))
+    assert "VESPER_AMBIENTE não definida" in mensagem
 
 
 def test_ambiente_e_conferido_antes_de_tudo():
@@ -46,7 +48,8 @@ def test_ambiente_e_conferido_antes_de_tudo():
     ids=["vazio", "espaco-antes", "espaco-depois", "maiusculas", "inicial-maiuscula", "abreviado", "quebra", "tab"],
 )
 def test_ambiente_torto_falha(valor):
-    assert "VESPER_AMBIENTE inválida" in str(_recusa(_ambiente(VESPER_AMBIENTE=valor)))
+    mensagem = str(_recusa(_ambiente(VESPER_AMBIENTE=valor)))
+    assert "VESPER_AMBIENTE inválida" in mensagem
 
 
 def test_ambiente_invalido_nao_e_ecoado():
