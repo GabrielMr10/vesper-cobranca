@@ -336,7 +336,10 @@ biblioteca `email` (política SMTP). mutmut 3.10 no container.
     - `assunto` e `frase` usam `{{2}}` (valor) e `{{3}}` (vencimento);
     - `saudacao` usa `{{1}}` (nome);
   - `MODELO_EMAIL_POR_ETAPA: Mapping[Etapa, ModeloEmail]` (`MappingProxyType`);
-  - `RODAPE`, as duas linhas da spec unidas por `\n`, e `ASSINATURA = "Vesper"`;
+  - `RODAPE`, as três linhas aprovadas, unidas por `\n`, e `ASSINATURA = "Vesper"`:
+    `Se já pagou, desconsidere esta mensagem.`,
+    `Nosso link de pagamento é sempre do Asaas. Desconfie de qualquer outro.` e
+    `Se tiver dúvidas ou não quiser mais receber estes lembretes por e-mail, responda a esta mensagem.`;
   - `escolher_nome(nome: str) -> str | NomeGenerico`: levanta `ParametroInvalido` (posição 1)
     quando `validar_parametro` recusa;
   - `renderizar_assunto(modelo: ModeloEmail, valor: str, vencimento: str) -> str`;
@@ -358,6 +361,12 @@ biblioteca `email` (política SMTP). mutmut 3.10 no container.
     - um bloco ```` ```text ```` igual a
       `renderizar_corpo(modelo, "{nome}", "{valor}", "{vencimento}", "{link}")`;
     - a linha `Saudação genérica: ` + a saudação genérica.
+
+    O documento também tem, antes das etapas, um bloco ```` ```text ```` com o rodapé e a
+    assinatura, igual a `RODAPE + "\n\n" + ASSINATURA`.
+  - `test_rodape_exato`: `RODAPE` é exatamente as três linhas aprovadas, e `ASSINATURA == "Vesper"`.
+  - `test_rodape_so_promete_o_que_o_portao_do_link_garante`: todo host em todo valor de
+    `HOSTS_DE_FATURA` (de `envio/link.py`) é `asaas.com` ou termina em `.asaas.com`.
   - `test_assunto_e_ascii_imprimivel[0|1|123456789012]`: `isascii()` e `isprintable()` nos três
     modelos.
   - `test_nome_que_parece_link_vira_generico[<caso>]`. O resultado é `NomeGenerico.PARECE_LINK`
@@ -619,6 +628,10 @@ biblioteca `email` (política SMTP). mutmut 3.10 no container.
   - `_reservar` é o `INSERT … SELECT` condicional, com o `EXISTS` das quatro condições do item 5,
     o `FOR SHARE` e o `ON CONFLICT`;
   - `_por_que_nao_reservou` devolve os detalhes do item 5;
+  - sem eco do id: no relatório e no log, `cobranca` é `None` quando o motivo é
+    `id_fora_do_formato`, e o id do lembrete em todo outro motivo. Decide pelo motivo, como
+    `orquestracao.py:145`, e nunca pelo id que volta na decisão. É o que mantém o verde do
+    `ids-j` (spec, P1);
   - os logs são exatamente os do item 9.
 - [ ] **Step 4:** rodar de novo e depois `tests/integracao/test_envio.py`. Expected: PASS nos dois.
 - [ ] **Step 5: commit.** `feat: envio de e-mail com os portões do WhatsApp e reserva própria`.
@@ -655,8 +668,11 @@ biblioteca `email` (política SMTP). mutmut 3.10 no container.
     - `test_codigo_1_quando_o_enviador_falha`: o resumo conferido é o da seção do WhatsApp, e a
       seção do e-mail é conferida exata;
     - os dois testes do id fora do formato (E12): `_linha_antiga(..., autorizar=True, autorizar_email=True)`
-      e o remetente no ambiente. A lista de linhas do lembrete ganha a do lembrete de e-mail,
-      `<lembrete de e-mail> | - | D0 | id_fora_do_formato | -`. As listas do log ganham
+      e o remetente no ambiente. A asserção de hoje, a da linha do lembrete de WhatsApp, fica
+      igual, caractere por caractere, e continua a primeira depois do código de saída. Logo depois
+      dela, uma asserção nova e separada:
+      `[linha for linha in saida.split("\n") if linha.startswith(f"{lembrete_email} | ")] == [f"{lembrete_email} | - | D0 | id_fora_do_formato | -"]`.
+      Assim o alvo e o sintoma do `ids-i` não mudam. As listas do log ganham
       `envio_email_nao_realizado lembrete=<n> cobranca=None motivo=id_fora_do_formato detalhe=None`
       e a segunda `cobranca_nao_planejada`. `MARCADOR not in` continua sobre a saída e o log
       inteiros, e as zero requisições também.
@@ -806,9 +822,10 @@ Continua verde com o mutante (`verdes_com_mutante`):
   Rodar `uv run --frozen python provas/rodar_provas.py <nome>`. Expected: o alvo vermelho por
   asserção e verde sem o patch. Ajustar o sintoma ao texto exato do pytest.
 - [ ] **Step 2:** rodar a P1 inteira, `uv run --frozen python provas/rodar_provas.py`, sem nada
-  mais mexendo na árvore. Expected: código 0, 105 de 105. `ids-i` e `ids-j` continuam com o
-  vermelho e o verde de hoje; se o texto do sintoma mudar por causa das linhas do e-mail, ele é
-  atualizado e declarado. Um patch antigo que deixar de aplicar é
+  mais mexendo na árvore. Expected: código 0, 105 de 105. `ids-i` e `ids-j` com a entrada em
+  `MUTANTES` sem nenhuma mudança: mesmo alvo, mesmo sintoma, mesmos verdes. Para o relatório,
+  guardar a linha de cada um na saída da P1 de `main` (`provas/saidas` em `8907430`) e na desta
+  branch, lado a lado. Um patch antigo que deixar de aplicar é
   regenerado com o mesmo bug, e a linha antiga e a nova vão para o relatório.
 - [ ] **Step 3:** conferir as saídas versionadas: a guarda passa, e nenhum caractere parecido com
   outro aparece em `provas/saidas`.

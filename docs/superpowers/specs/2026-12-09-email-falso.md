@@ -441,7 +441,7 @@ O nome entra só na saudação, por concatenação, depois de todas as substitui
 Quando o nome é trocado, o log registra `envio_email_nome_generico lembrete=<n> motivo=<longo|parece_link>`,
 sem o valor.
 
-#### Textos (para aprovação do dono)
+#### Textos (aprovados pelo dono em 2026-12-09, com o rodapé de três linhas)
 
 `{valor}` vem de `formatar_reais` (ex.: `R$ 1.234,56`), `{vencimento}` é `dd/mm/aaaa` e `{link}`
 é o `invoiceUrl` já aprovado pelo `portao_link`. O rodapé e a assinatura são iguais nas três
@@ -449,7 +449,8 @@ etapas:
 
 ```
 Se já pagou, desconsidere esta mensagem.
-Dúvidas ou para não receber mais estes lembretes por e-mail, responda a esta mensagem.
+Nosso link de pagamento é sempre do Asaas. Desconfie de qualquer outro.
+Se tiver dúvidas ou não quiser mais receber estes lembretes por e-mail, responda a esta mensagem.
 
 Vesper
 ```
@@ -467,7 +468,8 @@ Você pode pagar por este link:
 {link}
 
 Se já pagou, desconsidere esta mensagem.
-Dúvidas ou para não receber mais estes lembretes por e-mail, responda a esta mensagem.
+Nosso link de pagamento é sempre do Asaas. Desconfie de qualquer outro.
+Se tiver dúvidas ou não quiser mais receber estes lembretes por e-mail, responda a esta mensagem.
 
 Vesper
 ```
@@ -487,7 +489,8 @@ Link para pagamento:
 {link}
 
 Se já pagou, desconsidere esta mensagem.
-Dúvidas ou para não receber mais estes lembretes por e-mail, responda a esta mensagem.
+Nosso link de pagamento é sempre do Asaas. Desconfie de qualquer outro.
+Se tiver dúvidas ou não quiser mais receber estes lembretes por e-mail, responda a esta mensagem.
 
 Vesper
 ```
@@ -507,7 +510,8 @@ Para pagar, use este link:
 {link}
 
 Se já pagou, desconsidere esta mensagem.
-Dúvidas ou para não receber mais estes lembretes por e-mail, responda a esta mensagem.
+Nosso link de pagamento é sempre do Asaas. Desconfie de qualquer outro.
+Se tiver dúvidas ou não quiser mais receber estes lembretes por e-mail, responda a esta mensagem.
 
 Vesper
 ```
@@ -515,7 +519,14 @@ Vesper
 Saudação genérica: `Olá.`
 
 Os mesmos textos ficam em `docs/modelos-email.md`, e um teste garante que não divergem do código,
-como em `docs/modelos-whatsapp.md`.
+como em `docs/modelos-whatsapp.md`. O teste compara o corpo inteiro de cada etapa, rodapé
+incluído, e também o rodapé sozinho, com as três linhas acima.
+
+**O rodapé promete o que o código garante.** A frase "Nosso link de pagamento é sempre do Asaas"
+só é verdade porque o `portao_link` aceita apenas os hosts de `HOSTS_DE_FATURA`, que hoje são só
+`sandbox.asaas.com`. Um teste confere que todo host em todo valor de `HOSTS_DE_FATURA` é
+`asaas.com` ou termina em `.asaas.com`. Se alguém acrescentar ali um host de fora, o teste fica
+vermelho, e o rodapé precisa mudar junto.
 
 ### 7. Enviador falso de e-mail (`src/vesper_cobranca/envio/enviador_email.py`)
 
@@ -897,9 +908,19 @@ Se algo disso parecer necessário: parar e perguntar.
     (os de `cli.py` e dos testes do `enviar` são os candidatos) é regenerado com o mesmo bug, com
     a linha antiga e a nova lado a lado no relatório. A P1 inteira termina com código 0, com 105
     mutantes.
-  - **`ids-i` e `ids-j`** têm como alvo os testes do id fora do formato que mudam (E12). Os dois
-    continuam com o vermelho e o verde de hoje. Se o texto do sintoma mudar por causa das linhas
-    do e-mail, ele é atualizado e declarado no relatório.
+  - **`ids-i` e `ids-j` mantêm o mesmo alvo e o mesmo sintoma depois do E12** (condição do dono,
+    mostrada no relatório):
+    - `ids-i`: alvo
+      `test_cli_envio.py::test_id_fora_do_formato_no_banco_nao_consulta_nem_envia[barra]`, sintoma
+      `| pay_Mq7Zx9Kd/x | D0 | id_fora_do_formato | -' != '`. A asserção da linha do lembrete de
+      WhatsApp fica igual e em primeiro lugar no teste, e a do lembrete de e-mail vem numa
+      asserção separada, depois. O patch mexe só em `orquestracao.py`, que não muda (CA13).
+    - `ids-j`: alvo `tests/unit/test_checagem.py::test_id_fora_do_formato_nao_planeja_e_nao_repete_o_id`,
+      que o E12 não toca, sintoma `asaas_id: 'pay_Mq7Zx9Kd/x' != None`. O verde com o mutante
+      continua sendo o alvo do `ids-i`. Por isso o canal de e-mail esconde o id pelo motivo
+      `id_fora_do_formato`, como o WhatsApp, e não pelo id que volta na decisão: com a checagem
+      repetindo o id, a linha do e-mail continua com o `-`.
+    - O relatório mostra, para os dois, o alvo, o sintoma e os verdes antes e depois, lado a lado.
 - **P2.** mutmut no container, com `TZ=America/Sao_Paulo`, nos módulos novos que não precisam de
   banco:
   - entram `envio/endereco.py`, `envio/modelos_email.py`, `envio/mensagem_email.py`,
