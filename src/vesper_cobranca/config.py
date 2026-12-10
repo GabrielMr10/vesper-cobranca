@@ -7,7 +7,7 @@ recebido: alguém pode ter colado a chave na variável errada.
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import StrEnum
+from enum import Enum, StrEnum
 from types import MappingProxyType
 
 
@@ -33,6 +33,21 @@ PREFIXO_DA_CHAVE: Mapping[Ambiente, str] = MappingProxyType(
     }
 )
 _VALORES_DO_AMBIENTE = frozenset(ambiente.value for ambiente in Ambiente)
+
+
+class Modo(Enum):
+    """Formato da saída e do log: texto no sandbox; JSON, só no stdout, em qualquer outro caso."""
+
+    TEXTO = "texto"
+    JSON = "json"
+
+
+def modo_de_saida(ambiente: Mapping[str, str]) -> Modo:
+    """Texto só com `VESPER_AMBIENTE` exatamente `sandbox`. Ausente, torto ou `producao`: JSON.
+
+    Falha fechada também no formato: o relatório de texto tem nome e valor, e um ambiente torto
+    nunca o imprime. Lê só `VESPER_AMBIENTE` e não valida: quem recusa é `ler_configuracao`."""
+    return Modo.TEXTO if ambiente.get("VESPER_AMBIENTE") == Ambiente.SANDBOX.value else Modo.JSON
 
 
 class ConfiguracaoInvalida(Exception):

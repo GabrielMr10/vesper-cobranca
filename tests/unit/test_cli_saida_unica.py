@@ -43,3 +43,21 @@ def test_escrever_marca_a_linha_inteira() -> None:
     destino = io.StringIO()
     cli._escrever(destino, "a\x1b[2J\u202eb\U000e0067\u2028c")
     assert destino.getvalue() == "a?[2J?b??c\n"
+
+
+def test_relatorio_do_enviar_nao_tem_forma_json() -> None:
+    # Em produção o `enviar` recusa antes; se alguém chamar o relatório em JSON, ele recusa em vez
+    # de imprimir o texto com a prévia (falha fechada). A forma JSON fica para a parte 3.
+    from datetime import datetime, timezone
+
+    import pytest
+
+    from tests.fakes.relogio import RelogioFixo
+    from vesper_cobranca.config import Modo
+
+    destino = io.StringIO()
+    saida = cli._Saida(destino, Modo.JSON, RelogioFixo(datetime(2026, 3, 10, 15, tzinfo=timezone.utc)))
+    for imprimir in (cli._imprimir_envio, cli._imprimir_envio_email):
+        with pytest.raises(RuntimeError, match="forma JSON"):
+            imprimir(object(), saida)
+    assert destino.getvalue() == ""

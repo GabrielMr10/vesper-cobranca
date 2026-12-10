@@ -1,6 +1,7 @@
 """Comando `vesper-cobranca planejar` de ponta a ponta: saída, códigos de saída, CA3, CA5, CA7."""
 
 import io
+import json
 import logging
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -193,6 +194,22 @@ def test_status_desconhecido_sai_com_1(banco, url_banco):
 BANCO_INEXISTENTE = "postgresql+psycopg://x:y@127.0.0.1:9/x"
 
 
+def _evento_json(linha: str) -> dict | None:
+    try:
+        evento = json.loads(linha)
+    except ValueError:
+        return None
+    return evento if isinstance(evento, dict) else None
+
+
+def _mensagens_em_json(saida: str) -> list[str] | None:
+    """Fora do sandbox a saída é JSON: as mensagens decodificadas, ou None se alguma linha não é."""
+    eventos = [_evento_json(linha) for linha in saida.splitlines()]
+    if not eventos or None in eventos:
+        return None
+    return [evento["mensagem"] for evento in eventos if evento["evento"] == "saida"]
+
+
 @pytest.mark.parametrize(
     "extras, mensagem",
     [
@@ -211,7 +228,13 @@ def test_configuracao_invalida_nao_abre_rede_nem_banco(extras, mensagem):
     fake = _fake(("pay_1", HOJE))
     codigo, saida = _rodar(BANCO_INEXISTENTE, fake, **extras)
     assert codigo == CODIGO_USO
-    assert mensagem in saida
+    if extras.get("VESPER_AMBIENTE", "sandbox") == "sandbox":
+        assert mensagem in saida
+    else:
+        # Ambiente que não é o sandbox exato: a recusa também sai em JSON (falha fechada no formato).
+        mensagens = _mensagens_em_json(saida)
+        assert mensagens is not None, "a recusa fora do sandbox não saiu em JSON"
+        assert any(mensagem in linha for linha in mensagens)
     assert fake.recebidas == []
 
 
@@ -222,7 +245,9 @@ def test_ambiente_ausente_sai_com_2():
     saida = io.StringIO()
     codigo = main(["planejar"], ambiente=ambiente, transporte=fake.transporte(), saida=saida)
     assert codigo == CODIGO_USO
-    assert "VESPER_AMBIENTE não definida" in saida.getvalue()
+    mensagens = _mensagens_em_json(saida.getvalue())
+    assert mensagens is not None, "a recusa sem ambiente não saiu em JSON"
+    assert any("VESPER_AMBIENTE não definida" in linha for linha in mensagens)
     assert fake.recebidas == []
 
 

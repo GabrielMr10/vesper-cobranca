@@ -5,6 +5,7 @@ Todo caractere invisível aqui é escrito como escape; a guarda em ``tests/guard
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 import unicodedata
@@ -15,11 +16,13 @@ from tests.textos_externos import LEGITIMOS, MALICIOSOS
 from vesper_cobranca.saneamento import (
     CATEGORIAS_BARRADAS,
     MARCADOR,
+    FormatoDeLogJson,
     FormatoDeLogSaneado,
     barrado,
     escapar_para_log,
     escape,
     juntar_espacos,
+    linha_json,
     marcar_para_terminal,
     para_terminal,
     primeiro_barrado,
@@ -204,3 +207,71 @@ def test_formato_de_log_nunca_parte_a_linha() -> None:
     assert "\n" not in texto
     assert r"\u000a" in texto
     assert texto.startswith(r"evento\u000aTraceback")
+
+
+# ---- Log em JSON (produção): uma linha por registro, só ASCII, sem traceback ------------------
+
+CHAVES_DO_LOG_JSON = {"momento", "nivel", "origem", "evento", "mensagem"}
+
+
+def _registro_json(msg: str, args=(), exc_info=None, nome: str = "vesper_cobranca.teste") -> logging.LogRecord:
+    registro = logging.LogRecord(nome, logging.WARNING, __file__, 1, msg, args, exc_info)
+    registro.created = 1773154800.25  # 2026-03-10 15:00:00.250 UTC
+    return registro
+
+
+def test_linha_json_e_ascii_e_compacta() -> None:
+    linha = linha_json({"evento": "x", "nome": "Ana\u202e\x1b\n", "n": 3, "ok": True, "nada": None})
+    assert linha == '{"evento":"x","nome":"Ana\\u202e\\u001b\\n","n":3,"ok":true,"nada":null}'
+    assert linha.isascii()
+    assert "\n" not in linha
+
+
+def test_log_json_uma_linha_por_registro() -> None:
+    forjado = "Ana\x1b[2J\u202e\n2026-03-10 ERROR forjada\u2028fim"
+    linha = FormatoDeLogJson().format(_registro_json("evento_x nome=%s n=%d", (forjado, 3)))
+    assert linha.splitlines() == [linha]
+    assert linha.isascii()
+    campos = json.loads(linha)
+    assert set(campos) == CHAVES_DO_LOG_JSON
+    assert campos["momento"] == "2026-03-10T15:00:00.250+00:00"
+    assert campos["nivel"] == "WARNING"
+    assert campos["origem"] == "vesper_cobranca.teste"
+    assert campos["evento"] == "evento_x"
+
+
+def test_log_json_sem_traceback() -> None:
+    try:
+        raise ValueError("dado-sensivel ana@example.com")
+    except ValueError:
+        excecao = sys.exc_info()
+    registro = _registro_json("erro_inesperado tipo=%s", ("ValueError",), exc_info=excecao)
+    registro.stack_info = "Stack (most recent call last): pilha"
+    linha = FormatoDeLogJson().format(registro)
+    campos = json.loads(linha)
+    assert set(campos) == CHAVES_DO_LOG_JSON
+    assert "Traceback" not in linha
+    assert "dado-sensivel" not in linha
+    assert "pilha" not in linha
+    assert campos["mensagem"] == "erro_inesperado tipo=ValueError"
+
+
+@pytest.mark.parametrize(
+    "msg, args",
+    [
+        ("evento nome=%s", ("Ana\x1b \u00a0x",)),
+        ("evento id=%(id)s", ({"id": "Ana\u202e"},)),
+        ("evento id=Ana\x1b[2J C:\\x", ()),
+        ("%s", ("Ana\\u202e",)),
+    ],
+    ids=["argumento", "dicionario", "sem-argumentos", "barra-literal"],
+)
+def test_log_json_mesmo_saneamento(msg, args) -> None:
+    campos = json.loads(FormatoDeLogJson().format(_registro_json(msg, args)))
+    assert campos["mensagem"] == FormatoDeLogSaneado("%(message)s").format(_registro_json(msg, args))
+
+
+def test_log_json_nao_muda_o_registro() -> None:
+    registro = _registro_json("evento nome=%s", ("Ana\x1b \u00a0x",))
+    FormatoDeLogJson().format(registro)
+    assert registro.args == ("Ana\x1b \u00a0x",)

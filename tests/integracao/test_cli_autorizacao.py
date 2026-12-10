@@ -243,7 +243,7 @@ def _executar_sem_dotenv(monkeypatch) -> None:
     """O .env real nunca é lido nos testes; o logging fica com o pytest."""
     monkeypatch.setattr(cli, "find_dotenv", lambda **_: "")
     monkeypatch.setattr(cli, "load_dotenv", lambda *_, **__: False)
-    monkeypatch.setattr(cli, "configurar_log", lambda: None)
+    monkeypatch.setattr(cli, "configurar_log", lambda **_: None)
 
 
 def test_executar_chama_main_sem_leitor(monkeypatch):
