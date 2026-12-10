@@ -1,9 +1,9 @@
 # Spec — Vesper Cobrança: produção, parte 1 (sem envio real)
 
 Junta o prompt do dono de 2026-12-10, as respostas dele à primeira rodada do mesmo dia e as
-decisões que tomei ao desenhar. Duas perguntas continuam abertas (seção "Perguntas para o
-Gabriel") e mudam uma tarefa cada. O que a documentação oficial não diz está nos VÃOS, sem
-invenção.
+decisões que tomei ao desenhar. As duas perguntas da primeira versão e os acréscimos do dono na
+aprovação, também de 2026-12-10, estão em "Respostas às perguntas". O que a documentação oficial
+não diz está nos VÃOS, sem invenção.
 
 ## Objetivo
 
@@ -245,9 +245,9 @@ dados vazia ([imagem postgres][pg-imagem]).
 - **Testes:** o teste de integração roda o mesmo arquivo. Uma guarda confere que ele só usa
   variáveis `:'x'` e `:"x"` e nenhum comando de barra do psql, para o executor do teste ser fiel.
 
-**P1 em aberto: como o init recebe as senhas do dono e do sistema.** Para criar os papéis com
-senha, o init precisa delas, e isso quebraria "cada contêiner só os próprios segredos". Proponho
-o **verificador SCRAM**:
+**Como o init recebe as senhas do dono e do sistema (P1, decidida).** Para criar os papéis com
+senha, o init precisa delas, e isso quebraria "cada contêiner só os próprios segredos". O dono
+escolheu o **verificador SCRAM**:
 - **Como funciona:** o contêiner do Postgres recebe, além da senha dele, o verificador
   `SCRAM-SHA-256$<iterações>:<sal>$<StoredKey>:<ServerKey>` de cada senha. Uma senha já cifrada
   em SCRAM é gravada como veio ([CREATE ROLE][pg-createrole]; formato em [pg_authid][pg-authid]).
@@ -264,7 +264,7 @@ o **verificador SCRAM**:
   Os valores com `$` saem entre aspas simples, que o Compose lê literalmente
   ([interpolação][compose-interp]).
 - **Onde recusa:** em modo JSON, para senha nunca ir a log de produção.
-- **Alternativas:**
+- **Alternativas descartadas:**
   - (b) o Postgres recebe as senhas puras só na primeira inicialização, e o Gabriel as apaga do
     painel depois. É mais simples, mas quebra a regra durante o init e depende de um passo à mão;
   - (c) os papéis nascem sem senha, e o Gabriel define as duas com `\password` num
@@ -275,7 +275,8 @@ o **verificador SCRAM**:
 - `PAPEL_DO_SISTEMA = "vesper_sistema"`, `PAPEL_DONO = "vesper_dono"`;
 - `aplicar_permissoes(conexao, papel=PAPEL_DO_SISTEMA)` revoga tudo do papel nas tabelas e
   sequências do `public` e concede a lista medida: SELECT em `empresas`; SELECT, INSERT e UPDATE
-  em `clientes`, `cobrancas`, `lembretes_planejados` e `envios`;
+  em `clientes`, `cobrancas`, `lembretes_planejados`, `envios` e, com a migração 0005,
+  `execucoes_agendadas` (seção 7);
 - se a medição mostrar que as colunas identity pedem USAGE na sequência, esse GRANT entra, com o
   resultado registrado.
 
@@ -374,9 +375,14 @@ build. Assim o mesmo arquivo funciona no painel e no teste local
   - volume nomeado `dados_postgres` em `/var/lib/postgresql/data`, e
     `./docker/producao/postgres-init` em `/docker-entrypoint-initdb.d`, só leitura;
   - só na rede `interna`;
-  - healthcheck `pg_isready -h 127.0.0.1`. Durante o init, o servidor temporário só escuta no
-    socket ([imagem postgres][pg-imagem]), e o serviço só fica saudável quando o servidor de
-    verdade sobe.
+  - healthcheck `pg_isready -h 127.0.0.1 -U vesper_super -d vesper`. Durante o init, o servidor
+    temporário só escuta no socket ([imagem postgres][pg-imagem]), e o serviço só fica saudável
+    quando o servidor de verdade sobe. Sem `-U`, o `pg_isready` entra como `root`, e o servidor
+    registra `FATAL: role "root" does not exist` a cada checagem (medido);
+  - `security_opt: ["no-new-privileges:true"]`. Medido em 2026-12-10 com a mesma imagem e um
+    script de init: sobe, roda o init, fica pronto em 2 s, e o processo principal tem
+    `NoNewPrivs: 1`. Sem `cap_drop`, porque o entrypoint precisa trocar de usuário e acertar o
+    dono da pasta de dados.
 - **`migracoes`:**
   - build do Dockerfile acima, comando `vesper-cobranca migrar`;
   - variáveis: `VESPER_AMBIENTE: producao` (literal) e `VESPER_DATABASE_URL: ${VESPER_DONO_URL}`;
@@ -390,6 +396,11 @@ build. Assim o mesmo arquivo funciona no painel e no teste local
   - depende de `migracoes` com `service_completed_successfully`
     ([depends_on][compose-deps]). Se a migração falha, o sistema não sobe;
   - `restart: unless-stopped`.
+
+**Endurecimento de `migracoes` e `sistema`** (acréscimo do dono): `read_only: true`,
+`cap_drop: [ALL]` e `security_opt: ["no-new-privileges:true"]`. `tmpfs` só onde a medição da
+prova local pedir, e o que ela mediu fica registrado. A documentação do Easypanel não fala dessas
+chaves (VÃO 14).
 
 **Redes e volume.**
 - **`interna`:** `internal: true`, isolada de fora ([redes][compose-redes]).
@@ -411,7 +422,10 @@ Nenhum serviço tem `ports`, `container_name`, `env_file`, `secrets`, `network_m
 - **o acréscimo do dono:** as variáveis de cada serviço são exatamente as listadas acima. Cada
   variável do painel (`VESPER_SUPER_SENHA`, os dois verificadores, as duas URLs e
   `ASAAS_API_KEY`) aparece em exatamente um serviço, inteira (`${NOME}`), e nenhuma em `command`;
-- `depends_on`: migrações com o Postgres saudável, sistema com as migrações concluídas.
+- `depends_on`: migrações com o Postgres saudável, sistema com as migrações concluídas;
+- o endurecimento: `read_only: true`, `cap_drop` exatamente `[ALL]` e `no-new-privileges:true` em
+  `migracoes` e `sistema`; `no-new-privileges:true` no `postgres`; nenhum `cap_add`; `tmpfs` só
+  nos caminhos medidos.
 
 **Prova local do zero** (uma vez, para o PR, sem rede além dos registros de imagem):
 `docker compose -f compose.producao.yml --env-file <arquivo vazio> -p vesper-prod-teste`, com os
@@ -419,7 +433,10 @@ valores sorteados na hora e passados pelo ambiente do processo, nunca impressos.
 `postgres` e as `migracoes`, e a prova confere:
 - as migrações concluídas e as permissões aplicadas;
 - o sistema sem DDL e o superusuário fora do sistema;
-- `docker compose run --rm --no-deps sistema vesper-cobranca enviar` recusado com código 2.
+- `docker compose run --rm --no-deps sistema vesper-cobranca enviar` recusado com código 2;
+- o endurecimento, de dentro de cada contêiner e sem `docker inspect`: gravar na raiz falha em
+  `migracoes` e `sistema`; `CapEff` zerado neles; `NoNewPrivs: 1` nos três, lido no
+  `/proc/1/status`.
 
 O `planejar` nunca roda nessa prova, porque chamaria o Asaas de produção. No fim, `down -v`.
 
@@ -436,7 +453,8 @@ Proponho uma vez por dia, às **08:05 de São Paulo**, todos os dias. Hoje só e
 | (c) Timer do sistema | `systemd` na VPS chamando `docker exec` no contêiner | Fuso explícito no `OnCalendar`; recupera execução perdida (`Persistent=`) | Configuração na VPS, fora do repositório e do CI, como root; o nome do contêiner que o Easypanel gera não está documentado; a saída vai ao journald, não aos logs do painel |
 | (d) Agendador próprio no contêiner | `vesper-cobranca agendar`: espera até 08:05 de São Paulo pelo relógio injetado e roda `vesper-cobranca planejar` como subprocesso, com a saída indo direto ao stdout do contêiner | Nenhum binário nem dependência nova; JSON nativo; fuso pelo `zoneinfo`; testado com relógio falso e coberto pelo mutmut; versionado; ao subir depois das 08:05, roda o dia na hora, então um deploy ou um reinício não faz perder o dia | Código nosso para manter; um processo Python fica no ar o dia todo |
 
-**Recomendo (d).**
+**O dono escolheu (d)** em 2026-12-10, só para o `planejar`. O horário do `enviar` se decide na
+parte 3.
 - **Por que não (b):** a "versão e checksum fixos" pedida se cumpre sem binário de fora. O
   supercronic esbarraria no "só JSON no stdout".
 - **Por que não (a) e (c):** (a) obrigaria a desmontar o compose, e (c) põe configuração fora do
@@ -444,14 +462,25 @@ Proponho uma vez por dia, às **08:05 de São Paulo**, todos os dias. Hoje só e
 - **Como (d) funciona:**
   - `agendar` confere a configuração inteira ao subir: se estiver torta, o contêiner sai e o
     erro aparece no log;
-  - confere o horário de novo a cada minuto, então um salto de relógio não faz pular nem
-    repetir o dia;
-  - roda uma vez por dia de São Paulo. Se subir depois das 08:05, roda logo, uma vez: ele não
-    sabe se o dia já rodou, e o `planejar` é idempotente;
-  - no SIGTERM, espera o `planejar` em curso e sai. Se o Docker cortar antes, nada se perde: o
-    `planejar` é idempotente e cada escrita é uma transação.
-
-Se o Gabriel escolher outra opção, muda só a tarefa do agendamento no plano.
+  - confere o horário a cada minuto, no máximo, então um salto de relógio não faz pular o dia;
+  - **uma vez por dia é garantia, no banco** (acréscimo do dono). A tabela
+    `execucoes_agendadas` (migração 0005) tem uma linha única por empresa, tarefa e dia de São
+    Paulo, com a hora do início, a do término e o código de saída:
+    - às 08:05, ou ao subir depois delas, o `agendar` reserva o dia **antes** de chamar o
+      `planejar`, com um INSERT que não faz nada se a linha já existe;
+    - só quem reservou chama o `planejar`. No fim, grava na mesma linha a hora do término e o
+      código de saída;
+    - reinício no mesmo dia não roda, tenha terminado ou não. Se a linha não tem término, o
+      `agendar` emite `planejar_agendado_sem_termino`, que vira alerta na parte 2; se tem,
+      `planejar_agendado_ja_rodou`;
+    - dois `agendar` ao mesmo tempo: a linha única deixa só um reservar;
+    - rodar de novo no mesmo dia fica só pelo comando `planejar`, à mão, que não lê nem grava
+      essa tabela;
+  - **motivo do dono:** num ciclo de reinícios depois das 08:05, cada rodada consultaria o
+    Asaas, e centenas de consultas por hora podem bloquear a chave;
+  - no SIGTERM, espera o `planejar` em curso e sai. Se o Docker cortar antes, a linha fica sem
+    término, e o dia não é repetido sozinho;
+  - a falha controlada (código 1) também ocupa o dia; a nova tentativa tem prazo (VÃO 15).
 
 ### 8. CI
 
@@ -507,12 +536,18 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
    - Depois de ativado, o firewall descarta o que não tiver regra, antes do servidor, em IPv4 e
      IPv6 ([firewall][ho-firewall], [segurança da VPS][ho-seguranca]).
    - Conferir de fora que 3000, 80 e 443 não respondem.
-3. **SSH só por chave:**
+3. **SSH só por chave,** sem depender de a chave no hPanel desligar a senha (VÃO 7):
    - a chave entra pelo hPanel ([chaves SSH][ho-ssh]);
+   - criar um usuário com sudo e entrar com ele por chave, numa sessão nova;
    - o arquivo `/etc/ssh/sshd_config.d/00-hardening.conf` leva `PasswordAuthentication no`,
-     `KbdInteractiveAuthentication no` e `PermitRootLogin no`, depois de criar um usuário com
-     sudo ([segurança da VPS][ho-seguranca], [sshd_config][man-sshd-config]);
-   - conferir com `sshd -t` ([sshd][man-sshd]) e testar uma sessão nova antes de fechar a atual.
+     `KbdInteractiveAuthentication no` e `PermitRootLogin no` ([segurança da VPS][ho-seguranca],
+     [sshd_config][man-sshd-config]). Os arquivos da pasta entram em ordem lexical, e o sshd
+     fica com o primeiro valor que lê, então o `00-` vale sobre os outros;
+   - conferir a sintaxe com `sshd -t` e a configuração efetiva com `sshd -T` ([sshd][man-sshd]):
+     as três chaves têm de sair com `no`;
+   - recarregar o serviço e, de fora, abrir uma conexão nova forçando senha
+     (`ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive`).
+     Ela tem de ser recusada, e só depois a sessão atual é fechada.
 4. **Atualizações automáticas de segurança** (`unattended-upgrades`), conferidas com o
    `--dry-run` ([Ubuntu][ub-updates]).
 5. **Túnel para o painel:** `ssh -N -L 3000:127.0.0.1:3000 usuario@IP` ([ssh][man-ssh]). Criar
@@ -529,9 +564,14 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
      colar as linhas no ambiente do serviço;
    - pôr a chave de produção do Asaas entre aspas simples;
    - ligar "Create .env file" ([compose do Easypanel][ep-compose]);
+   - o Easypanel copia `.env.example` para o editor quando o repositório não tem `.env` (mesma
+     página). O daqui se chama `.env.exemplo` e não é copiado: o editor começa vazio;
    - o `.dockerignore` mantém esse `.env` fora da imagem.
 8. **Subir:** o deploy do painel. No log, conferir que as migrações terminaram
-   (`migracao_concluida`, `permissoes_aplicadas`) e que o sistema subiu.
+   (`migracao_concluida`, `permissoes_aplicadas`) e que o sistema subiu. Depois, conferir o
+   endurecimento de dentro dos contêineres, sem `docker inspect`, que mostraria as variáveis com
+   os segredos: `grep -E 'NoNewPrivs|CapEff' /proc/1/status` e uma tentativa de gravar na raiz,
+   que tem de falhar. O que o Easypanel não aplicar vai para o VÃO 14.
 9. **Conferir o primeiro `planejar`:**
    - rodar uma vez na mão, por SSH, com `docker exec -it <contêiner do sistema>
      vesper-cobranca planejar`; o contêiner se acha por `docker ps --filter
@@ -557,6 +597,10 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
 | papel do sistema com DDL, TRUNCATE, DELETE, tabela temporária, outro esquema, outro banco | `InsufficientPrivilege` ou conexão recusada |
 | marcadores em nome, telefone, e-mail e valor, em modo JSON | nenhum aparece; cada linha do stdout é JSON; stderr vazio |
 | `migrar` como superusuário ou sem o papel do sistema | recusa, código 1 ou 2, nada migrado |
+| dois `agendar` no mesmo dia, em sequência | o segundo não chama o `planejar`; no dia seguinte, chama |
+| dois `agendar` ao mesmo tempo | só um chama o `planejar` |
+| reinício depois de uma rodada sem término | não chama; emite `planejar_agendado_sem_termino` |
+| `migracoes` ou `sistema` gravável, com capacidades ou sem `no-new-privileges`; `postgres` sem `no-new-privileges` | a guarda do compose aponta |
 | teste que esquece o transporte falso | o bloqueio de hoje: "rede real bloqueada nos testes" |
 
 ## Provas
@@ -578,6 +622,9 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
     - `env_file`;
     - imagem sem digest;
     - sistema sem esperar as migrações;
+    - `read_only` fora do sistema e desligado nas migrações;
+    - `cap_drop` fora do sistema e parcial nas migrações;
+    - `no-new-privileges` fora do sistema e do Postgres;
   - **papéis:**
     - sistema com DELETE ou TRUNCATE;
     - sistema sem UPDATE em `envios` (os testes do `cli` ficam vermelhos);
@@ -587,12 +634,16 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
     - CONNECT em `postgres` não revogado;
     - `migrar` como superusuário;
   - **CI:** `--frozen` de volta, job `imagem` sem a conferência;
-  - **agendamento (se (d)):** roda fora das 08:05; roda duas vezes no dia.
+  - **agendamento:**
+    - roda fora das 08:05;
+    - chama o `planejar` sem ter reservado o dia;
+    - a linha do dia sem a restrição única, e dois `agendar` ao mesmo tempo rodam os dois;
+    - retoma a rodada sem término;
 - **mutmut** em `config.py`, `saneamento.py` (com o formatador novo), `db/scram.py` e no
   agendador. `permissoes.py` precisa de Postgres e fica com a P1 e a integração, como a
   orquestração.
 - **Suíte inteira** verde.
-- **P1 completa duas vezes seguidas,** as duas com o total novo. São mais uns 37 mutantes. Pela
+- **P1 completa duas vezes seguidas,** as duas com o total novo. São mais uns 47 mutantes. Pela
   conta do PR #9, isso passa dos 30 minutos, que é o gatilho que o dono deu para o PR da pasta
   de bytecode compartilhada. Registro o tempo e, se passar, aviso.
 - **gitleaks** num clone temporário.
@@ -600,13 +651,21 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
 - **CI verde.**
 - **Revisão final por revisor novo;** depois, verificação do zero num clone limpo.
 
-## Perguntas para o Gabriel
+## Respostas às perguntas (2026-12-10)
 
-- **P1 (seção 4):** o Postgres recebe os **verificadores SCRAM** do dono e do sistema, em vez das
-  senhas? É a minha recomendação. As alternativas são (b) senhas puras só no primeiro init ou
-  (c) senhas definidas à mão depois.
-- **P2 (seção 7):** o agendamento usa qual opção: (a), (b), (c) ou **(d)**, que eu recomendo? E o
-  horário fica 08:05 de São Paulo, todos os dias?
+- **P1 (seção 4):** verificador SCRAM.
+- **P2 (seção 7):** (d), `agendar` às 08:05 de São Paulo, todos os dias, só para o `planejar`.
+  Acréscimo: "uma vez por dia" vira garantia no banco, com a reserva do dia no início e o término
+  na mesma linha. Testes: dois `agendar` no mesmo dia, em que o segundo não chama o `planejar`; o
+  dia seguinte chama; dois `agendar` ao mesmo tempo, em que só um chama. Mutante na P1.
+- **Endurecimento do compose (seção 6):** `read_only`, `cap_drop: [ALL]` e `no-new-privileges` em
+  `migracoes` e `sistema`; `no-new-privileges` no `postgres`, com a subida e o init medidos. A
+  guarda confere, com mutantes. O que o Easypanel não aceitar vira VÃO.
+- **Runbook do SSH (seção 11):** não depender de a chave desligar a senha. O sshd desliga a senha
+  e o root, e o `sshd -T` e uma conexão forçando senha conferem antes de fechar a sessão atual.
+  `PermitRootLogin no`, com usuário sudo.
+- **P1 da prova:** se passar de 30 minutos, avisar com o número. O PR da pasta de bytecode
+  compartilhada vem logo depois deste.
 
 ## Decisões que tomei (mudam se o dono disser)
 
@@ -642,7 +701,8 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
    - se o firewall deixa passar as respostas das conexões que a VPS abre. O "só vale para
      conexões novas" sugere que sim, mas não está escrito. O primeiro `planejar` confere;
    - o número máximo de regras;
-   - se adicionar a chave SSH desliga a senha.
+   - se adicionar a chave SSH desliga a senha. O runbook não depende disso: desliga a senha no
+     sshd.
 8. **Asaas:** como é o formato antigo da chave; se a lista de IPs aceita CIDR e IPv6, e se vale
    por chave ou por conta. Há também uma divergência no nome do menu ("Segurança" e "Mecanismos
    de segurança").
@@ -655,6 +715,15 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
     ([pg_hba][pg-hba]; a imagem escreve a regra antes do init). Uma linha `reject` para o
     superusuário fica para a parte 2, com teste.
 13. **Giro dos segredos** (como trocar cada senha e a chave do Asaas): parte 2.
+14. **Easypanel e o endurecimento:** a documentação do compose só aponta conflito com
+    `container_name` e `ports` ([compose do Easypanel][ep-compose]). Sobre `read_only`,
+    `cap_drop`, `security_opt` e `tmpfs`, não diz nada. Como o deploy é
+    `docker compose up --build -d`, vale o Compose; o runbook confere de dentro dos contêineres.
+15. **Nova tentativa do `planejar` agendado. Prazo: antes de agendar o `enviar` (parte 3).** Hoje
+    uma falha controlada às 08:05 (Asaas fora do ar, código 1) perde o `planejar` do dia. Com o
+    envio agendado, isso perderia os lembretes do dia, porque a regra só envia no dia exato.
+    Antes da parte 3 entra uma nova tentativa limitada e espaçada, só para código 1. Rodada sem
+    término nunca é repetida sozinha.
 
 [asaas-auth]: https://docs.asaas.com/docs/autentica%C3%A7%C3%A3o-1
 [asaas-prefixo]: https://docs.asaas.com/changelog/novidade-novo-prefixo-de-identifica%C3%A7%C3%A3o-das-chaves-api

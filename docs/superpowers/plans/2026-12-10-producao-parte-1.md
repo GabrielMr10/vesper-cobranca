@@ -46,17 +46,18 @@ Compose, uv 0.13.13, pytest, mutmut 3.10, GitHub Actions.
   limpa, entrada em `MUTANTES` com o texto do bug, os vermelhos, o sintoma e os
   `verdes_com_mutante` quando houver. Prova por mutante: `uv run --frozen python
   provas/rodar_provas.py <nome>`, que tem de dar "OK (vermelho com o mutante, verde sem ele)".
-- P1 (seção 4 da spec) e P2 (seção 7) estão abertas. O plano segue as recomendações:
-  verificadores SCRAM e agendador próprio. Se o dono escolher outra coisa, mudam só as Tarefas 6
-  e 7.
+- P1 e P2 foram decididas pelo dono em 2026-12-10: verificadores SCRAM e agendador próprio, com a
+  reserva do dia no banco. Os acréscimos da aprovação (endurecimento do compose e SSH no
+  runbook) estão nas Tarefas 9 e 12.
 
 ## Review Focus
 
 1. **Chave com o `$` comido pela interpolação do Compose** (o painel sem aspas simples). Ela
    chega como `aact_prod_…` ou vazia. Tem de ser recusada antes de qualquer requisição, e a
    mensagem lembra as aspas simples. Teste na Tarefa 2.
-2. **Contêiner que reinicia de noite** (deploy ou queda) roda o `planejar` na hora, uma vez, e não
-   de novo no mesmo dia de São Paulo. Teste na Tarefa 7.
+2. **Contêiner que reinicia** (deploy, queda ou ciclo de reinícios) depois das 08:05 roda o
+   `planejar` na hora, uma vez. Não roda de novo no mesmo dia de São Paulo, nem depois de uma
+   rodada sem término. Testes na Tarefa 7.
 3. **Dia de mudança de horário em São Paulo** (dado histórico do `zoneinfo`, 2018-11-04). A
    próxima execução cai nas 08:05 locais certas. Teste na Tarefa 7.
 4. **Primeira subida do Postgres demorando.** As migrações só começam com o servidor de verdade no
@@ -354,7 +355,7 @@ Prepara a suíte para a Tarefa 2 sem mudar comportamento.
 - Produces:
   - `PAPEL_DONO = "vesper_dono"`, `PAPEL_DO_SISTEMA = "vesper_sistema"`;
   - `PERMISSOES: Mapping[str, tuple[str, ...]]`, com `empresas: ("SELECT",)` e as outras quatro
-    tabelas com `("SELECT", "INSERT", "UPDATE")`;
+    tabelas com `("SELECT", "INSERT", "UPDATE")`. A Tarefa 7 acrescenta `execucoes_agendadas`;
   - `aplicar_permissoes(conexao: Connection, papel: str = PAPEL_DO_SISTEMA) -> None`;
   - `executar_psql(conexao, texto: str, variaveis: Mapping[str, str]) -> None`, no teste. Troca
     `:'x'` por `psycopg.sql.Literal` e `:"x"` por `psycopg.sql.Identifier`, e roda comando a
@@ -431,50 +432,124 @@ Prepara a suíte para a Tarefa 2 sem mudar comportamento.
   - `prod-migrar-como-superusuario` (sem a recusa).
 - [ ] **Step 11:** Commit `feat: papéis do banco com o mínimo medido e o comando migrar`.
 
-### Task 7: Agendador do `planejar` (opção (d); se P2 for outra, esta tarefa muda)
+### Task 7: Agendador do `planejar`, com a reserva do dia no banco
 
 **Files:**
-- Create: `src/vesper_cobranca/agendador.py`, `tests/unit/test_agendador.py`, dois patches
-- Modify: `src/vesper_cobranca/cli.py`, `pyproject.toml` (o `only_mutate` ganha
-  `agendador.py`), `provas/rodar_provas.py`
+- Create:
+  - `migrations/versions/0005_execucoes_agendadas.py`;
+  - `src/vesper_cobranca/db/agendamento.py`, `src/vesper_cobranca/agendador.py`;
+  - `tests/unit/test_agendador.py`, `tests/integracao/test_agendar.py`,
+    `tests/integracao/test_migracao_0005.py`;
+  - quatro patches.
+- Modify:
+  - `src/vesper_cobranca/db/modelos.py` (o modelo `ExecucaoAgendada`),
+    `src/vesper_cobranca/db/permissoes.py` (`PERMISSOES` ganha a tabela);
+  - `src/vesper_cobranca/cli.py`, `tests/integracao/conftest.py` (o TRUNCATE ganha a tabela);
+  - `pyproject.toml` (o `only_mutate` ganha `agendador.py`), `provas/rodar_provas.py`.
 
 **Interfaces:**
-- Consumes: `Relogio`, `FUSO_SP`, `ler_configuracao`.
+- Consumes: `Relogio`, `FUSO_SP`, `hoje_em_sao_paulo`, `ler_configuracao`, `obter_empresa_id`,
+  `PERMISSOES` (Tarefa 6).
 - Produces:
-  - `HORARIO = time(8, 5)`;
-  - `proxima_execucao(agora: datetime) -> datetime`: a próxima 08:05 de São Paulo depois de
-    `agora`, aware;
-  - `rodar(relogio: Relogio, dormir: Callable[[float], None], executar: Callable[[], int], deve_parar: Callable[[], bool]) -> None`.
+  - **migração 0005:** a tabela `execucoes_agendadas`, com as colunas:
+    - `id` identity e `empresa_id`, com FK para `empresas`;
+    - `tarefa`, texto, com CHECK `tarefa IN ('planejar')`;
+    - `dia`, date, o dia de São Paulo;
+    - `iniciada_em`, timestamptz;
+    - `terminada_em`, timestamptz nula, e `codigo`, integer nulo.
 
-- [ ] **Step 1: testes que falham:**
-  - `test_proxima_execucao_[antes|depois|exatamente]_das_0805`;
-  - `test_proxima_execucao_no_dia_da_mudanca_de_horario`, em 2018-11-04 de São Paulo, quando
-    0h virou 1h;
-  - `test_sobe_antes_das_0805_espera`;
-  - `test_sobe_depois_das_0805_roda_na_hora_uma_vez`;
-  - `test_roda_uma_vez_por_dia_em_tres_dias`;
-  - `test_relogio_que_volta_nao_repete_o_dia`;
-  - `test_nunca_dorme_mais_de_60_segundos`;
-  - `test_para_quando_pedem_sem_cortar_o_planejar`.
+    Restrições: `UNIQUE (empresa_id, tarefa, dia)` e CHECK
+    `(terminada_em IS NULL) = (codigo IS NULL)`. O downgrade remove a tabela;
+  - **`agendador`:**
+    - `HORARIO = time(8, 5)`;
+    - `proxima_execucao(agora: datetime) -> datetime`;
+    - `class Diario(Protocol)`, com `reservar(dia: date, agora: datetime) -> bool`,
+      `terminar(dia: date, agora: datetime, codigo: int) -> None` e `terminou(dia: date) -> bool`;
+    - `rodar(relogio: Relogio, dormir: Callable[[float], None], deve_parar: Callable[[], bool],
+      diario: Diario, executar: Callable[[], int]) -> None`;
+  - **`db.agendamento`:**
+    - `TAREFA_PLANEJAR = "planejar"`;
+    - `class DiarioNoBanco`, que implementa `Diario`, com
+      `__init__(self, engine: Engine, empresa_id: int, tarefa: str = TAREFA_PLANEJAR)`;
+    - `reservar` faz `INSERT ... ON CONFLICT (empresa_id, tarefa, dia) DO NOTHING RETURNING id`
+      numa transação própria, e cada chamada usa a sua;
+  - **eventos de log** (logger `vesper_cobranca.agendador`): `agendador_iniciado`,
+    `planejar_agendado_iniciado dia=`, `planejar_agendado_terminado dia= codigo=`,
+    `planejar_agendado_ja_rodou dia=` e `planejar_agendado_sem_termino dia=`.
 
-  São todos com relógio falso que anda a cada `dormir`.
+- [ ] **Step 1: testes que falham.**
+  - **Unitários** (`tests/unit/test_agendador.py`). Usam relógio falso que anda a cada `dormir` e
+    um `Diario` em memória que guarda a ordem das chamadas:
+    - `test_proxima_execucao_[antes|depois|exatamente]_das_0805`;
+    - `test_proxima_execucao_no_dia_da_mudanca_de_horario`, em 2018-11-04 em São Paulo, quando
+      0h virou 1h;
+    - `test_sobe_antes_das_0805_espera`;
+    - `test_sobe_depois_das_0805_reserva_e_roda_uma_vez`;
+    - `test_roda_uma_vez_por_dia_em_tres_dias`;
+    - `test_dia_ja_terminado_nao_chama_e_emite_ja_rodou`;
+    - `test_dia_reservado_sem_termino_nao_chama_e_emite_o_aviso`;
+    - `test_reserva_vem_antes_do_planejar_e_o_termino_depois`;
+    - `test_grava_o_codigo_de_saida[0|1|2]`;
+    - `test_relogio_que_volta_nao_repete_o_dia`;
+    - `test_nunca_dorme_mais_de_60_segundos`;
+    - `test_para_quando_pedem_sem_cortar_o_planejar`.
+  - **Integração** (`tests/integracao/test_agendar.py`). Rodam pelo `main(["agendar"], ...)`, com
+    `executar_planejar`, `dormir` e `deve_parar` injetados e o banco de teste no papel do sistema:
+    - `test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar`;
+    - `test_no_dia_seguinte_chama`;
+    - `test_dois_agendar_ao_mesmo_tempo_so_um_chama`:
+      - duas threads, cada uma com o seu engine, e uma barreira antes da reserva;
+      - o `planejar` falso demora meio segundo e conta as chamadas sob trava;
+      - Expected: 1 chamada;
+    - `test_reserva_presa_por_outro_agendar_espera_e_nao_chama`. O teste é determinístico:
+      - o teste abre uma transação que insere a linha do dia e não confirma;
+      - um `agendar` numa thread fica esperando a linha única;
+      - o teste confirma, e o `agendar` não chama nem levanta erro.
 
-  No `cli`, `test_agendar_confere_a_configuracao_ao_subir`: configuração torta dá código 2, sem
-  dormir nem executar.
-- [ ] **Step 2:** Run. Expected: `ImportError`.
+      Com `ROLLBACK` no lugar da confirmação, o `agendar` chama uma vez;
+    - `test_reinicio_depois_de_rodada_sem_termino_nao_chama`: a linha é gravada direto, sem
+      término, e o `agendar` emite `planejar_agendado_sem_termino`;
+    - `test_planejar_a_mao_nao_toca_a_tabela`;
+    - `test_agendar_confere_a_configuracao_ao_subir`: configuração torta dá código 2, sem dormir,
+      sem reservar e sem chamar.
+  - **Migração** (`tests/integracao/test_migracao_0005.py`):
+    - a linha única recusa o segundo INSERT do mesmo dia;
+    - o CHECK recusa término sem código e código sem término;
+    - `tarefa` fora da lista é recusada;
+    - o downgrade remove a tabela.
+- [ ] **Step 2:** Run. Expected: `ImportError` e tabela inexistente.
 - [ ] **Step 3: implementar.**
-  - `rodar` guarda o último dia de São Paulo executado, só em memória. Executa quando
-    `agora_sp >= 08:05` e o dia é outro, e dorme `min(60, segundos até a próxima)`.
-  - No `cli`, `agendar`:
-    - lê a configuração inteira;
+  - **Banco:** a migração 0005, o modelo, e `PERMISSOES` com
+    `execucoes_agendadas: ("SELECT", "INSERT", "UPDATE")`. O TRUNCATE da conftest ganha a tabela.
+  - **`rodar`:**
+    - guarda em memória o último dia que já tratou, só para não ir ao banco a cada minuto. A
+      garantia é a linha;
+    - quando `agora_sp >= 08:05` e o dia ainda não foi tratado, chama `reservar`. Se reservou,
+      chama `executar` e depois `terminar` com o código;
+    - se não reservou, `terminou` decide entre `planejar_agendado_ja_rodou` e
+      `planejar_agendado_sem_termino`;
+    - dorme `min(60, segundos até a próxima)`.
+  - **No `cli`, `agendar`:**
+    - lê a configuração inteira, obtém o `empresa_id` e monta o `DiarioNoBanco`;
     - instala o tratamento de SIGTERM, que liga `deve_parar`;
-    - executa `subprocess.run(["vesper-cobranca", "planejar"])` sem capturar saída. O filho
-      herda o stdout e o ambiente.
+    - o `executar` padrão é `subprocess.run(["vesper-cobranca", "planejar"]).returncode`, sem
+      capturar a saída. O filho herda o stdout e o ambiente.
+
+    O `dormir` padrão passa pela regra do `test_sem_relogio_solto`. Se ela barrar `time.sleep`,
+    o lugar permitido é o `relogio.py`, ao lado do `RelogioDoSistema`.
 - [ ] **Step 4:** Run: suíte. Expected: verde.
 - [ ] **Step 5: mutantes:**
-  - `prod-agenda-fora-da-hora` (`>` vira `<`): vermelho em `test_sobe_antes_das_0805_espera`;
-  - `prod-agenda-duas-vezes` (sem o último dia): vermelho em `test_roda_uma_vez_por_dia_em_tres_dias`.
-- [ ] **Step 6:** Commit `feat: agendar roda o planejar às 08:05 de São Paulo`.
+  - `prod-agenda-fora-da-hora` (`>=` vira `<`): vermelho em `test_sobe_antes_das_0805_espera`;
+  - `prod-agenda-sem-reserva` (chama o `planejar` mesmo quando `reservar` devolve falso):
+    vermelho em `test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar`;
+  - `prod-agenda-reserva-consulta-depois-insere` (`SELECT` e depois `INSERT` simples, com a
+    `UNIQUE` mantida): vermelho em `test_reserva_presa_por_outro_agendar_espera_e_nao_chama`,
+    com o sintoma `UniqueViolation`; o teste em sequência fica verde com ele;
+  - `prod-agenda-retoma-sem-termino` (`ON CONFLICT ... DO UPDATE ... WHERE terminada_em IS NULL
+    RETURNING id`, que retoma a rodada sem término): vermelho em
+    `test_reinicio_depois_de_rodada_sem_termino_nao_chama`.
+- [ ] **Step 6:** Commit `feat: agendar roda o planejar às 08:05 de São Paulo, uma vez por dia,
+  com a reserva no banco`.
 
 ### Task 8: Imagem do sistema e a guarda dela
 
@@ -555,14 +630,14 @@ Prepara a suíte para a Tarefa 2 sem mudar comportamento.
 ### Task 9: Compose de produção e a prova do zero
 
 **Files:**
-- Create: `compose.producao.yml`, `provas/producao/prova_do_zero.py`, oito patches
+- Create: `compose.producao.yml`, `provas/producao/prova_do_zero.py`, catorze patches
 - Modify: `ci/producao.py`, `tests/ci/test_producao.py`, `tests/guarda/test_producao.py`,
   `provas/rodar_provas.py`
 
 **Interfaces:**
 - Produces: `REGRAS_DO_COMPOSE: dict[str, Callable[[str, str], list[str]]]`, que recebe o texto
   do compose de produção e o de desenvolvimento. As chaves são `digest`, `proibidas`, `redes`,
-  `volume`, `segredos_por_servico`, `dependencias`, `mesmo_postgres`.
+  `volume`, `segredos_por_servico`, `dependencias`, `mesmo_postgres` e `endurecimento`.
 
 - [ ] **Step 1: testes de regra** com exemplos ruins:
   - `ports`, `container_name`, `env_file`, `network_mode: host`, `privileged`;
@@ -570,18 +645,36 @@ Prepara a suíte para a Tarefa 2 sem mudar comportamento.
   - `ASAAS_API_KEY` nas `migracoes`; `${VESPER_DONO_URL}` no `sistema`; a mesma variável do
     painel em dois serviços; variável em `command`;
   - imagem sem digest; sistema sem `service_completed_successfully`;
-  - Postgres diferente do de desenvolvimento.
+  - Postgres diferente do de desenvolvimento;
+  - endurecimento:
+    - `sistema` sem `read_only` e `migracoes` com `read_only: false`;
+    - `cap_drop` ausente, `[NET_RAW]` no lugar de `[ALL]`, e `cap_add` em qualquer serviço;
+    - `security_opt` ausente no `sistema` e no `postgres`, ou com `no-new-privileges:false`;
+    - `tmpfs` num caminho que não está na lista medida.
 - [ ] **Step 2:** Run. Expected: falham.
 - [ ] **Step 3:** Implementar as regras com `yaml.safe_load`, e falha fechada para YAML torto.
-  Escrever o `compose.producao.yml` da seção 6 da spec, com `command: ["vesper-cobranca",
-  "agendar"]` no sistema.
+  Escrever o `compose.producao.yml` da seção 6 da spec, com:
+  - `command: ["vesper-cobranca", "agendar"]` no sistema;
+  - o healthcheck `pg_isready -h 127.0.0.1 -U vesper_super -d vesper`;
+  - o endurecimento.
+
+  A lista de `tmpfs` medidos começa vazia e só cresce pelo Step 5.
 - [ ] **Step 4:** Guarda `test_compose_de_producao[regra]` no arquivo real. Run. Expected:
   verde.
 - [ ] **Step 5: prova do zero** (`provas/producao/prova_do_zero.py`).
   - **Valores:** sorteia as senhas com `sortear_segredos` e põe os valores no ambiente do
     subprocesso, sem imprimir. O projeto é `vesper-prod-teste`, sempre com o `--env-file` vazio.
   - **Sobe** `postgres` e `migracoes` e espera as migrações terminarem com código 0.
+  - **Mede o endurecimento antes:** sobe as `migracoes` e roda o `enviar` com `read_only`. Se
+    algo pedir escrita, o erro diz o caminho. Esse caminho entra como `tmpfs`
+    (`noexec,nosuid,nodev`), com o motivo no ledger e no PR. Se nada pedir, nenhum `tmpfs`.
   - **Confere:**
+    - de dentro dos contêineres, sem `docker inspect`:
+      - `NoNewPrivs: 1` nos três;
+      - `CapEff: 0000000000000000` em `migracoes` e `sistema`;
+      - `touch /x` falha neles;
+
+      Lidos com `docker compose exec` e `docker compose run --rm --no-deps --entrypoint sh`;
     - com uma conexão como sistema pela rede interna, por um contêiner da imagem com
       `--network vesper-prod-teste_interna`: `CREATE TABLE` recusado e `SELECT` em `empresas`
       aceito;
@@ -594,7 +687,11 @@ Prepara a suíte para a Tarefa 2 sem mudar comportamento.
 - [ ] **Step 6: mutantes** no arquivo, com vermelho em `test_compose_de_producao[<regra>]`:
   - `prod-compose-porta`, `prod-compose-postgres-na-saida`, `prod-compose-rede-aberta`;
   - `prod-compose-chave-nas-migracoes`, `prod-compose-url-do-dono-no-sistema`;
-  - `prod-compose-env-file`, `prod-compose-sem-digest`, `prod-compose-sem-esperar-migracoes`.
+  - `prod-compose-env-file`, `prod-compose-sem-digest`, `prod-compose-sem-esperar-migracoes`;
+  - `prod-compose-sistema-gravavel`, `prod-compose-migracoes-gravavel` (`read_only: false`);
+  - `prod-compose-sistema-com-capacidades` (sem `cap_drop`), `prod-compose-migracoes-cap-parcial`
+    (`[NET_RAW]`);
+  - `prod-compose-sistema-sem-nnp`, `prod-compose-postgres-sem-nnp`.
 - [ ] **Step 7:** Commit `feat: compose de produção, cada contêiner com os próprios segredos`.
 
 ### Task 10: CI
@@ -653,9 +750,15 @@ Prepara a suíte para a Tarefa 2 sem mudar comportamento.
 
 - [ ] **Step 1:** Usar o skill `engineering:deploy-checklist` para a forma: antes de começar,
   passos, conferência de cada passo, como desligar.
-- [ ] **Step 2:** Escrever os passos 1 a 12 da seção 11 da spec. Cada afirmação sobre a
-  Hostinger, o Easypanel, o Asaas e o Ubuntu leva link, e cada citação é conferida na página
-  por um agente `web-fetch` antes do commit. O que não estiver documentado vai como VÃO.
+- [ ] **Step 2:** Escrever os passos 1 a 12 da seção 11 da spec.
+  - **SSH:** não depende de a chave desligar a senha. O sshd desliga a senha e o root, o
+    `sshd -T` confere, e uma conexão nova forçando senha tem de ser recusada antes de fechar a
+    sessão atual.
+  - **Endurecimento:** conferido de dentro dos contêineres, sem `docker inspect`.
+  - **`.env.exemplo`:** o Easypanel não copia esse arquivo para o editor de ambiente.
+  - **Citações:** cada afirmação sobre a Hostinger, o Easypanel, o Asaas e o Ubuntu leva link,
+    conferido na página por um agente `web-fetch` antes do commit. O que não estiver documentado
+    vai como VÃO.
 - [ ] **Step 3:** Guarda e commit `docs: runbook da produção, parte 1`.
 
 ### Task 13: Fechamento
