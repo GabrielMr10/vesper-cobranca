@@ -1,0 +1,81 @@
+# Produção do Vesper Cobrança. O Easypanel roda `docker compose up --build -d` com este arquivo,
+# a partir da raiz do repositório (os caminhos relativos partem daqui).
+#
+# Cada serviço recebe só os próprios segredos, das variáveis do painel; nunca de arquivo:
+#   postgres  VESPER_SUPER_SENHA, VESPER_DONO_VERIFICADOR, VESPER_SISTEMA_VERIFICADOR
+#   migracoes VESPER_DONO_URL
+#   sistema   VESPER_SISTEMA_URL, ASAAS_API_KEY
+# Os valores saem do `vesper-cobranca segredos-do-banco`, rodado na máquina do dono (runbook).
+#
+# Guardas: tests/guarda/test_producao.py (as regras de ci/producao.py sobre este arquivo).
+# Prova local: provas/producao/prova_do_zero.py, sempre com --env-file apontando para um arquivo
+# vazio, e sem nunca subir o sistema com o agendador (chamaria o Asaas).
+services:
+  postgres:
+    image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    environment:
+      POSTGRES_USER: vesper_super
+      POSTGRES_DB: vesper
+      POSTGRES_PASSWORD: ${VESPER_SUPER_SENHA}
+      VESPER_DONO_VERIFICADOR: ${VESPER_DONO_VERIFICADOR}
+      VESPER_SISTEMA_VERIFICADOR: ${VESPER_SISTEMA_VERIFICADOR}
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+      - ./docker/producao/postgres-init:/docker-entrypoint-initdb.d:ro
+    networks: [interna]
+    healthcheck:
+      # Pelo TCP local: durante o init, o servidor temporário só escuta no socket, e o serviço só
+      # fica saudável quando o de verdade sobe. Sem -U, o pg_isready entra como root e o servidor
+      # registra "role root does not exist" a cada checagem.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "vesper_super", "-d", "vesper"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    # Sem cap_drop: o entrypoint troca de usuário e acerta o dono da pasta de dados.
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  migracoes:
+    build:
+      context: .
+      dockerfile: docker/producao/Dockerfile
+    command: ["vesper-cobranca", "migrar"]
+    environment:
+      VESPER_AMBIENTE: producao
+      VESPER_DATABASE_URL: ${VESPER_DONO_URL}
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  sistema:
+    build:
+      context: .
+      dockerfile: docker/producao/Dockerfile
+    command: ["vesper-cobranca", "agendar"]
+    environment:
+      VESPER_AMBIENTE: producao
+      VESPER_DATABASE_URL: ${VESPER_SISTEMA_URL}
+      ASAAS_API_KEY: ${ASAAS_API_KEY}
+    networks: [interna, saida]
+    depends_on:
+      migracoes:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  # Sem saída para fora: o Postgres e as migrações só falam entre si e com o sistema.
+  interna:
+    internal: true
+  # Só o sistema está nela, para falar com o Asaas.
+  saida: {}
+
+volumes:
+  dados_postgres: {}

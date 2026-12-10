@@ -1,4 +1,4 @@
-"""Guardas dos arquivos de produção: o init do Postgres e a imagem do sistema (cresce com o compose).
+"""Guardas dos arquivos de produção: o init do Postgres, a imagem do sistema e o compose.
 
 A imagem: cada regra de `ci.producao` sobre `docker/producao/Dockerfile` devolve nada, e o
 ignore libera exatamente o que a imagem copia.
@@ -9,19 +9,22 @@ essas duas formas de variável, nenhum comando de barra e nenhum comentário no 
 de SQL.
 """
 
+import ast
 import re
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from ci.producao import REGRAS_DO_DOCKERFILE, problemas_do_ignore, regras_do_ignore
+from ci.producao import BUILD, REGRAS_DO_COMPOSE, REGRAS_DO_DOCKERFILE, problemas_do_ignore, regras_do_ignore
 from vesper_cobranca.db.permissoes import PAPEL_DO_SISTEMA, PAPEL_DONO
 
 RAIZ = Path(__file__).resolve().parents[2]
 INIT = RAIZ / "docker" / "producao" / "postgres-init"
 DOCKERFILE = RAIZ / "docker" / "producao" / "Dockerfile"
 IGNORE = RAIZ / "docker" / "producao" / "Dockerfile.dockerignore"
+COMPOSE = RAIZ / "compose.producao.yml"
+COMPOSE_DE_DESENVOLVIMENTO = RAIZ / "docker-compose.yml"
 LIBERADOS = ["pyproject.toml", "uv.lock", ".python-version", "README.md", "src/", "alembic.ini", "migrations/"]
 _CITADA = re.compile(r""":'([a-z_]+)'|:"([a-z_]+)\"""")
 VARIAVEIS = {"banco", "dono", "sistema", "verificador_dono", "verificador_sistema"}
@@ -94,3 +97,36 @@ def test_cada_copy_do_contexto_esta_liberado():
         if palavras[:1] == ["COPY"] and not any(p.startswith("--from=") for p in palavras):
             origens.update(palavras[1:-1])
     assert sorted(origens) == sorted(LIBERADOS)
+
+
+@pytest.mark.parametrize("regra", sorted(REGRAS_DO_COMPOSE))
+def test_compose_de_producao(regra):
+    problemas = REGRAS_DO_COMPOSE[regra](
+        COMPOSE.read_text(encoding="utf-8"), COMPOSE_DE_DESENVOLVIMENTO.read_text(encoding="utf-8")
+    )
+    assert problemas == []
+
+
+def test_o_compose_aponta_para_arquivos_que_existem():
+    texto = COMPOSE.read_text(encoding="utf-8")
+    assert (RAIZ / BUILD["dockerfile"]) == DOCKERFILE
+    assert "./docker/producao/postgres-init:" in texto and INIT.is_dir()
+
+
+PROVA_DO_ZERO = RAIZ / "provas" / "producao" / "prova_do_zero.py"
+
+
+def test_a_prova_do_zero_nunca_le_o_ambiente_nem_sobe_o_sistema():
+    # Nenhum texto do script pede ao docker o que mostraria o ambiente, e o sistema nunca sobe
+    # com o agendador: o "up" só leva as migrações (que trazem o postgres).
+    arvore = ast.parse(PROVA_DO_ZERO.read_text(encoding="utf-8"))
+    textos = [no.value for no in ast.walk(arvore) if isinstance(no, ast.Constant) and isinstance(no.value, str)]
+    proibidos = sorted({"inspect", "history", "config", "printenv", "env"} & set(textos))
+    assert proibidos == []
+    chamadas_de_up = [
+        [a.value for a in no.args if isinstance(a, ast.Constant)]
+        for no in ast.walk(arvore)
+        if isinstance(no, ast.Call) and no.args and isinstance(no.args[0], ast.Constant) and no.args[0].value == "up"
+    ]
+    assert chamadas_de_up == [["up", "-d", "--build", "migracoes"]]
+    assert '"--env-file", str(self.vazio)' in PROVA_DO_ZERO.read_text(encoding="utf-8")
