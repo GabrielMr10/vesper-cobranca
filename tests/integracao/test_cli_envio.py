@@ -5,6 +5,7 @@ O `enviar` roda o WhatsApp e depois o e-mail, cada canal com a própria proteç�
 tem e-mail; sem `autorizar-email`, os lembretes de e-mail saem como `nao_autorizado`."""
 
 import io
+import json
 import logging
 from datetime import date, datetime, timedelta, timezone
 
@@ -26,6 +27,7 @@ from tests.textos_externos import IDS_FORA_DO_ASCII, MALICIOSOS, linhas_com_barr
 from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
 from vesper_cobranca import cli
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
+from vesper_cobranca.config import URL_DO_ASAAS, Ambiente
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
 from vesper_cobranca.envio.enviador_email import EnviadorEmailFalso, MensagemEmail
 from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar, unidades_utf16
@@ -949,3 +951,40 @@ def test_remetente_nunca_aparece_na_saida_nem_no_log(banco, url_banco, capsys, c
     for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
         for valor in (remetente, "vesper.example", MARCADOR):
             assert valor not in texto
+
+
+# ---- Produção: o enviar recusa antes de tudo enquanto os enviadores forem falsos ---------------
+
+
+def _estado_do_envio(banco) -> tuple[int, set[str]]:
+    with banco.connect() as conexao:
+        envios = conexao.execute(sa.text("SELECT count(*) FROM envios")).scalar_one()
+        status = set(conexao.execute(sa.text("SELECT status FROM lembretes_planejados")).scalars())
+    return envios, status
+
+
+def test_enviar_em_producao_recusa_sem_reservar(banco, url_banco, monkeypatch):
+    fake = _preparar(url_banco, autorizar=True, autorizar_email=True)
+    assert _estado_do_envio(banco) == (0, {"planejado"})
+    # A tabela de hosts da fatura não tem produção: é outra barreira, de propósito (o enviar real
+    # é da parte 3). Aqui ela ganha a entrada, para o teste medir só a trava do ambiente.
+    monkeypatch.setattr(cli, "HOSTS_DE_FATURA", {**cli.HOSTS_DE_FATURA, URL_DO_ASAAS[Ambiente.PRODUCAO]: frozenset({"sandbox.asaas.com"})})
+    antes = len(fake.recebidas)
+    saida = io.StringIO()
+    codigo = main(
+        ["enviar"],
+        ambiente=ambiente_de_teste(url_banco, ambiente="producao", VESPER_EMAIL_REMETENTE=REMETENTE),
+        relogio=RelogioFixo(AGORA),
+        transporte=fake.transporte(),
+        saida=saida,
+    )
+    envios, status = _estado_do_envio(banco)
+    assert envios == 0, "linhas em envios"
+    assert status == {"planejado"}
+    assert len(fake.recebidas) == antes
+    assert codigo == CODIGO_USO
+    eventos = [json.loads(linha) for linha in saida.getvalue().splitlines()]
+    assert [evento["mensagem"] for evento in eventos] == [
+        "ENVIO FALSO — nenhuma mensagem saiu",
+        "enviar recusado em producao: os enviadores deste incremento são falsos. Nada foi reservado",
+    ]

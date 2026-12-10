@@ -193,3 +193,17 @@ def test_executar_escolhe_o_log_pelo_ambiente(monkeypatch, ambiente, esperado):
     with pytest.raises(SystemExit):
         cli.executar()
     assert modos == [esperado]
+
+
+def test_enviar_recusado_em_json(banco, url_banco, log_json, capsys):
+    log_json()
+    fake = _fake()
+    assert _rodar(url_banco, fake, "planejar") == CODIGO_OK
+    assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1") == CODIGO_OK
+    capsys.readouterr()
+    assert _rodar(url_banco, fake, "enviar") == 2
+    eventos = _conferir(capsys)
+    assert [e["mensagem"] for e in eventos if e["evento"] == "saida"] == [
+        "ENVIO FALSO — nenhuma mensagem saiu",
+        "enviar recusado em producao: os enviadores deste incremento são falsos. Nada foi reservado",
+    ]

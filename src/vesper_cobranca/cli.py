@@ -2,7 +2,8 @@
 
 - `planejar`: mostra e grava o que cobrar hoje (não envia nada);
 - `enviar`: envia os lembretes de WhatsApp e depois os de e-mail de hoje, pelos enviadores FALSOS
-  (nada chama a Meta nem servidor de e-mail); cada canal roda com a própria proteção;
+  (nada chama a Meta nem servidor de e-mail); cada canal roda com a própria proteção. Em produção,
+  recusa com código 2 antes de abrir o banco e o Asaas;
 - `autorizar-whatsapp <id>` e `revogar-whatsapp <id>`: autorização de WhatsApp do cliente;
 - `autorizar-email <id>` e `revogar-email <id>`: autorização de e-mail do cliente, presa ao
   endereço.
@@ -57,7 +58,7 @@ from vesper_cobranca.autorizacao_email import (
     conferir_cliente_para_autorizar_email,
     revogar_email,
 )
-from vesper_cobranca.config import ConfiguracaoInvalida, Modo, ler_configuracao, modo_de_saida
+from vesper_cobranca.config import Ambiente, ConfiguracaoInvalida, Modo, ler_configuracao, modo_de_saida
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
 from vesper_cobranca.db.sessao import criar_engine
 from vesper_cobranca.dinheiro import formatar_reais
@@ -128,6 +129,9 @@ _RECUSA_EMAIL = {
 }
 
 CABECALHO_ENVIO_FALSO = "ENVIO FALSO — nenhuma mensagem saiu"
+ENVIAR_RECUSADO_EM_PRODUCAO = (
+    "enviar recusado em producao: os enviadores deste incremento são falsos. Nada foi reservado"
+)
 
 log = logging.getLogger(__name__)
 
@@ -290,10 +294,20 @@ def main(
 
     try:
         configuracao = ler_configuracao(lido)
-        engine = criar_engine(configuracao.url_banco)
     except ConfiguracaoInvalida as erro:
         escrita.linha(f"Configuração inválida: {erro}")
         return CODIGO_USO
+    # Antes do banco e do Asaas: em produção o enviar não reserva nada enquanto um dos enviadores
+    # for o falso. A parte 3 troca só a aceitação do enviador real; esta condição fica.
+    if (
+        comando == "enviar"
+        and configuracao.ambiente is Ambiente.PRODUCAO
+        and (type(enviador) is EnviadorFalso or type(enviador_email) is EnviadorEmailFalso)
+    ):
+        escrita.linha(ENVIAR_RECUSADO_EM_PRODUCAO)
+        return CODIGO_USO
+    try:
+        engine = criar_engine(configuracao.url_banco)
     except ArgumentError:
         escrita.linha("Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida")
         return CODIGO_USO
