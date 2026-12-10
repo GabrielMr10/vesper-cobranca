@@ -724,6 +724,16 @@ Para o Gabriel executar, com links oficiais. Cada citação é conferida na pág
     envio agendado, isso perderia os lembretes do dia, porque a regra só envia no dia exato.
     Antes da parte 3 entra uma nova tentativa limitada e espaçada, só para código 1. Rodada sem
     término nunca é repetida sozinha.
+16. **Backend de build sem versão** (achado na execução, Task 8). O `pyproject.toml` pede
+    `hatchling` sem versão, e o `uv.lock` não trava o backend de build: a imagem o baixa do PyPI
+    ao construir, como o CI já faz. Proposta para depois: `build-constraint-dependencies` com
+    hash.
+17. **Escrita do `agendar` e do `planejar` com `read_only`** (achado na execução, Task 9). A prova
+    do zero mediu o `migrar` e o `enviar` recusado: nada pediu escrita, nenhum `tmpfs`. O
+    `agendar` e o `planejar` não rodam na prova, porque chamariam o Asaas. O código não grava
+    arquivo, e com `PYTHONDONTWRITEBYTECODE` o Python não grava `.pyc`. Se algo pedir escrita em
+    produção, o log JSON mostra `Read-only file system` com o caminho, e ele entra em
+    `TMPFS_MEDIDOS` (`ci/producao.py`) com o motivo.
 
 [asaas-auth]: https://docs.asaas.com/docs/autentica%C3%A7%C3%A3o-1
 [asaas-prefixo]: https://docs.asaas.com/changelog/novidade-novo-prefixo-de-identifica%C3%A7%C3%A3o-das-chaves-api
