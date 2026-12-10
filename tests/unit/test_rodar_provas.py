@@ -226,5 +226,7 @@ def test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora(
     )
     assert velho.stdout.strip() == "254"
 
-    codigo, texto, _ = _pytest(str(teste))
-    assert codigo == 0, f"a P1 rodou o bytecode velho:\n{texto}"
+    # Só as mensagens das falhas: o texto inteiro traria o caminho de tmp_path para as saídas da P1.
+    codigo, _, falhas = _pytest(str(teste))
+    mensagens = "\n".join(str(falha.get("mensagem")) for falha in falhas)
+    assert codigo == 0, f"a P1 rodou o bytecode velho (código {codigo}):\n{mensagens}"
