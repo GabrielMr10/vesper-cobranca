@@ -196,7 +196,8 @@ def test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora(
     contada em segundos. Um mutante que troca 254 por 255, aplicado no mesmo segundo da restauração
     anterior, rodaria o código velho. Cada execução de teste da P1 usa um cache de bytecode novo."""
     # Na própria P1 este teste roda numa execução que já tem as duas variáveis, postas pelo
-    # rodar_provas.py de antes do mutante: sem limpá-las, o mutante que desfaz a correção passaria.
+    # rodar_provas.py de antes do mutante. Sem limpá-las, o pytest de dentro herdaria o prefixo novo
+    # e o mutante que desfaz a correção passaria; e o controle abaixo veria 255 e quebraria sempre.
     for variavel in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX"):
         monkeypatch.delenv(variavel, raising=False)
     (tmp_path / "pytest.ini").write_bytes(b"[pytest]\n")  # o pytest de dentro fica nesta pasta
