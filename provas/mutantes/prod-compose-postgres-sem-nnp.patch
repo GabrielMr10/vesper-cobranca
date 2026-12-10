@@ -1,0 +1,12 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..5c1d852 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -32,7 +32,6 @@ services:
+       timeout: 3s
+       retries: 30
+     # Sem cap_drop: o entrypoint troca de usuário e acerta o dono da pasta de dados.
+-    security_opt: ["no-new-privileges:true"]
+     restart: unless-stopped
+ 
+   migracoes:

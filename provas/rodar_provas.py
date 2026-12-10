@@ -1065,6 +1065,77 @@ MUTANTES: dict[str, Mutante] = {
         (f"{GUARDA_DE_PRODUCAO}::test_ignore_de_producao",),
         ("Dockerfile.dockerignore: a primeira regra não é *",),
     ),
+    # ---- Produção, parte 1: o compose ---------------------------------------------------------
+    "prod-compose-porta": Mutante(
+        "o postgres publica a porta 5432",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[proibidas]",),
+        ("compose.producao.yml: postgres: chave proibida: ports",),
+    ),
+    "prod-compose-postgres-na-saida": Mutante(
+        "o postgres entra na rede de saída",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[redes]",),
+        ("compose.producao.yml: postgres: redes diferentes de interna",),
+    ),
+    "prod-compose-rede-aberta": Mutante(
+        "a rede interna perde o internal: true",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[redes]",),
+        ("compose.producao.yml: a rede interna não é internal: true",),
+    ),
+    "prod-compose-chave-nas-migracoes": Mutante(
+        "as migrações recebem a chave do Asaas",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[segredos_por_servico]",),
+        ("compose.producao.yml: migracoes: variáveis diferentes das esperadas (a mais: ['ASAAS_API_KEY']",),
+    ),
+    "prod-compose-url-do-dono-no-sistema": Mutante(
+        "o sistema recebe a URL do dono",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[segredos_por_servico]",),
+        ("compose.producao.yml: sistema: variáveis diferentes das esperadas (a mais: []; a menos: []; outro valor: ['VESPER_DATABASE_URL'])",),
+    ),
+    "prod-compose-env-file": Mutante(
+        "o sistema lê um env_file",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[proibidas]",),
+        ("compose.producao.yml: sistema: chave proibida: env_file",),
+    ),
+    "prod-compose-sem-digest": Mutante(
+        "o postgres só pela tag",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[digest]",),
+        ("compose.producao.yml: postgres: imagem sem tag e digest: postgres:17.12",),
+    ),
+    "prod-compose-sem-esperar-migracoes": Mutante(
+        "o sistema sobe sem esperar as migrações terminarem",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[dependencias]",),
+        ("compose.producao.yml: sistema: depends_on diferente de",),
+    ),
+    "prod-compose-sistema-gravavel": Mutante(
+        "o sistema perde o read_only",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: sistema: read_only não é true",),
+    ),
+    "prod-compose-migracoes-gravavel": Mutante(
+        "as migrações com read_only: false",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: migracoes: read_only não é true",),
+    ),
+    "prod-compose-sistema-com-capacidades": Mutante(
+        "o sistema perde o cap_drop",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: sistema: cap_drop não é [ALL]",),
+    ),
+    "prod-compose-migracoes-cap-parcial": Mutante(
+        "as migrações com cap_drop [NET_RAW] no lugar de [ALL]",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: migracoes: cap_drop não é [ALL]",),
+    ),
+    "prod-compose-sistema-sem-nnp": Mutante(
+        "o sistema perde o no-new-privileges",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: sistema: security_opt não é [no-new-privileges:true]",),
+    ),
+    "prod-compose-postgres-sem-nnp": Mutante(
+        "o postgres perde o no-new-privileges",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: postgres: security_opt não é [no-new-privileges:true]",),
+    ),
 }
 
 

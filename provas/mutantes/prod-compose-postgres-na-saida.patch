@@ -1,0 +1,13 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..9d02b38 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -22,7 +22,7 @@ services:
+     volumes:
+       - dados_postgres:/var/lib/postgresql/data
+       - ./docker/producao/postgres-init:/docker-entrypoint-initdb.d:ro
+-    networks: [interna]
++    networks: [interna, saida]
+     healthcheck:
+       # Pelo TCP local: durante o init, o servidor temporário só escuta no socket, e o serviço só
+       # fica saudável quando o de verdade sobe. Sem -U, o pg_isready entra como root e o servidor

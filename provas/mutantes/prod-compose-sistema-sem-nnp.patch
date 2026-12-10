@@ -1,0 +1,12 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..ff3cd54 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -68,7 +68,6 @@ services:
+     restart: unless-stopped
+     read_only: true
+     cap_drop: [ALL]
+-    security_opt: ["no-new-privileges:true"]
+ 
+ networks:
+   # Sem saída para fora: o Postgres e as migrações só falam entre si e com o sistema.

@@ -1,0 +1,13 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..9d95960 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -12,7 +12,7 @@
+ # vazio, e sem nunca subir o sistema com o agendador (chamaria o Asaas).
+ services:
+   postgres:
+-    image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
++    image: postgres:17.12
+     environment:
+       POSTGRES_USER: vesper_super
+       POSTGRES_DB: vesper

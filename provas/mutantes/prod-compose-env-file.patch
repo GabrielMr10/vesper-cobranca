@@ -1,0 +1,12 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..d5ba2cc 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -57,6 +57,7 @@ services:
+       context: .
+       dockerfile: docker/producao/Dockerfile
+     command: ["vesper-cobranca", "agendar"]
++    env_file: .env
+     environment:
+       VESPER_AMBIENTE: producao
+       VESPER_DATABASE_URL: ${VESPER_SISTEMA_URL}
