@@ -69,7 +69,7 @@ Da segunda rodada:
   processo. O `email.utils.make_msgid` lê `time.time()`, `os.getpid()` e `random.getrandbits`, e
   por isso não é usado. Testes: o formato exato com `fullmatch` (32 hexadecimais minúsculos, `@`,
   o domínio do remetente já validado), dois envios geram ids diferentes, e o teste de DNS.
-  **Conflito achado depois, pendente do dono (E0):** a guarda de hoje
+  **Conflito achado depois (E0), resolvido pelo dono com a opção (a):** a guarda de hoje
   `tests/unit/test_sem_meta.py::test_unico_token_em_src_e_o_header_do_asaas` recusa a palavra
   `token` em qualquer `.py` de `src`, inclusive em comentário. `secrets.token_hex` a reprova.
 - **Paridade com tabela de tradução.** Dois motivos do WhatsApp têm o canal no nome. O teste aceita
@@ -386,7 +386,7 @@ Exatamente estes oito, cada um uma vez, e nenhum outro:
 | `To` | o endereço autorizado, sem nome de exibição |
 | `Subject` | o texto fixo da etapa, com o valor e o vencimento formatados por nós |
 | `Date` | `email.utils.format_datetime` do instante do relógio injetado, em São Paulo |
-| `Message-ID` | `<` + 32 hexadecimais minúsculos aleatórios + `@` + domínio do remetente + `>`; a função que os gera depende do ponto E0 |
+| `Message-ID` | `<` + `f"{secrets.randbits(128):032x}"` + `@` + domínio do remetente + `>` (E0, opção (a), aprovada pelo dono) |
 | `MIME-Version` | `1.0` |
 | `Content-Type` | `text/plain; charset="utf-8"` |
 | `Content-Transfer-Encoding` | `quoted-printable` |
@@ -660,7 +660,7 @@ Se algo disso parecer necessário: parar e perguntar.
 
 ## Pontos para aprovação (decididos por mim ao desenhar; mudam se o dono disser)
 
-- **E0. Como gerar os 32 hexadecimais do `Message-ID` (pendente do dono).** A decisão foi
+- **E0. Como gerar os 32 hexadecimais do `Message-ID` (decidido pelo dono: opção (a)).** A decisão foi
   `secrets.token_hex(16)`, mas a guarda de hoje recusa a palavra `token` em `src`. As saídas:
   - **(a), recomendada:** `f"{secrets.randbits(128):032x}"`. São os mesmos 128 bits do mesmo
     gerador do módulo `secrets` e o mesmo formato (32 hexadecimais minúsculos, com zeros à

@@ -56,6 +56,31 @@ class _AmbienteEspiao(Mapping[str, str]):
         return len(self._valores)
 
 
+# E-mail falso (E11): o envio de e-mail não abre rede. Nada em src importa os módulos de rede de
+# e-mail nem usa make_msgid (que consulta o nome da máquina sem domínio e lê relógio e processo).
+_REDE_DE_EMAIL = frozenset({"smtplib", "socket", "imaplib", "poplib"})
+
+
+def test_src_nao_abre_rede_de_email():
+    achados = []
+    for p in _py_de_src():
+        for no in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+            if isinstance(no, ast.Import):
+                modulos = [apelido.name for apelido in no.names]
+            elif isinstance(no, ast.ImportFrom):
+                modulos = [no.module or ""]
+                if any(apelido.name == "make_msgid" for apelido in no.names):
+                    achados.append((p.relative_to(SRC).as_posix(), "make_msgid"))
+            else:
+                modulos = []
+            achados += [(p.relative_to(SRC).as_posix(), m) for m in modulos if m.split(".")[0] in _REDE_DE_EMAIL]
+            if (isinstance(no, ast.Name) and no.id == "make_msgid") or (
+                isinstance(no, ast.Attribute) and no.attr == "make_msgid"
+            ):
+                achados.append((p.relative_to(SRC).as_posix(), "make_msgid"))
+    assert achados == []
+
+
 def test_configuracao_le_so_as_variaveis_conhecidas():
     ambiente = _AmbienteEspiao(
         {

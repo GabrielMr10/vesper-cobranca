@@ -59,6 +59,8 @@ only_mutate = [
     # E-mail falso: só os módulos puros (orquestração e autorização ficam com a P1 e a integração).
     "src/vesper_cobranca/envio/endereco.py",
     "src/vesper_cobranca/envio/modelos_email.py",
+    "src/vesper_cobranca/envio/mensagem_email.py",
+    "src/vesper_cobranca/envio/enviador_email.py",
 ]
 # Só testes unitários: o container não tem Postgres. test_rodar_provas.py testa a ferramenta da P1
 # (provas/, fora da imagem do mutmut), não os módulos mutados.
