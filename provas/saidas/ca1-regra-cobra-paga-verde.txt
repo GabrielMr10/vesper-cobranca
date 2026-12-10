@@ -7,10 +7,10 @@ $ pytest tests/unit/test_regra.py::test_paga_cancelada_bloqueada_nao_geram_etapa
 $ pytest tests/integracao/test_planejamento.py::test_pagou_antes_da_sincronizacao_nao_e_consultado
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.42s
+1 passed in 0.71s
 
 $ pytest tests/unit/test_checagem.py::test_paga_na_checagem_nao_planeja
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 0.04s
+4 passed in 0.07s
 

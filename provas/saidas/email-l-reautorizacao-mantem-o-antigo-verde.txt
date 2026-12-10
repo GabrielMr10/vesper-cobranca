@@ -2,10 +2,10 @@ MUTANTE email-l-reautorizacao-mantem-o-antigo DESFEITO: os mesmos testes TÊM de
 $ pytest tests/integracao/test_autorizacao_email.py::test_reautorizar_com_outro_endereco_e_consentimento_novo
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.42s
+1 passed in 0.79s
 
 $ pytest tests/integracao/test_autorizacao_email.py::test_mesmo_endereco_mantem_a_data
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.37s
+1 passed in 0.69s
 

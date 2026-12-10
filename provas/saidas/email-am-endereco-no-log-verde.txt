@@ -2,10 +2,10 @@ MUTANTE email-am-endereco-no-log DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_envio_email.py::test_relatorio_e_log_sem_email
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.38s
+1 passed in 1.01s
 
 $ pytest tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.34s
+1 passed in 0.84s
 

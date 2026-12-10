@@ -2,10 +2,10 @@ MUTANTE ci-r-gitleaks-sem-sha256 DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/ci/test_gitleaks.py::test_arquivo_com_outro_sha256_e_recusado
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.07s
+1 passed in 0.11s
 
 $ pytest tests/ci/test_gitleaks.py::test_sha256_certo_passa
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.03s
+1 passed in 0.09s
 

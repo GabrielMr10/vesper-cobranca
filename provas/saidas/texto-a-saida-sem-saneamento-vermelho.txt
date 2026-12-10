@@ -10,17 +10,17 @@ ____________________ test_nome_externo_sai_marcado[achado] ____________________
 tests\integracao\test_cli.py:330: in test_nome_externo_sai_marcado
     assert f"pay_1 | {terminal} | R$ 1.234,50 | {HOJE.isoformat()} | D0 | whatsapp | novo" in saida.split("\n")
 E   AssertionError: assert 'pay_1 | Guto?[2J?]0;x? ?LTDA | R$ 1.234,50 | 2026-03-10 | D0 | whatsapp | novo' in ['Lembretes planejados para 2026-03-10 (America/Sao_Paulo) � nada foi enviado', 'pay_1 | Guto\x1b[2J\x1b]0;x\x07 \u202...b[2J\x1b]0;x\x07 \u202eLTDA | R$ 1.234,50 | 2026-03-10 | D0 | whatsapp | novo', '', 'N�o planejadas', '(nenhuma)', ...]
-E    +  where ['Lembretes planejados para 2026-03-10 (America/Sao_Paulo) � nada foi enviado', 'pay_1 | Guto\x1b[2J\x1b]0;x\x07 \u202...b[2J\x1b]0;x\x07 \u202eLTDA | R$ 1.234,50 | 2026-03-10 | D0 | whatsapp | novo', '', 'N�o planejadas', '(nenhuma)', ...] = <built-in method split of str object at 0x000001C02573F6A0>('\n')
-E    +    where <built-in method split of str object at 0x000001C02573F6A0> = 'Lembretes planejados para 2026-03-10 (America/Sao_Paulo) � nada foi enviado\npay_1 | Guto\x1b[2J\x1b]0;x\x07 \u202eLT...0 | D0 | whatsapp | novo\n\nN�o planejadas\n(nenhuma)\n\nResumo: 2 na lista, 2 novos, 0 cancelados, 0 n�o planejadas\n'.split
+E    +  where ['Lembretes planejados para 2026-03-10 (America/Sao_Paulo) � nada foi enviado', 'pay_1 | Guto\x1b[2J\x1b]0;x\x07 \u202...b[2J\x1b]0;x\x07 \u202eLTDA | R$ 1.234,50 | 2026-03-10 | D0 | whatsapp | novo', '', 'N�o planejadas', '(nenhuma)', ...] = <built-in method split of str object at 0x000001FB087014B0>('\n')
+E    +    where <built-in method split of str object at 0x000001FB087014B0> = 'Lembretes planejados para 2026-03-10 (America/Sao_Paulo) � nada foi enviado\npay_1 | Guto\x1b[2J\x1b]0;x\x07 \u202eLT...0 | D0 | whatsapp | novo\n\nN�o planejadas\n(nenhuma)\n\nResumo: 2 na lista, 2 novos, 0 cancelados, 0 n�o planejadas\n'.split
 ----------------------------- Captured log setup ------------------------------
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli.py::test_nome_externo_sai_marcado[achado] - ...
-1 failed in 0.72s
+1 failed in 0.89s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_saneamento.py::test_para_terminal
 (código de saída 0)
 ..............                                                           [100%]
-14 passed in 0.04s
+14 passed in 0.08s
 

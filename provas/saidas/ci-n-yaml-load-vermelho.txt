@@ -14,11 +14,11 @@ E     ci/workflows.py: linha 50: yaml.load
 E   assert not ['ci/workflows.py: linha 50: yaml.SafeLoader', 'ci/workflows.py: linha 50: yaml.load']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_yaml_seguro.py::test_nenhum_carregamento_inseguro_de_yaml
-1 failed in 0.56s
+1 failed in 0.54s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.12s
 

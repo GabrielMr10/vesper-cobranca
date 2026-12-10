@@ -19,7 +19,7 @@ E    +  where datetime.date(2026, 3, 11) = hoje_em_sao_paulo(datetime.datetime(2
 =========================== short test summary info ===========================
 FAILED tests/unit/test_relogio.py::test_hoje_em_sao_paulo_na_fronteira_do_fuso[21h00-SP-meia-noite-UTC]
 FAILED tests/unit/test_relogio.py::test_hoje_em_sao_paulo_na_fronteira_do_fuso[23h59-SP]
-2 failed, 2 passed in 0.13s
+2 failed, 2 passed in 0.10s
 
 $ pytest tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta
 (código de saída 1)
@@ -43,5 +43,5 @@ E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta[instante1-True]
 FAILED tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta[instante2-True]
-2 failed, 2 passed in 0.81s
+2 failed, 2 passed in 1.31s
 

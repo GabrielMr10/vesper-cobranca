@@ -21,7 +21,7 @@ WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_000
 ERROR    vesper_cobranca.cli:cli.py:403 erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/cli.py linha=343 funcao=main
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli_envio.py::test_erro_inesperado_no_whatsapp_nao_impede_o_email
-1 failed in 0.59s
+1 failed in 1.19s
 
 $ pytest tests/integracao/test_cli_envio.py::test_erro_inesperado_no_email_mantem_o_whatsapp
 (código de saída 1)
@@ -44,11 +44,11 @@ INFO     vesper_cobranca.envio.orquestracao:orquestracao.py:165 envio_concluido 
 ERROR    vesper_cobranca.cli:cli.py:403 erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/cli.py linha=358 funcao=main
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli_envio.py::test_erro_inesperado_no_email_mantem_o_whatsapp
-1 failed in 0.57s
+1 failed in 1.19s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_cli_envio.py::test_falha_do_whatsapp_nao_impede_o_email
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.46s
+1 passed in 1.09s
 

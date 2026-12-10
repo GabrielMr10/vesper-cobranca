@@ -14,7 +14,7 @@ E   AssertionError: endere�o aceito no caso ponto_duplo
 E   assert True is False
 =========================== short test summary info ===========================
 FAILED tests/unit/test_endereco.py::test_endereco_recusado[ponto_duplo] - Ass...
-1 failed in 0.09s
+1 failed in 0.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_endereco.py::test_endereco_aceito[ponto]

@@ -2,12 +2,12 @@ MUTANTE envio-ca1-sem-autorizacao DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_envio.py::test_cliente_nao_autorizado_nao_recebe
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.47s
+1 passed in 0.86s
 
 $ pytest tests/unit/test_portoes.py::test_portao_autorizacao
 (código de saída 0)
 ....                                                                     [100%]
-4 passed in 0.05s
+4 passed in 0.08s
 
 $ pytest tests/unit/test_portoes.py::test_portao_numero_autorizado
 (código de saída 0)

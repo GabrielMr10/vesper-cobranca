@@ -15,7 +15,7 @@ E     Right contains one more item: 'exce��o vencida: PYSEC-2019-179 (flask)
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/ci/test_excecoes.py::test_excecao_vencida_reprova - AssertionErr...
-1 failed in 0.11s
+1 failed in 0.09s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_excecoes.py::test_excecao_boa_e_lida

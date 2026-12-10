@@ -15,11 +15,11 @@ E     - text/plain
 E     + text/html
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_corpo_e_texto_puro - Assertion...
-1 failed in 0.10s
+1 failed in 0.21s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_message_id_no_formato
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.06s
+1 passed in 0.12s
 
