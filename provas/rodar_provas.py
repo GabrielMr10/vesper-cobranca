@@ -1017,6 +1017,16 @@ MUTANTES: dict[str, Mutante] = {
             f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[rollback]",
         ),
     ),
+    "prod-agenda-sem-linha-unica": Mutante(
+        "a linha do dia perde a restrição única (migração e modelo), e a reserva consulta e insere",
+        (
+            "tests/integracao/test_migracao_0005.py::test_linha_unica_recusa_o_segundo_do_mesmo_dia",
+            f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]",
+        ),
+        # sem a linha única, o agendar não espera a reserva do outro e roda junto com ele
+        ("DID NOT RAISE", "o agendar não chegou a esperar a linha do dia"),
+        verdes_com_mutante=(f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",),
+    ),
     "prod-agenda-retoma-sem-termino": Mutante(
         "a reserva retoma a rodada sem término (ON CONFLICT DO UPDATE ... WHERE terminada_em IS NULL)",
         (f"{AGENDAR}::test_reinicio_depois_de_rodada_sem_termino_nao_chama",),
