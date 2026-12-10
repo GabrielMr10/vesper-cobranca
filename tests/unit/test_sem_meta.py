@@ -1,10 +1,9 @@
 """CA8: neste incremento nada fala com a Meta e nenhum segredo novo entra no código."""
 
 import ast
-from collections.abc import Iterator, Mapping
 from pathlib import Path
 
-from tests.fakes.ambiente import chave_falsa
+from tests.fakes.ambiente import AmbienteEspiao, chave_falsa
 from vesper_cobranca.config import URL_SANDBOX, ler_configuracao, ler_configuracao_do_banco
 
 SRC = Path(__file__).resolve().parents[2] / "src"
@@ -40,23 +39,6 @@ def test_unico_token_em_src_e_o_header_do_asaas():
     assert achados == []
 
 
-class _AmbienteEspiao(Mapping[str, str]):
-    def __init__(self, valores: dict[str, str]) -> None:
-        self._valores = valores
-        self.lidas: set[str] = set()
-
-    def __getitem__(self, chave: str) -> str:
-        self.lidas.add(chave)
-        return self._valores[chave]
-
-    def __iter__(self) -> Iterator[str]:
-        self.lidas.add("<todas as chaves>")
-        return iter(self._valores)
-
-    def __len__(self) -> int:
-        return len(self._valores)
-
-
 # E-mail falso (E11): o envio de e-mail não abre rede. Nada em src importa os módulos de rede de
 # e-mail nem usa make_msgid (que consulta o nome da máquina sem domínio e lê relógio e processo).
 _REDE_DE_EMAIL = frozenset({"smtplib", "socket", "imaplib", "poplib"})
@@ -83,7 +65,7 @@ def test_src_nao_abre_rede_de_email():
 
 
 def test_configuracao_le_so_as_variaveis_conhecidas():
-    ambiente = _AmbienteEspiao(
+    ambiente = AmbienteEspiao(
         {
             "VESPER_AMBIENTE": "sandbox",
             "VESPER_DATABASE_URL": "postgresql+psycopg://u:s@127.0.0.1:5434/x",
@@ -104,7 +86,7 @@ def test_configuracao_le_so_as_variaveis_conhecidas():
 
 
 def test_configuracao_do_banco_le_so_ambiente_e_url():
-    ambiente = _AmbienteEspiao(
+    ambiente = AmbienteEspiao(
         {
             "VESPER_AMBIENTE": "producao",
             "VESPER_DATABASE_URL": "postgresql+psycopg://u:s@127.0.0.1:5434/x",

@@ -6,7 +6,9 @@
   recusa com código 2 antes de abrir o banco e o Asaas;
 - `autorizar-whatsapp <id>` e `revogar-whatsapp <id>`: autorização de WhatsApp do cliente;
 - `autorizar-email <id>` e `revogar-email <id>`: autorização de e-mail do cliente, presa ao
-  endereço.
+  endereço;
+- `segredos-do-banco`: sorteia as senhas do banco de produção e imprime as linhas para o painel.
+  Roda na máquina do operador, só com `VESPER_AMBIENTE=sandbox`, e não lê mais nada.
 
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
 banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado; no
@@ -60,6 +62,7 @@ from vesper_cobranca.autorizacao_email import (
 )
 from vesper_cobranca.config import Ambiente, ConfiguracaoInvalida, Modo, ler_configuracao, modo_de_saida
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
+from vesper_cobranca.db.scram import SegredosDoBanco, linhas_para_o_painel, sortear_segredos
 from vesper_cobranca.db.sessao import criar_engine
 from vesper_cobranca.dinheiro import formatar_reais
 from vesper_cobranca.envio.enviador import EnviadorFalso, EnviadorWhatsApp
@@ -131,6 +134,10 @@ _RECUSA_EMAIL = {
 CABECALHO_ENVIO_FALSO = "ENVIO FALSO — nenhuma mensagem saiu"
 ENVIAR_RECUSADO_EM_PRODUCAO = (
     "enviar recusado em producao: os enviadores deste incremento são falsos. Nada foi reservado"
+)
+SEGREDOS_FORA_DO_SANDBOX = (
+    "segredos-do-banco recusado fora do sandbox: as senhas iriam ao log de produção. Rode na sua "
+    "máquina, com VESPER_AMBIENTE=sandbox. Nada foi sorteado"
 )
 
 log = logging.getLogger(__name__)
@@ -215,6 +222,13 @@ def _analisador() -> _Argumentos:
     ):
         subcomando = comandos.add_parser(nome, help=ajuda, description=ajuda[0].upper() + ajuda[1:] + ".")
         subcomando.add_argument("asaas_id", help="id do cliente no Asaas (ex.: cus_000005219613)")
+    comandos.add_parser(
+        "segredos-do-banco",
+        help="sorteia as senhas do banco de produção e imprime as linhas para o painel",
+        description="Sorteia as três senhas do banco de produção (256 bits cada) e imprime as linhas "
+        "para o ambiente do serviço no painel: a senha do superusuário, os verificadores SCRAM do "
+        "dono e do sistema e as duas URLs. Roda na sua máquina, só com VESPER_AMBIENTE=sandbox.",
+    )
     return analisador
 
 
@@ -260,10 +274,11 @@ def main(
     enviador_email: EnviadorEmail | None = None,
     ler_celular: Callable[[], str] | None = None,
     ler_email: Callable[[], str] | None = None,
+    sortear: Callable[[], SegredosDoBanco] | None = None,
 ) -> int:
-    """`ler_celular` e `ler_email` existem só para os testes injetarem o que o operador digitaria.
-    O ponto de entrada real (`executar`) nunca os passa: celular e e-mail são sempre lidos do
-    terminal, sem eco."""
+    """`ler_celular` e `ler_email` existem só para os testes injetarem o que o operador digitaria,
+    e `sortear`, o sorteio dos segredos do banco. O ponto de entrada real (`executar`) nunca os
+    passa: celular e e-mail são sempre lidos do terminal, sem eco."""
     lido: Mapping[str, str] = os.environ if ambiente is None else ambiente
     relogio_em_uso: Relogio = RelogioDoSistema() if relogio is None else relogio
     # O formato vem antes de tudo, até do erro de uso: em produção nada sai em texto.
@@ -280,6 +295,9 @@ def main(
         argumentos.asaas_id
     ):
         return _uso_invalido("id do cliente fora do formato do Asaas (cus_...)", analisador, escrita)
+    if comando == "segredos-do-banco":
+        # Antes de qualquer configuração: o comando lê só VESPER_AMBIENTE (pelo modo).
+        return _segredos_do_banco(escrita, sortear_segredos if sortear is None else sortear)
 
     if comando == "enviar":
         escrita.linha(CABECALHO_ENVIO_FALSO)
@@ -513,6 +531,16 @@ def _erro_no_canal(canal: str, erro: Exception, escrita: _Saida) -> None:
         f"Erro inesperado no canal {nome} ({type(erro).__name__}): canal interrompido; o que já foi "
         "enviado está registrado na tabela envios",
     )
+
+
+def _segredos_do_banco(escrita: _Saida, sortear: Callable[[], SegredosDoBanco]) -> int:
+    """As linhas do painel, só em texto: em JSON as senhas iriam ao log de produção."""
+    if escrita.modo is not Modo.TEXTO:
+        escrita.linha(SEGREDOS_FORA_DO_SANDBOX)
+        return CODIGO_USO
+    for linha in linhas_para_o_painel(sortear()):
+        escrita.linha(linha)
+    return CODIGO_OK
 
 
 def _uso_invalido(tipo: str, analisador: argparse.ArgumentParser, escrita: _Saida) -> int:

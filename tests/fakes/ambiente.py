@@ -6,6 +6,8 @@ mensagem de `assert` nem num id de `parametrize`. Compare num booleano antes do 
 chave para nas saídas da P1 e o job de segredos reprova o repositório.
 """
 
+from collections.abc import Iterator, Mapping
+
 from ci.gitleaks import chaves_falsas
 
 _MARCAS = ("prod_", "hmlg_")
@@ -35,3 +37,22 @@ def ambiente_de_teste(url_banco: str, *, ambiente: str = "sandbox", **extras: st
         "ASAAS_API_KEY": chave_falsa(ambiente),
         **extras,
     }
+
+
+class AmbienteEspiao(Mapping[str, str]):
+    """Um ambiente que anota cada variável lida, para as guardas exatas de leitura."""
+
+    def __init__(self, valores: dict[str, str]) -> None:
+        self._valores = valores
+        self.lidas: set[str] = set()
+
+    def __getitem__(self, chave: str) -> str:
+        self.lidas.add(chave)
+        return self._valores[chave]
+
+    def __iter__(self) -> Iterator[str]:
+        self.lidas.add("<todas as chaves>")
+        return iter(self._valores)
+
+    def __len__(self) -> int:
+        return len(self._valores)
