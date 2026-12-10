@@ -85,6 +85,8 @@ PORTOES_EMAIL = "tests/unit/test_portoes_email.py"
 MODELOS_EMAIL = "tests/unit/test_modelos_email.py"
 MENSAGEM_EMAIL = "tests/unit/test_mensagem_email.py"
 EMAIL_ENVIADO = "Left contains one more item: MensagemEmail()"  # o enviador falso foi chamado
+# PR do bytecode velho.
+RODAR_PROVAS = "tests/unit/test_rodar_provas.py"
 
 
 
@@ -822,6 +824,13 @@ MUTANTES: dict[str, Mutante] = {
         (f"{MENSAGEM_EMAIL}::test_montagem_recusa_endereco_nao_normalizado[destino-lista_virgula]",),
         ("DID NOT RAISE MensagemRecusada",),  # a biblioteca email aceita a lista no To
         verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_montagem_recusa_assunto_fora_do_ascii[acento]",),
+    ),
+    # PR do bytecode velho: o próprio executor. Tirar só o PYTHONDONTWRITEBYTECODE sobrevive (o
+    # prefixo novo já basta); quem corrige é o prefixo, e o mutante tira os dois.
+    "p1-bytecode-velho": Mutante(
+        "a P1 roda os testes com o cache de bytecode de sempre (sem prefixo novo e gravando .pyc)",
+        (f"{RODAR_PROVAS}::test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora",),
+        ("assert 254 == 255",),  # o pytest de dentro rodou o .pyc do código velho
     ),
 }
 

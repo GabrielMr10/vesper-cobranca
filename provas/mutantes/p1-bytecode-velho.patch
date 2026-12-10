@@ -1,0 +1,30 @@
+diff --git a/provas/rodar_provas.py b/provas/rodar_provas.py
+index f8bbb8e..6fb33ea 100644
+--- a/provas/rodar_provas.py
++++ b/provas/rodar_provas.py
+@@ -880,11 +880,6 @@ def _pytest(alvo: str, sintomas: Sequence[str] = ()) -> tuple[int, str, list[dic
+     ]  # fmt: skip
+     with tempfile.TemporaryDirectory() as pasta:
+         arquivo_de_falhas = Path(pasta) / "falhas.jsonl"
+-        # Bytecode novo a cada execução: o Python aceita o .pyc de uma fonte com o mesmo tamanho e
+-        # a mesma hora de modificação (em segundos), e um mutante de mesmo tamanho aplicado no mesmo
+-        # segundo da restauração anterior rodaria o código velho. A pasta é apagada no fim.
+-        cache_de_bytecode = Path(pasta) / "pycache"
+-        cache_de_bytecode.mkdir()
+         rodada = subprocess.run(
+             comando,
+             cwd=RAIZ,
+@@ -892,12 +887,7 @@ def _pytest(alvo: str, sintomas: Sequence[str] = ()) -> tuple[int, str, list[dic
+             text=True,
+             encoding="utf-8",
+             errors="replace",
+-            env={
+-                **os.environ,
+-                "PROVA_FALHAS": str(arquivo_de_falhas),
+-                "PYTHONDONTWRITEBYTECODE": "1",
+-                "PYTHONPYCACHEPREFIX": str(cache_de_bytecode),
+-            },
++            env={**os.environ, "PROVA_FALHAS": str(arquivo_de_falhas)},
+         )
+         falhas: list[dict[str, object]] = (
+             [json.loads(linha) for linha in arquivo_de_falhas.read_text(encoding="utf-8").splitlines()]
