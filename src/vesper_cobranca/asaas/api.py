@@ -1,4 +1,4 @@
-"""Leitor HTTP do Asaas: somente GET, somente o sandbox, sem retry, falhas tipadas.
+"""Leitor HTTP do Asaas: somente GET, somente as duas URLs da constante, sem retry, falhas tipadas.
 
 A chave vai no header `access_token` (nunca na URL) e não é registrada em log.
 Corpo lido com `json_sem_float` (valores monetários como Decimal).
@@ -22,10 +22,12 @@ from vesper_cobranca.asaas.modelos import (
     cliente_de_json,
     cobranca_de_json,
 )
-from vesper_cobranca.config import URL_SANDBOX, ConfiguracaoInvalida, Segredo
+from vesper_cobranca.config import URL_DO_ASAAS, ConfiguracaoInvalida, Segredo
 from vesper_cobranca.dinheiro import json_sem_float
 
 USER_AGENT = "vesper-cobranca/0.1"
+# Só as URLs que o ambiente escolhe (sandbox e produção), nunca texto livre.
+URLS_PERMITIDAS = frozenset(URL_DO_ASAAS.values())
 LIMITE_DE_PAGINA_DO_ASAAS = 100
 
 T = TypeVar("T")
@@ -49,13 +51,14 @@ class ApiAsaas(LeitorAsaas):
         tamanho_pagina: int = LIMITE_DE_PAGINA_DO_ASAAS,
         timeout_s: int = 10,
     ) -> None:
-        if url_base.rstrip("/") != URL_SANDBOX:
-            raise ConfiguracaoInvalida(f"só o sandbox do Asaas é permitido ({URL_SANDBOX})")
+        url = url_base.rstrip("/")
+        if url not in URLS_PERMITIDAS:
+            raise ConfiguracaoInvalida("só as URLs do Asaas de sandbox e de produção são permitidas")
         if not 1 <= tamanho_pagina <= LIMITE_DE_PAGINA_DO_ASAAS:
             raise ValueError("tamanho_pagina deve estar entre 1 e 100")
         self._tamanho_pagina = tamanho_pagina
         self._http = httpx.Client(
-            base_url=URL_SANDBOX,
+            base_url=url,
             headers={
                 "access_token": chave.revelar(),
                 "User-Agent": USER_AGENT,

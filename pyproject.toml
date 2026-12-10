@@ -62,6 +62,8 @@ only_mutate = [
     "src/vesper_cobranca/envio/mensagem_email.py",
     "src/vesper_cobranca/envio/enviador_email.py",
     "src/vesper_cobranca/envio/portoes_email.py",
+    # Produção, parte 1: o ambiente explícito (a URL e o prefixo da chave).
+    "src/vesper_cobranca/config.py",
 ]
 # Só testes unitários: o container não tem Postgres. test_rodar_provas.py testa a ferramenta da P1
 # (provas/, fora da imagem do mutmut), não os módulos mutados.

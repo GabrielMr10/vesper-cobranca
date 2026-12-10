@@ -5,7 +5,7 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from tests.fakes.ambiente import chave_falsa
-from vesper_cobranca.config import URL_SANDBOX, ler_configuracao
+from vesper_cobranca.config import URL_SANDBOX, ler_configuracao, ler_configuracao_do_banco
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 
@@ -88,13 +88,33 @@ def test_configuracao_le_so_as_variaveis_conhecidas():
             "VESPER_AMBIENTE": "sandbox",
             "VESPER_DATABASE_URL": "postgresql+psycopg://u:s@127.0.0.1:5434/x",
             "ASAAS_API_KEY": chave_falsa("sandbox"),
-            "ASAAS_BASE_URL": URL_SANDBOX,
             "WHATSAPP_TOKEN": "nao-pode-ser-lido",
             "META_ACCESS_TOKEN": "nao-pode-ser-lido",
         }
     )
     ler_configuracao(ambiente)
-    assert ambiente.lidas == {"VESPER_DATABASE_URL", "ASAAS_API_KEY", "ASAAS_BASE_URL", "VESPER_EMAIL_REMETENTE"}
+    # ASAAS_BASE_URL é lida só para recusar: a URL vem de VESPER_AMBIENTE.
+    assert ambiente.lidas == {
+        "VESPER_AMBIENTE",
+        "VESPER_DATABASE_URL",
+        "ASAAS_API_KEY",
+        "ASAAS_BASE_URL",
+        "VESPER_EMAIL_REMETENTE",
+    }
+
+
+def test_configuracao_do_banco_le_so_ambiente_e_url():
+    ambiente = _AmbienteEspiao(
+        {
+            "VESPER_AMBIENTE": "producao",
+            "VESPER_DATABASE_URL": "postgresql+psycopg://u:s@127.0.0.1:5434/x",
+            "ASAAS_API_KEY": chave_falsa("producao"),
+            "ASAAS_BASE_URL": URL_SANDBOX,
+            "VESPER_EMAIL_REMETENTE": "nao-pode-ser-lido@example.com",
+        }
+    )
+    ler_configuracao_do_banco(ambiente)
+    assert ambiente.lidas == {"VESPER_AMBIENTE", "VESPER_DATABASE_URL"}
 
 
 def _le_ambiente(arvore: ast.AST) -> bool:

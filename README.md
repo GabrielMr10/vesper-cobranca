@@ -16,6 +16,12 @@ A branch `main` recebe código apenas por PR revisado.
 Copie `.env.exemplo` para `.env` (o `.env` nunca é versionado) e grave a chave do Asaas
 **entre aspas simples**: `ASAAS_API_KEY='$aact_...'`.
 
+`VESPER_AMBIENTE` é obrigatória e vale exatamente `sandbox` ou `producao`, sem valor padrão. Ela
+escolhe a URL do Asaas, que vem de uma constante, e o prefixo da chave: a de homologação no
+sandbox, a de produção em produção. A chave do outro ambiente e a do formato antigo são recusadas
+antes de qualquer requisição, e a mensagem nunca repete a chave. `ASAAS_BASE_URL` não existe mais:
+definida, com qualquer valor, o programa recusa. Tire a linha do seu `.env`.
+
 A chave do Asaas começa com `$`, e o Docker Compose lê o `.env` da pasta do projeto sozinho,
 em qualquer comando `docker compose`, tratando `$texto` como variável. Sem aspas simples, ele
 imprime a chave num aviso ("The ... variable is not set") no terminal. Com aspas simples, o

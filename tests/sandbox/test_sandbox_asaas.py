@@ -18,7 +18,7 @@ from dotenv import find_dotenv, load_dotenv
 
 from tests.sandbox.escrita_sandbox import PREFIXO, EscritaSandbox, gerar_cpf_ficticio
 from vesper_cobranca.asaas.api import ApiAsaas
-from vesper_cobranca.config import URL_SANDBOX, Segredo
+from vesper_cobranca.config import URL_SANDBOX, Ambiente, ConfiguracaoInvalida, Segredo, ler_configuracao
 from vesper_cobranca.planejamento import planejar
 from vesper_cobranca.regra import Canal, Etapa
 from vesper_cobranca.relogio import RelogioDoSistema, hoje_em_sao_paulo
@@ -31,17 +31,19 @@ VALOR_CENTAVOS = 12990
 
 def _chave_do_sandbox() -> Segredo:
     load_dotenv(find_dotenv(usecwd=True))
-    chave = (os.environ.get("ASAAS_API_KEY") or "").strip()
-    if not chave:
+    # As mesmas conferências do programa: VESPER_AMBIENTE=sandbox, sem ASAAS_BASE_URL e a chave com o
+    # prefixo do sandbox. A mensagem do erro nunca repete valor recebido.
+    try:
+        configuracao = ler_configuracao(os.environ)
+    except ConfiguracaoInvalida as erro:
         pytest.fail(
-            "ASAAS_API_KEY não definida: crie o .env (modelo em .env.exemplo) com a chave do SANDBOX "
-            "do Asaas e rode de novo. Este teste nunca é pulado.",
+            f"{erro}. Ajuste o .env (modelo em .env.exemplo), com a chave do SANDBOX do Asaas, e rode "
+            "de novo. Este teste nunca é pulado.",
             pytrace=False,
         )
-    url = (os.environ.get("ASAAS_BASE_URL") or URL_SANDBOX).strip().rstrip("/")
-    if url != URL_SANDBOX:
-        pytest.fail(f"ASAAS_BASE_URL precisa ser o sandbox ({URL_SANDBOX})", pytrace=False)
-    return Segredo(chave)
+    if configuracao.ambiente is not Ambiente.SANDBOX:
+        pytest.fail("VESPER_AMBIENTE precisa ser sandbox neste teste", pytrace=False)
+    return configuracao.asaas_chave
 
 
 class TransporteQueConta(httpx.BaseTransport):

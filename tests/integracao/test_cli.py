@@ -15,7 +15,7 @@ from tests.fakes.relogio import RelogioFixo
 from tests.ids_externos import CASOS, MARCADOR, fora_do_formato
 from tests.integracao.id_no_banco import consultas_de_cobranca
 from tests.textos_externos import LEGITIMOS, MALICIOSOS, linhas_com_barrado
-from tests.fakes.ambiente import ambiente_de_teste
+from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 
 HOJE = date(2026, 3, 10)
@@ -189,15 +189,41 @@ def test_status_desconhecido_sai_com_1(banco, url_banco):
     assert [l[0] for l in _lembretes(banco)] == ["pay_ok", "pay_ok"]
 
 
+# Um banco que não existe: se o engine fosse criado e usado, o código seria 1, não 2.
+BANCO_INEXISTENTE = "postgresql+psycopg://x:y@127.0.0.1:9/x"
+
+
 @pytest.mark.parametrize(
-    "url", ["https://api.asaas.com/v3", "https://www.asaas.com/api/v3", "http://api-sandbox.asaas.com/v3"]
+    "extras, mensagem",
+    [
+        ({"VESPER_AMBIENTE": "PRODUCAO"}, "VESPER_AMBIENTE inválida"),
+        ({"VESPER_AMBIENTE": ""}, "VESPER_AMBIENTE inválida"),
+        ({"ASAAS_BASE_URL": "https://api-sandbox.asaas.com/v3"}, "ASAAS_BASE_URL não é aceita"),
+        ({"ASAAS_BASE_URL": "https://api.asaas.com/v3"}, "ASAAS_BASE_URL não é aceita"),
+        ({"VESPER_AMBIENTE": "producao"}, "ASAAS_API_KEY é de sandbox"),
+        ({"ASAAS_API_KEY": chave_falsa("producao")}, "ASAAS_API_KEY é de producao"),
+        ({"ASAAS_API_KEY": chave_falsa("formato_antigo")}, "formato antigo"),
+    ],
+    ids=["maiusculas", "vazio", "url-sandbox", "url-producao", "chave-de-sandbox-em-producao",
+         "chave-de-producao-em-sandbox", "formato-antigo"],
 )
-def test_url_de_producao_sai_com_2(banco, url_banco, url):
+def test_configuracao_invalida_nao_abre_rede_nem_banco(extras, mensagem):
     fake = _fake(("pay_1", HOJE))
-    codigo, saida = _rodar(url_banco, fake, ASAAS_BASE_URL=url)
+    codigo, saida = _rodar(BANCO_INEXISTENTE, fake, **extras)
     assert codigo == CODIGO_USO
-    assert "ASAAS_BASE_URL" in saida
-    assert fake.requisicoes == []
+    assert mensagem in saida
+    assert fake.recebidas == []
+
+
+def test_ambiente_ausente_sai_com_2():
+    fake = _fake(("pay_1", HOJE))
+    ambiente = _ambiente(BANCO_INEXISTENTE)
+    del ambiente["VESPER_AMBIENTE"]
+    saida = io.StringIO()
+    codigo = main(["planejar"], ambiente=ambiente, transporte=fake.transporte(), saida=saida)
+    assert codigo == CODIGO_USO
+    assert "VESPER_AMBIENTE não definida" in saida.getvalue()
+    assert fake.recebidas == []
 
 
 @pytest.mark.parametrize("variavel", ["VESPER_DATABASE_URL", "ASAAS_API_KEY"])
