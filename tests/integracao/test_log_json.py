@@ -100,7 +100,7 @@ def _vazamentos(texto: str) -> list[str]:
 
 def _conferir(capsys) -> list[dict]:
     capturado = capsys.readouterr()
-    assert capturado.err == ""
+    assert capturado.err == "", "o log saiu no stderr"
     # Só os nomes dos campos vazados vão à mensagem, nunca o valor.
     assert _vazamentos(capturado.out) == [], "dado pessoal no stdout"
     return _linhas_json(capturado.out)
