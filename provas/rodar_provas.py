@@ -1136,6 +1136,17 @@ MUTANTES: dict[str, Mutante] = {
         (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
         ("compose.producao.yml: postgres: security_opt não é [no-new-privileges:true]",),
     ),
+    # ---- Produção, parte 1: o CI --------------------------------------------------------------
+    "prod-ci-frozen": Mutante(
+        "o job testes volta a uv sync --frozen: um uv.lock fora do pyproject.toml passa",
+        (COMANDOS_DOS_JOBS,),
+        ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
+    ),
+    "prod-ci-imagem-sem-conferencia": Mutante(
+        "o job imagem constrói e não confere a imagem",
+        (COMANDOS_DOS_JOBS,),
+        ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
+    ),
 }
 
 
