@@ -1,20 +1,20 @@
 == mutmut, version 3.10.0 | Python 3.13.18 | Linux x86_64 ==
 == Fuso do container: -0300 (os testes trocam para Asia/Tokyo, ver tests/conftest.py) ==
-== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py, asaas/{ids,erros,modelos,api}.py | testes: tests/unit ==
+== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py, asaas/{ids,erros,modelos,api}.py, envio/{endereco,modelos_email,mensagem_email,enviador_email,portoes_email}.py | testes: tests/unit ==
 == Fora da rodada (ver pyproject.toml): test_local_do_erro.py::test_erro_nascido_numa_biblioteca_aponta_a_linha_do_projeto_que_a_chamou, que confere a linha e o nome de ApiAsaas._get; a instrumentação do mutmut muda os dois ==
 == mutmut run terminou com código 0 (últimas linhas do log) ==
-⠏ Running clean tests
-⠋ Running clean tests
+⠸ Running clean tests
+⠼ Running clean tests
     done
-⠙ Running forced fail test
+⠴ Running forced fail test
     done
 Running mutation testing
-⠹ 1005/1005  🎉 999 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0
-15.35 mutations/second
+⠦ 1302/1302  🎉 1292 🫥 0  ⏰ 0  🤔 0  🙁 10  🔇 0  🧙 0
+22.94 mutations/second
 == Contagem por status ==
-total: 1005
-killed: 999
-survived: 6
+total: 1302
+killed: 1292
+survived: 10
 timeout: 0
 no_tests: 0
 suspicious: 0
@@ -23,7 +23,11 @@ segfault: 0
 check_was_interrupted_by_user: 0
 == Mutantes que NÃO morreram ==
     vesper_cobranca.status.x_mapear_status__mutmut_8: survived
+    vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_2: survived
     vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_53: survived
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_54: survived
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_59: survived
     vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_20: survived
     vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_25: survived
     vesper_cobranca.asaas.api.xǁApiAsaasǁobter_cobranca__mutmut_7: survived
@@ -42,6 +46,15 @@ check_was_interrupted_by_user: 0
      if interno is None:
          # Entre aspas, para um espaço nas pontas aparecer. Sem repr: quem escapa é o formatador do
          # log, uma vez só (um repr antes faria um caractere invisível sair com a barra dobrada,
+---- vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_2
+# vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_2: survived
+--- src/vesper_cobranca/envio/endereco.py
++++ src/vesper_cobranca/envio/endereco.py
+@@ -1,3 +1,3 @@
+ def dominio_do_endereco(endereco: str) -> str:
+     """O texto depois do `@`, para um endereço já normalizado por `endereco_email`."""
+-    return endereco.rpartition("@")[2]
++    return endereco.partition("@")[2]
 ---- vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18
 # vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18: survived
 --- src/vesper_cobranca/envio/janela.py
@@ -53,6 +66,39 @@ check_was_interrupted_by_user: 0
 -    hora = time(local.hour, local.minute, local.second, local.microsecond)
 +    hora = time(local.hour, local.minute, local.second, )
      return INICIO <= hora < FIM
+---- vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_53
+# vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_53: survived
+--- src/vesper_cobranca/envio/mensagem_email.py
++++ src/vesper_cobranca/envio/mensagem_email.py
+@@ -14,5 +14,5 @@
+     mensagem["Subject"] = assunto
+     mensagem["Date"] = email.utils.format_datetime(agora.astimezone(FUSO_SP))
+     mensagem["Message-ID"] = _message_id(remetente)
+-    mensagem.set_content(corpo, subtype="plain", charset="utf-8", cte="quoted-printable")
++    mensagem.set_content(corpo, charset="utf-8", cte="quoted-printable")
+     return MensagemEmail(remetente, destino, mensagem.as_bytes())
+---- vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_54
+# vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_54: survived
+--- src/vesper_cobranca/envio/mensagem_email.py
++++ src/vesper_cobranca/envio/mensagem_email.py
+@@ -14,5 +14,5 @@
+     mensagem["Subject"] = assunto
+     mensagem["Date"] = email.utils.format_datetime(agora.astimezone(FUSO_SP))
+     mensagem["Message-ID"] = _message_id(remetente)
+-    mensagem.set_content(corpo, subtype="plain", charset="utf-8", cte="quoted-printable")
++    mensagem.set_content(corpo, subtype="plain", cte="quoted-printable")
+     return MensagemEmail(remetente, destino, mensagem.as_bytes())
+---- vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_59
+# vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_59: survived
+--- src/vesper_cobranca/envio/mensagem_email.py
++++ src/vesper_cobranca/envio/mensagem_email.py
+@@ -14,5 +14,5 @@
+     mensagem["Subject"] = assunto
+     mensagem["Date"] = email.utils.format_datetime(agora.astimezone(FUSO_SP))
+     mensagem["Message-ID"] = _message_id(remetente)
+-    mensagem.set_content(corpo, subtype="plain", charset="utf-8", cte="quoted-printable")
++    mensagem.set_content(corpo, subtype="plain", charset="UTF-8", cte="quoted-printable")
+     return MensagemEmail(remetente, destino, mensagem.as_bytes())
 ---- vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_20
 # vesper_cobranca.asaas.api.xǁApiAsaasǁ__init____mutmut_20: survived
 --- src/vesper_cobranca/asaas/api.py
@@ -763,3 +809,301 @@ check_was_interrupted_by_user: 0
     vesper_cobranca.asaas.ids.x_id_de_cliente_valido__mutmut_1: killed
     vesper_cobranca.asaas.ids.x_id_de_cliente_valido__mutmut_2: killed
     vesper_cobranca.asaas.ids.x_id_de_cliente_valido__mutmut_3: killed
+== Mutantes do PR do e-mail (envio/endereco, modelos_email, mensagem_email, enviador_email e portoes_email), com o status ==
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_1: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_2: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_3: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_4: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_5: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_6: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_7: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_8: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_9: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_10: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_11: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_12: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_13: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_14: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_15: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_16: killed
+    vesper_cobranca.envio.portoes_email.x_portao_autorizacao_email__mutmut_17: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_1: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_2: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_3: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_4: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_5: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_6: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_7: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_8: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_9: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_10: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco__mutmut_11: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_1: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_2: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_3: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_4: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_5: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_6: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_7: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_8: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_9: killed
+    vesper_cobranca.envio.portoes_email.x_portao_endereco_autorizado__mutmut_10: killed
+    vesper_cobranca.envio.portoes_email.x_portao_remetente__mutmut_1: killed
+    vesper_cobranca.envio.portoes_email.x_portao_remetente__mutmut_2: killed
+    vesper_cobranca.envio.portoes_email.x_portao_remetente__mutmut_3: killed
+    vesper_cobranca.envio.portoes_email.x_portao_remetente__mutmut_4: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_1: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_2: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_3: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_4: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_5: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_6: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_7: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_8: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_9: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_10: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_11: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_12: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_13: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_14: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_15: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_16: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_17: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_18: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_19: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_20: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_21: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_22: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_23: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_24: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_25: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_26: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_27: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_28: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_29: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_30: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_31: killed
+    vesper_cobranca.envio.portoes_email.x_portao_checagem_email__mutmut_32: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_1: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_2: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_3: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_4: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_5: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_6: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_7: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_8: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_9: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_10: killed
+    vesper_cobranca.envio.portoes_email.x_portao_nome__mutmut_11: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_1: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_2: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_3: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_4: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_5: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_6: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_7: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_8: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_9: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_10: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_11: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_12: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_13: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_14: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_15: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_16: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_17: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_18: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_19: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_20: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_21: killed
+    vesper_cobranca.envio.endereco.x_endereco_email__mutmut_22: killed
+    vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_1: killed
+    vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_2: survived
+    vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_3: killed
+    vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_1: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_2: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_3: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_5: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_6: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_7: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_8: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_9: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_10: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_11: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_12: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_13: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_14: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_15: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_16: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_17: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_18: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_19: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_20: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_21: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_22: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_23: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_24: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_25: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_26: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_27: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_28: killed
+    vesper_cobranca.envio.modelos_email.x__parece_link__mutmut_29: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_1: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_2: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_3: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_5: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_6: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_7: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_8: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_9: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_10: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_11: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_12: killed
+    vesper_cobranca.envio.modelos_email.x_escolher_nome__mutmut_13: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_1: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_2: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_3: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_5: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_6: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_7: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_8: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_9: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_10: killed
+    vesper_cobranca.envio.modelos_email.x__valor_e_vencimento__mutmut_11: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_assunto__mutmut_1: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_assunto__mutmut_2: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_assunto__mutmut_3: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_assunto__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_assunto__mutmut_5: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_assunto__mutmut_6: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_1: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_2: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_3: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_5: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_6: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_7: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_8: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_9: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_10: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_11: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_12: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_13: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_14: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_15: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_16: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_17: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_18: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_19: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_20: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_21: killed
+    vesper_cobranca.envio.modelos_email.x_renderizar_corpo__mutmut_22: killed
+    vesper_cobranca.envio.modelos_email.x_montar_assunto__mutmut_1: killed
+    vesper_cobranca.envio.modelos_email.x_montar_assunto__mutmut_2: killed
+    vesper_cobranca.envio.modelos_email.x_montar_assunto__mutmut_3: killed
+    vesper_cobranca.envio.modelos_email.x_montar_assunto__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x_montar_assunto__mutmut_5: killed
+    vesper_cobranca.envio.modelos_email.x_montar_assunto__mutmut_6: killed
+    vesper_cobranca.envio.modelos_email.x_montar_assunto__mutmut_7: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_1: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_2: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_3: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_4: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_5: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_6: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_7: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_8: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_9: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_10: killed
+    vesper_cobranca.envio.modelos_email.x_montar_corpo__mutmut_11: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁ__init____mutmut_1: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁ__init____mutmut_2: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁ__init____mutmut_3: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁ__init____mutmut_4: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁ__init____mutmut_5: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_1: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_2: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_3: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_4: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_5: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_6: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_7: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_8: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_9: killed
+    vesper_cobranca.envio.enviador_email.xǁEnviadorEmailFalsoǁenviar__mutmut_10: killed
+    vesper_cobranca.envio.mensagem_email.xǁMensagemRecusadaǁ__init____mutmut_1: killed
+    vesper_cobranca.envio.mensagem_email.xǁMensagemRecusadaǁ__init____mutmut_2: killed
+    vesper_cobranca.envio.mensagem_email.x__message_id__mutmut_1: killed
+    vesper_cobranca.envio.mensagem_email.x__message_id__mutmut_2: killed
+    vesper_cobranca.envio.mensagem_email.x__message_id__mutmut_3: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_1: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_2: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_3: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_4: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_5: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_6: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_7: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_8: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_9: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_10: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_11: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_12: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_13: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_14: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_15: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_16: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_17: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_18: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_19: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_20: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_21: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_22: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_23: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_24: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_25: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_26: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_27: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_28: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_29: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_30: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_31: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_32: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_33: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_34: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_35: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_36: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_37: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_38: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_39: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_40: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_41: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_42: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_43: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_44: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_45: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_46: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_47: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_48: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_49: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_50: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_51: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_52: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_53: survived
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_54: survived
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_55: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_56: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_57: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_58: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_59: survived
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_60: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_61: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_62: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_63: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_64: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_65: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_66: killed
+    vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_67: killed
