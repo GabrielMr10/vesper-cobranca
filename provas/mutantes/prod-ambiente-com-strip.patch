@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/config.py b/src/vesper_cobranca/config.py
+index 1d1bac4..9ae8470 100644
+--- a/src/vesper_cobranca/config.py
++++ b/src/vesper_cobranca/config.py
+@@ -80,6 +80,7 @@ def ler_ambiente(ambiente: Mapping[str, str]) -> Ambiente:
+     valor = ambiente.get("VESPER_AMBIENTE")
+     if valor is None:
+         raise ConfiguracaoInvalida("VESPER_AMBIENTE não definida: use sandbox ou producao")
++    valor = valor.strip().lower()  # MUTANTE: conserta espaço e maiúsculas em vez de recusar
+     if valor not in _VALORES_DO_AMBIENTE:
+         raise ConfiguracaoInvalida(
+             "VESPER_AMBIENTE inválida: use exatamente sandbox ou producao, em minúsculas e sem espaços"

@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/config.py b/src/vesper_cobranca/config.py
+index 1d1bac4..469a524 100644
+--- a/src/vesper_cobranca/config.py
++++ b/src/vesper_cobranca/config.py
+@@ -101,7 +101,8 @@ def _conferir_prefixo(chave: str, ambiente: Ambiente) -> None:
+         return
+     for outro, prefixo_do_outro in PREFIXO_DA_CHAVE.items():
+         if outro is not ambiente and chave.startswith(prefixo_do_outro) and len(chave) > len(prefixo_do_outro):
+-            raise ConfiguracaoInvalida(f"ASAAS_API_KEY é de {outro.value}, e VESPER_AMBIENTE é {ambiente.value}")
++            # MUTANTE: a mensagem mostra o final da chave, "para ajudar a achar qual é"
++            raise ConfiguracaoInvalida(f"ASAAS_API_KEY é de {outro.value}, e VESPER_AMBIENTE é {ambiente.value} (final {chave[-8:]})")
+     tem_prefixo_novo = chave.startswith(tuple(PREFIXO_DA_CHAVE.values()))
+     if chave.startswith(_PREFIXO_DO_ASAAS) and not tem_prefixo_novo and len(chave) > len(_PREFIXO_DO_ASAAS):
+         raise ConfiguracaoInvalida("ASAAS_API_KEY no formato antigo: gere uma chave nova no Asaas")

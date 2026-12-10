@@ -87,6 +87,9 @@ MENSAGEM_EMAIL = "tests/unit/test_mensagem_email.py"
 EMAIL_ENVIADO = "Left contains one more item: MensagemEmail()"  # o enviador falso foi chamado
 # PR do bytecode velho.
 RODAR_PROVAS = "tests/unit/test_rodar_provas.py"
+# Produção, parte 1.
+CONFIG = "tests/unit/test_config.py"
+NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
 
 
@@ -831,6 +834,56 @@ MUTANTES: dict[str, Mutante] = {
         "a P1 roda os testes com o cache de bytecode de sempre (sem prefixo novo e gravando .pyc)",
         (f"{RODAR_PROVAS}::test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora",),
         ("assert 254 == 255",),  # o pytest de dentro rodou o .pyc do código velho
+    ),
+    # ---- Produção, parte 1: o ambiente explícito ----------------------------------------------
+    "prod-ambiente-com-padrao": Mutante(
+        "VESPER_AMBIENTE ausente vira sandbox (valor padrão)",
+        (f"{CONFIG}::test_ambiente_ausente_falha", f"{CLI}::test_ambiente_ausente_sai_com_2"),
+        # aceitou sem ambiente; no cli, seguiu até o banco que não existe e saiu com 1
+        (NAO_LEVANTOU, "assert 1 == 2"),
+    ),
+    "prod-ambiente-com-strip": Mutante(
+        "VESPER_AMBIENTE com strip e lower: conserta espaço e maiúsculas em vez de recusar",
+        (
+            f"{CONFIG}::test_ambiente_torto_falha[inicial-maiuscula]",
+            f"{CONFIG}::test_ambiente_torto_falha[espaco-antes]",
+        ),
+        # 'Sandbox' virou sandbox e foi aceito; ' producao' virou producao e caiu na chave errada
+        (NAO_LEVANTOU, "assert 'VESPER_AMBIENTE inv"),
+    ),
+    "prod-url-sobrescrevivel": Mutante(
+        "ASAAS_BASE_URL igual à URL do ambiente é aceita (a variável continua valendo)",
+        (
+            f"{CONFIG}::test_asaas_base_url_definida_e_recusada[sandbox]",
+            f"{CONFIG}::test_asaas_base_url_e_recusada_tambem_em_producao",
+        ),
+        (NAO_LEVANTOU,),
+        # Uma URL diferente da do ambiente continua recusada: só o teste da igual pega o bug.
+        verdes_com_mutante=(f"{CONFIG}::test_asaas_base_url_definida_e_recusada[producao]",),
+    ),
+    "prod-chave-sem-conferencia": Mutante(
+        "a chave não é conferida contra o prefixo do ambiente",
+        (
+            f"{CONFIG}::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]",
+            f"{CLI}::test_configuracao_invalida_nao_abre_rede_nem_banco[chave-de-sandbox-em-producao]",
+        ),
+        # a chave de sandbox passou em produção; no cli, seguiu até o banco que não existe
+        (NAO_LEVANTOU, "assert 1 == 2"),
+    ),
+    "prod-chave-antiga-aceita": Mutante(
+        "a chave no formato antigo (sem prod_ nem hmlg_) é aceita",
+        (
+            f"{CONFIG}::test_chave_no_formato_antigo_e_recusada[sandbox]",
+            f"{CONFIG}::test_chave_no_formato_antigo_e_recusada[producao]",
+        ),
+        (NAO_LEVANTOU,),
+    ),
+    "prod-chave-ecoada": Mutante(
+        "a recusa da chave do outro ambiente mostra os 8 últimos caracteres da chave",
+        (f"{CONFIG}::test_nenhuma_recusa_traz_a_chave[outro-ambiente-p]",),
+        ("a chave apareceu na mensagem",),
+        # A recusa continua certa: só o teste do eco pega o vazamento.
+        verdes_com_mutante=(f"{CONFIG}::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]",),
     ),
 }
 
