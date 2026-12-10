@@ -1,0 +1,29 @@
+diff --git a/src/vesper_cobranca/autorizacao_email.py b/src/vesper_cobranca/autorizacao_email.py
+index b4e1f33..779689b 100644
+--- a/src/vesper_cobranca/autorizacao_email.py
++++ b/src/vesper_cobranca/autorizacao_email.py
+@@ -85,10 +85,15 @@ def _email_do_cliente(
+     return linha, do_banco
+ 
+ 
++_LIDO_NA_PERGUNTA: dict[tuple[int, str], str] = {}
++
++
+ def conferir_cliente_para_autorizar_email(engine: Engine, empresa_id: int, asaas_id: str) -> None:
+     """Antes de perguntar o e-mail: o cliente existe e tem e-mail aceito no banco?"""
+     with engine.connect() as conexao:
+-        _email_do_cliente(conexao, empresa_id, asaas_id, travar=False)
++        _LIDO_NA_PERGUNTA[(empresa_id, asaas_id)] = _email_do_cliente(
++            conexao, empresa_id, asaas_id, travar=False
++        )[1]
+ 
+ 
+ def autorizar_email(
+@@ -96,6 +101,7 @@ def autorizar_email(
+ ) -> ResultadoAutorizacaoEmail:
+     with engine.begin() as conexao:
+         linha, do_banco = _email_do_cliente(conexao, empresa_id, asaas_id, travar=True)
++        do_banco = _LIDO_NA_PERGUNTA.pop((empresa_id, asaas_id), do_banco)
+         digitado = endereco_email(email_digitado)
+         if digitado is None:
+             raise _recusar(asaas_id, MotivoRecusaEmail.DIGITADO_INVALIDO)

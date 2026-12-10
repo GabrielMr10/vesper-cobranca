@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..fd18ca6 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -249,9 +249,6 @@ def _processar(
+     # Rede: nenhuma conexão de banco aberta aqui. Só o canal e-mail interessa à regra.
+     cliente = ClienteParaRegra(telefone=None, email=destino, optout_whatsapp=True, optout_email=False)
+     decisao = decidir_com_checagem(leitor, lembrete.cobranca_asaas_id, cliente, hoje)
+-    barrado = portao_checagem_email(decisao, lembrete.etapa)
+-    if barrado is not None:
+-        return barrado
+     atual = decisao.atual
+     assert atual is not None  # checagem sem motivo sempre traz a cobrança consultada
+     barrado = portao_cliente(lembrete.cliente_asaas_id, atual.cliente_asaas_id)

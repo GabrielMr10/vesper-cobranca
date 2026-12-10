@@ -168,7 +168,11 @@ def test_downgrade_para_0002_revoga_e_o_upgrade_volta_ao_esquema(banco, vesper_i
                 sa.text("SELECT autorizado_whatsapp, autorizado_whatsapp_em FROM clientes")
             ).all()
         assert [tuple(linha) for linha in linhas] == [(False, None)]
-        assert _avisos(caplog) == ["migracao_0003_downgrade autorizacoes_whatsapp_revogadas=1"]
+        # O caminho até a 0002 passa pelo downgrade da 0004 (e-mail falso), que informa a quantidade.
+        assert _avisos(caplog) == [
+            "migracao_0004_downgrade autorizacoes_email_removidas=0",
+            "migracao_0003_downgrade autorizacoes_whatsapp_revogadas=1",
+        ]
     finally:
         command.upgrade(cfg, "head")
 

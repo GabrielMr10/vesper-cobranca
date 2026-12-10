@@ -2,10 +2,10 @@ MUTANTE ci-t-regra-do-asaas-so-producao DESFEITO: os mesmos testes TÊM de PASSA
 $ pytest tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.03s
 
 $ pytest tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[producao]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.03s
 

@@ -1,0 +1,13 @@
+diff --git a/migrations/versions/0004_autorizacao_de_email.py b/migrations/versions/0004_autorizacao_de_email.py
+index 3235cd7..1a785a3 100644
+--- a/migrations/versions/0004_autorizacao_de_email.py
++++ b/migrations/versions/0004_autorizacao_de_email.py
+@@ -26,7 +26,7 @@ _CK_COERENCIA = "ck_clientes_autorizacao_email"
+ _CK_FORMATO = "ck_clientes_autorizado_email_endereco_formato"
+ _COERENCIA = (
+     "(autorizado_email AND autorizado_email_em IS NOT NULL "
+-    "AND autorizado_email_endereco IS NOT NULL) "
++    ") "
+     "OR (NOT autorizado_email AND autorizado_email_em IS NULL "
+     "AND autorizado_email_endereco IS NULL)"
+ )

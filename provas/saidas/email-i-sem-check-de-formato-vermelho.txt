@@ -1,0 +1,25 @@
+MUTANTE email-i-sem-check-de-formato: o CHECK do formato do endereço autorizado vira `true`
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_migracao_0004.py::test_endereco_fora_do_formato_e_recusado[dominio_maiusculo]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE IntegrityError']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________ test_endereco_fora_do_formato_e_recusado[dominio_maiusculo] _________
+tests\integracao\test_migracao_0004.py:102: in test_endereco_fora_do_formato_e_recusado
+    with pytest.raises(IntegrityError) as erro, banco.begin() as conexao:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE IntegrityError
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_migracao_0004.py::test_endereco_fora_do_formato_e_recusado[dominio_maiusculo]
+1 failed in 0.43s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_migracao_0004.py::test_estado_incoerente_e_recusado[flag_sem_endereco]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.33s
+

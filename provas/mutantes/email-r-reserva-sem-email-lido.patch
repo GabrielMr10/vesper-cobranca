@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..b251249 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -339,7 +339,6 @@ def _reservar(
+         cliente.autorizado_email.is_(True),
+         cliente.optout_email.is_(False),
+         cliente.autorizado_email_endereco == destino,
+-        cliente.email == email_lido,
+     )
+     origem = (
+         sa.select(

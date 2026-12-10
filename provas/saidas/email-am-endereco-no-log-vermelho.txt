@@ -1,0 +1,42 @@
+MUTANTE email-am-endereco-no-log: o envio de e-mail registra o endereço do cliente no log
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_relatorio_e_log_sem_email
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["'cliente@example.com' is contained here:"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________________ test_relatorio_e_log_sem_email ________________________
+tests\integracao\test_envio_email.py:957: in test_relatorio_e_log_sem_email
+    assert valor not in caplog.text
+E   assert 'cliente@example.com' not in 'INFO     ve...alha=False\n'
+E     
+E     'cliente@example.com' is contained here:
+E       e=1 email=cliente@example.com
+E       INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
+E       INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:129 envio_email_registrado lembrete=1 modelo=email_vencimento_hoje id_provedor=falso-email-1
+E       INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:243 destino_do_lembrete lembrete=3 email=cliente@example.com
+E       INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay...
+E     
+E     ...Full output truncated, use '-vv' to show
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:243 destino_do_lembrete lembrete=1 email=cliente@example.com
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:129 envio_email_registrado lembrete=1 modelo=email_vencimento_hoje id_provedor=falso-email-1
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:243 destino_do_lembrete lembrete=3 email=cliente@example.com
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_2 "HTTP/1.1 200 OK"
+WARNING  vesper_cobranca.checagem:checagem.py:53 cobranca_nao_planejada cobranca=pay_2 motivo=paga_na_checagem detalhe=RECEIVED
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envio_email_nao_realizado lembrete=3 cobranca=pay_2 motivo=paga_na_checagem detalhe=RECEIVED
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:156 envio_email_concluido hoje=2026-03-10 enviados=1 nao_enviados=1 falha=False
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_relatorio_e_log_sem_email
+1 failed in 0.44s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.33s
+

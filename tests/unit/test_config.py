@@ -65,3 +65,30 @@ def test_segredo_nao_aparece_em_repr_str_nem_na_configuracao():
 
 def test_segredo_revela_so_quando_pedido():
     assert Segredo(CANARIO).revelar() == CANARIO
+
+
+# ---- Remetente do e-mail (opcional; sem ele, o canal e-mail barra antes da reserva) -----------
+
+
+@pytest.mark.parametrize("ambiente_extra", [{}, {"VESPER_EMAIL_REMETENTE": ""}], ids=["ausente", "vazio"])
+def test_remetente_e_opcional(ambiente_extra):
+    cfg = ler_configuracao({"VESPER_DATABASE_URL": BANCO, "ASAAS_API_KEY": CANARIO, **ambiente_extra})
+    assert cfg.email_remetente is None
+
+
+def test_remetente_sem_strip():
+    """Quem valida é o portão do remetente, que recusa o LF; a leitura não conserta nada."""
+    cfg = ler_configuracao(
+        {"VESPER_DATABASE_URL": BANCO, "ASAAS_API_KEY": CANARIO, "VESPER_EMAIL_REMETENTE": "a@b.example\n"}
+    )
+    assert cfg.email_remetente == "a@b.example\n"
+
+
+def test_repr_nao_mostra_o_remetente():
+    cfg = ler_configuracao(
+        {"VESPER_DATABASE_URL": BANCO, "ASAAS_API_KEY": CANARIO, "VESPER_EMAIL_REMETENTE": "cobranca@vesper.example"}
+    )
+    assert cfg.email_remetente == "cobranca@vesper.example"
+    for texto in (repr(cfg), str(cfg)):
+        assert "cobranca@vesper.example" not in texto
+        assert "vesper.example" not in texto

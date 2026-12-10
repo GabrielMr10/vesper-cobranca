@@ -143,6 +143,39 @@ def test_cliente_novo_nasce_nao_autorizado(banco, vesper_id):
     assert tuple(cliente.values()) == (False, None, None)
 
 
+
+def test_resync_nao_sobrescreve_autorizacao_de_email(banco, vesper_id):
+    # E-mail falso, item 2: a autorização de e-mail (flag, endereço e data) só muda pelos comandos
+    # autorizar-email/revogar-email, nem quando a sincronização muda o e-mail.
+    fake = _fake_basico()
+    sincronizar(banco, _api(fake), vesper_id, HOJE, AGORA)
+    with banco.begin() as conexao:
+        conexao.execute(
+            sa.text(
+                "UPDATE clientes SET autorizado_email = true, "
+                "autorizado_email_endereco = 'ana@example.com', autorizado_email_em = :t"
+            ),
+            {"t": AGORA},
+        )
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="outro@example.com")
+
+    sincronizar(banco, _api(fake), vesper_id, HOJE, DEPOIS)
+
+    [cliente] = _linhas(
+        banco,
+        "SELECT email, autorizado_email, autorizado_email_endereco, autorizado_email_em FROM clientes",
+    )
+    assert tuple(cliente.values()) == ("outro@example.com", True, "ana@example.com", AGORA)
+
+
+def test_cliente_novo_nasce_sem_autorizacao_de_email(banco, vesper_id):
+    sincronizar(banco, _api(_fake_basico()), vesper_id, HOJE, AGORA)
+    [cliente] = _linhas(
+        banco, "SELECT autorizado_email, autorizado_email_endereco, autorizado_email_em FROM clientes"
+    )
+    assert tuple(cliente.values()) == (False, None, None)
+
+
 @pytest.mark.parametrize("tipo", ["timeout", "http_500", "json_malformado"])
 def test_falha_no_meio_da_paginacao_nao_grava_nada(banco, vesper_id, tipo):
     fake = _fake_basico()

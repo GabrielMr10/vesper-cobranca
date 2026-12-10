@@ -1,0 +1,27 @@
+MUTANTE email-v-sem-janela-antes-da-reserva: o envio de e-mail não confere a janela de novo antes de cada reserva
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_janela_que_fecha_no_meio
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert ['pay_1', 'pay_2'] == ['pay_1']"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________________ test_janela_que_fecha_no_meio ________________________
+tests\integracao\test_envio_email.py:891: in test_janela_que_fecha_no_meio
+    assert [e.cobranca_asaas_id for e in relatorio.enviados] == ["pay_1"]
+E   AssertionError: assert ['pay_1', 'pay_2'] == ['pay_1']
+E     
+E     Left contains one more item: 'pay_2'
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_janela_que_fecha_no_meio - ...
+1 failed in 0.62s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_envio_email.py::test_fora_da_janela_no_inicio_nao_consulta_nem_envia[20:00]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.45s
+

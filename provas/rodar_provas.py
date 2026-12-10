@@ -71,6 +71,16 @@ GITLEAKS = "tests/ci/test_gitleaks.py"
 REGRA_DO_ASAAS = "tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave"
 REGRAS_DE_WORKFLOW = "tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado"
 COMANDOS_DOS_JOBS = "tests/guarda/test_workflows.py::test_os_jobs_rodam_os_comandos_combinados"
+# PR do e-mail falso.
+ENDERECO = "tests/unit/test_endereco.py"
+MIGRACAO_0004 = "tests/integracao/test_migracao_0004.py"
+AUTORIZACAO_EMAIL = "tests/integracao/test_autorizacao_email.py"
+CLI_AUTORIZACAO_EMAIL = "tests/integracao/test_cli_autorizacao_email.py"
+ENVIO_EMAIL = "tests/integracao/test_envio_email.py"
+PORTOES_EMAIL = "tests/unit/test_portoes_email.py"
+MODELOS_EMAIL = "tests/unit/test_modelos_email.py"
+MENSAGEM_EMAIL = "tests/unit/test_mensagem_email.py"
+EMAIL_ENVIADO = "Left contains one more item: MensagemEmail()"  # o enviador falso foi chamado
 
 
 
@@ -526,6 +536,288 @@ MUTANTES: dict[str, Mutante] = {
         (f"{GITLEAKS}::test_varrer_reprova_quando_o_git_recusa_a_opcao",),
         ("assert (0, 'varredur...enhum achado') == (1, 'varredur... o histórico')",),
         verdes_com_mutante=(f"{GITLEAKS}::test_achado_sai_mesmo_com_erro_na_saida",),  # o achado ainda reprova
+    ),
+    # PR do e-mail falso: a regra do endereço. O sintoma traz o id do caso, nunca o valor.
+    "email-a-match-com-cifrao": Mutante(
+        "`match` com `$` no fim no lugar de `fullmatch` na regra do endereço",
+        (f"{ENDERECO}::test_endereco_recusado[lf]",),
+        ("endereço aceito no caso lf",),  # o LF no fim passou pelo `$`
+        verdes_com_mutante=(f"{ENDERECO}::test_endereco_recusado[cr]",),
+    ),
+    "email-b-w-na-parte-local": Mutante(
+        r"`\w` no lugar de `[A-Za-z0-9_]` na parte local",
+        (f"{ENDERECO}::test_endereco_recusado[local_com_acento]",),
+        ("endereço aceito no caso local_com_acento",),
+        verdes_com_mutante=(f"{ENDERECO}::test_endereco_aceito[sublinhado_hifen_digito]",),
+    ),
+    "email-c-ignorecase": Mutante(
+        "re.IGNORECASE no padrão do endereço",
+        (f"{ENDERECO}::test_endereco_recusado[kelvin]",),
+        ("endereço aceito no caso kelvin",),  # o sinal de kelvin casou com o k
+        verdes_com_mutante=(f"{ENDERECO}::test_endereco_aceito[maiusculas]",),
+    ),
+    "email-d-local-65": Mutante(
+        "limite da parte local em 65 no lugar de 64",
+        (f"{ENDERECO}::test_endereco_recusado[local_65]",),
+        ("endereço aceito no caso local_65",),
+        verdes_com_mutante=(f"{ENDERECO}::test_endereco_aceito[local_64]",),
+    ),
+    "email-e-total-255": Mutante(
+        "limite do endereço em 255 no lugar de 254",
+        (f"{ENDERECO}::test_endereco_recusado[total_255]",),
+        ("endereço aceito no caso total_255",),
+        verdes_com_mutante=(f"{ENDERECO}::test_endereco_aceito[total_254]",),
+    ),
+    "email-f-aceita-punycode": Mutante(
+        "a regra deixa de recusar rótulo de domínio em punycode (xn--)",
+        (f"{ENDERECO}::test_endereco_recusado[punycode]",),
+        ("endereço aceito no caso punycode",),
+        verdes_com_mutante=(f"{ENDERECO}::test_endereco_aceito[rotulo_63]",),
+    ),
+    "email-g-dominio-sem-minusculas": Mutante(
+        "o domínio sai como veio, sem ir para minúsculas",
+        (f"{ENDERECO}::test_dominio_vai_para_minusculas",),
+        ("assert 'Ana@Example.COM' == 'Ana@example.com'",),
+        verdes_com_mutante=(f"{ENDERECO}::test_parte_local_nao_muda",),
+    ),
+    "email-h-ponto-solto": Mutante(
+        "o ponto entra na classe da parte local: ponto duplo, no começo e no fim passam",
+        (f"{ENDERECO}::test_endereco_recusado[ponto_duplo]",),
+        ("endereço aceito no caso ponto_duplo",),
+        verdes_com_mutante=(f"{ENDERECO}::test_endereco_aceito[ponto]",),
+    ),
+    # A migração 0004: o banco recusa sozinho o que o Python recusa.
+    "email-i-sem-check-de-formato": Mutante(
+        "o CHECK do formato do endereço autorizado vira `true`",
+        (f"{MIGRACAO_0004}::test_endereco_fora_do_formato_e_recusado[dominio_maiusculo]",),
+        ("DID NOT RAISE IntegrityError",),
+        verdes_com_mutante=(f"{MIGRACAO_0004}::test_estado_incoerente_e_recusado[flag_sem_endereco]",),
+    ),
+    "email-j-check-de-coerencia-frouxo": Mutante(
+        "o CHECK de coerência deixa de exigir o endereço quando a flag é verdadeira",
+        (f"{MIGRACAO_0004}::test_estado_incoerente_e_recusado[flag_sem_endereco]",),
+        ("DID NOT RAISE IntegrityError",),
+        verdes_com_mutante=(f"{MIGRACAO_0004}::test_endereco_fora_do_formato_e_recusado[dominio_maiusculo]",),
+    ),
+    # A autorização de e-mail.
+    "email-k-autoriza-sem-comparar": Mutante(
+        "autorizar_email não compara o digitado com o e-mail do banco",
+        (f"{AUTORIZACAO_EMAIL}::test_email_diferente_e_recusado",),
+        ("DID NOT RAISE EmailRecusado",),
+        verdes_com_mutante=(f"{AUTORIZACAO_EMAIL}::test_mesmo_endereco_mantem_a_data",),
+    ),
+    "email-l-reautorizacao-mantem-o-antigo": Mutante(
+        "reautorizar com outro endereço mantém o endereço e a data antigos",
+        (f"{AUTORIZACAO_EMAIL}::test_reautorizar_com_outro_endereco_e_consentimento_novo",),
+        (
+            "situacao: <SituacaoEmail.MESMO_ENDERECO: 'mesmo_endereco'> "
+            "!= <SituacaoEmail.OUTRO_ENDERECO: 'outro_endereco'>",
+        ),
+        verdes_com_mutante=(f"{AUTORIZACAO_EMAIL}::test_mesmo_endereco_mantem_a_data",),
+    ),
+    "email-m-sem-releitura": Mutante(
+        "autorizar_email compara com o e-mail lido antes da pergunta, sem reler sob trava",
+        (f"{CLI_AUTORIZACAO_EMAIL}::test_email_mudou_enquanto_o_operador_digitava",),
+        ("assert (0, ['Cliente.../Sao_Paulo)']) == (2, ['O e-mai... Nada mudou'])",),  # autorizou o antigo
+        verdes_com_mutante=(f"{AUTORIZACAO_EMAIL}::test_email_diferente_e_recusado",),
+    ),
+    # O envio de e-mail: os portões e a reserva.
+    "email-n-sem-autorizacao": Mutante(
+        "o envio de e-mail não confere a autorização (flag, opt-out e endereço), nem no portão nem "
+        "na reserva (não autorizado recebe)",
+        (f"{ENVIO_EMAIL}::test_nao_autorizado_nao_recebe",),
+        (EMAIL_ENVIADO,),
+        # Os portões em si continuam certos: o bug está em não chamá-los.
+        verdes_com_mutante=(
+            f"{PORTOES_EMAIL}::test_portao_autorizacao_email",
+            f"{PORTOES_EMAIL}::test_portao_endereco_autorizado",
+        ),
+    ),
+    "email-o-optout-ignorado": Mutante(
+        "o opt-out de e-mail é ignorado no portão e na reserva",
+        (f"{ENVIO_EMAIL}::test_optout_email_nao_recebe_mesmo_autorizado",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=(f"{PORTOES_EMAIL}::test_portao_autorizacao_email",),
+    ),
+    "email-p-sem-conferencia-do-endereco": Mutante(
+        "o envio não compara o e-mail de hoje com o endereço autorizado, nem no portão nem na reserva",
+        (f"{ENVIO_EMAIL}::test_email_mudou_depois_da_autorizacao_nao_envia",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=(f"{PORTOES_EMAIL}::test_portao_endereco_autorizado",),
+    ),
+    "email-q-reserva-sem-endereco-autorizado": Mutante(
+        "a reserva não confere o endereço autorizado, só o portão",
+        (f"{ENVIO_EMAIL}::test_endereco_autorizado_muda_e_o_email_volta_durante_a_execucao_nao_envia",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=(
+            f"{PORTOES_EMAIL}::test_portao_endereco_autorizado",
+            f"{ENVIO_EMAIL}::test_email_mudou_depois_da_autorizacao_nao_envia",
+            f"{ENVIO_EMAIL}::test_email_muda_durante_a_execucao_nao_envia",
+        ),
+    ),
+    "email-r-reserva-sem-email-lido": Mutante(
+        "a reserva não confere que o e-mail do cliente ainda é o lido na seleção",
+        (f"{ENVIO_EMAIL}::test_email_muda_durante_a_execucao_nao_envia",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=(
+            f"{PORTOES_EMAIL}::test_portao_endereco_autorizado",
+            f"{ENVIO_EMAIL}::test_email_mudou_depois_da_autorizacao_nao_envia",
+            f"{ENVIO_EMAIL}::test_reautorizado_com_outro_endereco_durante_a_execucao_nao_envia",
+        ),
+    ),
+    "email-s-reconsulta-ignorada": Mutante(
+        "o envio de e-mail consulta o Asaas e ignora a decisão (paga recebe)",
+        (f"{ENVIO_EMAIL}::test_pagou_depois_do_planejar_nao_recebe",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=(f"{PORTOES_EMAIL}::test_portao_checagem_email",),
+    ),
+    "email-t-checagem-do-whatsapp": Mutante(
+        "o portão da checagem do e-mail procura o lembrete do canal WhatsApp",
+        (f"{ENVIO_EMAIL}::test_autorizado_recebe_a_mensagem_exata",),
+        ("motivo='etapa_mudou', detalhe='vencimento=2026-03-10'",),  # o lembrete certo foi barrado
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_pagou_depois_do_planejar_nao_recebe",),
+    ),
+    "email-u-sem-janela-no-comeco": Mutante(
+        "o envio de e-mail não confere a janela no começo",
+        (f"{ENVIO_EMAIL}::test_fora_da_janela_no_inicio_nao_consulta_nem_envia[20:00]",),
+        ("DID NOT RAISE ForaDaJanela",),
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_janela_que_fecha_no_meio",),
+    ),
+    "email-v-sem-janela-antes-da-reserva": Mutante(
+        "o envio de e-mail não confere a janela de novo antes de cada reserva",
+        (f"{ENVIO_EMAIL}::test_janela_que_fecha_no_meio",),
+        ("assert ['pay_1', 'pay_2'] == ['pay_1']",),  # o segundo saiu depois das 20h
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_fora_da_janela_no_inicio_nao_consulta_nem_envia[20:00]",),
+    ),
+    "email-w-reserva-sem-status": Mutante(
+        "a reserva do e-mail não confere que o lembrete ainda está planejado",
+        (f"{ENVIO_EMAIL}::test_lembrete_cancelado_entre_selecao_e_reserva_nao_e_enviado",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_reexecucao_nao_reenvia",),
+    ),
+    "email-x-reserva-sem-on-conflict": Mutante(
+        "a reserva do e-mail sem ON CONFLICT DO NOTHING: a corrida vira erro",
+        (f"{ENVIO_EMAIL}::test_reservado_por_outra_execucao_entre_selecao_e_reserva",),
+        ("a corrida virou erro: IntegrityError",),
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_reexecucao_nao_reenvia",),
+    ),
+    "email-y-sem-envio-anterior": Mutante(
+        "o envio de e-mail não olha o envio anterior: o pendente deixado por uma queda é tentado de novo",
+        (f"{ENVIO_EMAIL}::test_pendente_deixado_por_queda_nao_e_reenviado",),
+        (
+            "At index 0 diff: ('pay_1', 'reservado_por_outra_execucao', None) "
+            "!= ('pay_1', 'pendente_sem_confirmacao', None)",
+        ),
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_reservado_por_outra_execucao_entre_selecao_e_reserva",),
+    ),
+    "email-z-lembrete-de-outro-dia": Mutante(
+        "a seleção do e-mail pega lembretes planejados de outros dias",
+        (f"{ENVIO_EMAIL}::test_lembrete_de_dia_anterior_nao_e_enviado",),
+        ("first extra item: NaoEnviado(lembrete_id=3, cobranca_asaas_id='pay_ontem'",),
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_autorizado_recebe_a_mensagem_exata",),
+    ),
+    # O remetente, o link e o nome.
+    "email-aa-remetente-depois-da-reserva": Mutante(
+        "a falta de remetente é conferida depois da reserva: o lembrete fica pendente e não sai mais",
+        (f"{ENVIO_EMAIL}::test_sem_remetente_nada_reserva_e_depois_envia",),
+        ("Left contains one more item: ('pay_1', 1, 'email', 'email_vencimento_hoje', 'pendente', None",),
+        verdes_com_mutante=(f"{PORTOES_EMAIL}::test_portao_remetente_nao_configurado",),
+    ),
+    "email-ab-remetente-sem-validacao": Mutante(
+        "portao_remetente devolve o remetente sem passar pela regra do endereço",
+        (f"{ENVIO_EMAIL}::test_remetente_invalido_nao_envia[lista_virgula]",),
+        # A segunda conferência, na montagem, ainda barra; o motivo é que fica errado.
+        ("At index 0 diff: ('pay_1', 'mensagem_invalida', 'remetente') != ('pay_1', 'remetente_invalido', None)",),
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_sem_remetente_nada_reserva_e_depois_envia",),
+    ),
+    "email-ac-link-sem-validacao": Mutante(
+        "o envio de e-mail não passa o link pelo portão do domínio",
+        (f"{ENVIO_EMAIL}::test_link_ausente_ou_fora_do_dominio_nao_envia[outro_host]",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=("tests/unit/test_portoes.py::test_portao_link",),
+    ),
+    "email-ad-nome-sem-validacao": Mutante(
+        "escolher_nome não chama a validação do WhatsApp (o caractere de controle vai ao corpo)",
+        (f"{ENVIO_EMAIL}::test_nome_com_caractere_proibido_nao_envia_nem_reserva[rlo]",),
+        (EMAIL_ENVIADO,),
+        verdes_com_mutante=(f"{ENVIO}::test_nome_com_caractere_proibido_nao_envia_nem_reserva[rlo]",),
+    ),
+    "email-ae-nome-com-cara-de-link": Mutante(
+        "escolher_nome deixa de trocar o nome com cara de link pela saudação genérica",
+        (f"{MODELOS_EMAIL}::test_nome_que_parece_link_vira_generico[https]",),
+        ("nome com cara de link na saudação, caso https",),
+        verdes_com_mutante=(f"{MODELOS_EMAIL}::test_limite_do_nome",),
+    ),
+    "email-af-nome-sem-limite": Mutante(
+        "escolher_nome sem o limite de 100 caracteres",
+        (f"{MODELOS_EMAIL}::test_limite_do_nome",),
+        ("= escolher_nome(('a' * 101))",),
+        verdes_com_mutante=(f"{MODELOS_EMAIL}::test_nome_que_parece_link_vira_generico[https]",),
+    ),
+    "email-ag-nome-no-assunto": Mutante(
+        "o nome do cliente entra no assunto",
+        (f"{ENVIO_EMAIL}::test_autorizado_recebe_a_mensagem_exata",),
+        ("+ Cliente Teste: Sua fatura da Vesper de R$ 100,00 vence hoje, 10/03/2026",),
+        verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_cabecalhos_exatos",),
+    ),
+    # A montagem da mensagem.
+    "email-ah-nome-no-to": Mutante(
+        "o To leva um nome de exibição junto do endereço",
+        (f"{MENSAGEM_EMAIL}::test_to_e_o_endereco_sem_nome",),
+        ("At index 0 diff: 'Cliente' != ''",),
+        verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_date_vem_do_relogio",),
+    ),
+    "email-ai-message-id-com-make-msgid": Mutante(
+        "o Message-ID volta a ser make_msgid() sem domínio (consulta o nome da máquina)",
+        (f"{MENSAGEM_EMAIL}::test_montagem_nao_consulta_nome_de_maquina",),
+        ("a montagem chamou socket.getfqdn",),
+        verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_corpo_e_texto_puro",),
+    ),
+    "email-aj-message-id-fixo": Mutante(
+        "o Message-ID usa um número fixo no lugar do aleatório",
+        (f"{MENSAGEM_EMAIL}::test_dois_envios_tem_message_id_diferentes",),
+        (
+            "assert '<00000000000000000000000000000000@vesper.example>' "
+            "!= '<00000000000000000000000000000000@vesper.example>'",
+        ),
+        verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_message_id_no_formato",),
+    ),
+    "email-ak-date-sem-o-relogio": Mutante(
+        "o Date vem do relógio da máquina, não do relógio injetado",
+        (f"{MENSAGEM_EMAIL}::test_date_vem_do_relogio",),
+        ("- Tue, 10 Mar 2026 12:00:00 -0300", "- Wed, 01 Jul 2026 20:30:00 -0300"),  # um por caso
+        verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_message_id_no_formato",),
+    ),
+    "email-al-html": Mutante(
+        "o corpo sai como text/html",
+        (f"{MENSAGEM_EMAIL}::test_corpo_e_texto_puro",),
+        ("assert 'text/html' == 'text/plain'",),
+        verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_message_id_no_formato",),
+    ),
+    # O log e a proteção de cada canal no enviar.
+    "email-am-endereco-no-log": Mutante(
+        "o envio de e-mail registra o endereço do cliente no log",
+        (f"{ENVIO_EMAIL}::test_relatorio_e_log_sem_email",),
+        ("'cliente@example.com' is contained here:",),
+        verdes_com_mutante=(f"{ENVIO_EMAIL}::test_email_mudou_depois_da_autorizacao_nao_envia",),
+    ),
+    "email-an-canais-sem-protecao": Mutante(
+        "o enviar perde a proteção de cada canal: o erro de um derruba a execução inteira",
+        (
+            f"{CLI_ENVIO}::test_erro_inesperado_no_whatsapp_nao_impede_o_email",
+            f"{CLI_ENVIO}::test_erro_inesperado_no_email_mantem_o_whatsapp",
+        ),
+        (
+            "a saída não tem uma seção do e-mail",  # o erro do WhatsApp impediu o e-mail
+            "At index 14 diff: 'Erro inesperado (RuntimeError): execução interrompida",  # o catch-all geral
+        ),
+        verdes_com_mutante=(f"{CLI_ENVIO}::test_falha_do_whatsapp_nao_impede_o_email",),
+    ),
+    "email-ao-montagem-sem-segunda-conferencia": Mutante(
+        "montar_mensagem sem a segunda conferência do remetente e do destino",
+        (f"{MENSAGEM_EMAIL}::test_montagem_recusa_endereco_nao_normalizado[destino-lista_virgula]",),
+        ("DID NOT RAISE MensagemRecusada",),  # a biblioteca email aceita a lista no To
+        verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_montagem_recusa_assunto_fora_do_ascii[acento]",),
     ),
 }
 

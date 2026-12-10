@@ -7,5 +7,5 @@ $ pytest tests/ci/test_gitleaks.py::test_arquivo_com_outro_sha256_e_recusado
 $ pytest tests/ci/test_gitleaks.py::test_sha256_certo_passa
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.03s
 

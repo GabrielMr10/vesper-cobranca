@@ -6,7 +6,8 @@ marca Vesper) para as cobranças emitidas no Asaas, no lugar das notificações 
 O desenvolvimento acontece em incrementos, cada um em sua própria branch e PR.
 O primeiro incremento ("saber o que cobrar") descobre, a cada dia, quais cobranças devem
 receber qual lembrete, sem enviar nada. O segundo ("enviar os lembretes do dia") envia os
-lembretes de WhatsApp, por enquanto com um enviador **falso**.
+lembretes de WhatsApp, por enquanto com um enviador **falso**. O incremento do e-mail manda o
+mesmo lembrete também por e-mail, também com um enviador **falso**.
 
 A branch `main` recebe código apenas por PR revisado.
 
@@ -50,8 +51,9 @@ Comandos:
 - A migração 0003 (`uv run alembic upgrade head`, com `VESPER_DATABASE_URL` apontando para o banco) **revoga todas as autorizações anteriores**, que não
   tinham número, e avisa quantas revogou. Cada cliente precisa ser autorizado de novo. O
   downgrade da 0003 também revoga todas.
-- `vesper-cobranca enviar` (sem argumentos): envia os lembretes de WhatsApp planejados para hoje.
-  A saída começa sempre com `ENVIO FALSO — nenhuma mensagem saiu`.
+- `vesper-cobranca enviar` (sem argumentos): envia os lembretes de WhatsApp planejados para hoje
+  e, depois, os de e-mail (seção "E-mail (envio falso)"). A saída começa sempre com
+  `ENVIO FALSO — nenhuma mensagem saiu`.
 
 Janela: só das **08:00 às 20:00 de America/Sao_Paulo** (20:00 já está fora). Fora dela, nada é
 consultado nem enviado e o comando sai com código 2. Se a janela fecha no meio da execução, os
@@ -87,6 +89,115 @@ corpo acima do limite, janela que fechou no meio, envio `pendente` sem confirma�
 
 A saída e o log nunca trazem o telefone. O link da fatura aparece só na prévia do texto, que
 existe apenas no modo falso; no envio real, o link não poderá ir para a saída nem para o log.
+
+## E-mail (envio falso)
+
+**Nada sai por e-mail neste incremento.** O `enviar` usa também um enviador falso de e-mail: a
+mensagem é montada inteira (cabeçalhos e corpo) e guardada, e nenhuma mensagem sai. Não há SMTP,
+provedor nem conexão de rede. Os textos dos três lembretes estão em `docs/modelos-email.md`.
+
+A migração 0004 (`uv run alembic upgrade head`) acrescenta a autorização de e-mail aos clientes.
+Todos começam **não autorizados** para e-mail.
+
+Comandos:
+
+- `vesper-cobranca autorizar-email <id do cliente no Asaas>`: registra que o cliente autorizou
+  receber lembretes por e-mail **neste endereço**, com a data e hora. A autorização vale só para
+  o endereço que autorizou.
+  - Antes de perguntar qualquer coisa, o comando confere que o cliente está no banco e que o
+    e-mail dele no Asaas está no formato aceito. Se não estiver, recusa sem perguntar.
+  - O comando **pergunta** o e-mail que o cliente autorizou. A digitação não aparece na tela, e o
+    endereço nunca vem na linha de comando nem aparece na saída ou no log. Como no
+    `autorizar-whatsapp`, ele só roda num terminal interativo.
+  - O e-mail digitado tem de ser o e-mail do cliente no Asaas. O domínio é comparado sem
+    diferença de maiúsculas; a parte antes do `@`, exatamente (`Maria@` e `maria@` são endereços
+    diferentes).
+  - Autorizar de novo com o mesmo endereço mantém a data original. Com outro endereço (o e-mail
+    mudou no Asaas), é um novo consentimento: endereço e data novos substituem os anteriores, e a
+    saída avisa que a autorização anterior foi substituída.
+- `vesper-cobranca revogar-email <id do cliente no Asaas>`: remove a autorização, o endereço e a
+  data. **O opt-out de e-mail é manual:** o rodapé convida o cliente a responder, e quem lê a
+  resposta roda o `revogar-email`.
+
+Formato de endereço aceito. É a mesma regra para o e-mail do cliente, o e-mail digitado e o
+remetente:
+
+- antes do `@`: letras sem acento, dígitos e `_`, `+` e `-`, com o ponto só entre dois desses
+  (nem no começo, nem no fim, nem dois seguidos);
+- depois do `@`: partes de letras sem acento, dígitos e hífen, separadas por ponto, e no fim uma
+  parte de 2 a 63 letras. Domínio internacionalizado (`xn--`) não é aceito;
+- até 64 caracteres antes do `@` e até 254 no total;
+- tudo o mais é recusado: espaço, aspas, apóstrofo, vírgula, ponto e vírgula, nome de exibição
+  (`Ana <ana@...>`), `<` e `>`, quebra de linha e qualquer caractere fora do ASCII.
+
+O que o operador vê em cada recusa do `autorizar-email`. Todas saem com código 2 e nada muda, e
+nenhuma repete o endereço:
+
+- e-mail do Asaas fora do formato, como um `o'neil@...`: `Cliente cus_... não tem e-mail aceito
+  para envio no Asaas. Aceitos: ...`. **Corrija o e-mail no Asaas e rode
+  `vesper-cobranca planejar` antes de autorizar;**
+- e-mail digitado fora do formato: `O e-mail digitado não está no formato aceito: ...`;
+- e-mail digitado diferente do Asaas: `O e-mail digitado não é o e-mail do cliente cus_... no
+  Asaas (maiúsculas e minúsculas antes do @ contam). ...`.
+
+Remetente: `VESPER_EMAIL_REMETENTE` é o endereço puro do remetente, sem nome
+(`cobranca@example.com`, nunca `Vesper <cobranca@...>`). A variável é opcional, e está comentada
+no `.env.exemplo`:
+
+- sem ela, o WhatsApp roda normalmente. Os lembretes de e-mail de clientes autorizados saem como
+  `remetente_nao_configurado`, sem reservar nada, e uma execução posterior no mesmo dia, já com
+  o remetente, envia;
+- fora do formato, o motivo é `remetente_invalido`;
+- o valor nunca aparece na saída nem no log.
+
+Portões, nesta ordem, antes de cada e-mail:
+
+1. o lembrete ainda não tem envio registrado, como no WhatsApp;
+2. o cliente está autorizado para e-mail (`nao_autorizado`) e não pediu para sair do e-mail
+   (`optout_email`);
+3. o e-mail atual do cliente está no formato aceito (`email_invalido`);
+4. o e-mail atual é **o endereço que autorizou**. Se o e-mail mudou no Asaas depois da
+   autorização, o motivo é `email_mudou_desde_autorizacao`, com o detalhe `cliente=<id>`, e a
+   saída é 1: alguém precisa reautorizar ou revogar;
+5. o remetente está configurado e no formato (`remetente_nao_configurado`,
+   `remetente_invalido`). Esse portão vem antes da reconsulta, então sem remetente nada é
+   consultado;
+6. a cobrança é consultada **de novo** no Asaas, como no WhatsApp;
+7. a cobrança ainda é do cliente (`cliente_divergente`);
+8. o link da fatura é `https` num domínio de fatura do Asaas (`link_invalido`);
+9. o nome passa pela mesma validação do WhatsApp (`parametro_invalido`). Nome com mais de 100
+   caracteres ou com cara de link não barra: a saudação vira a genérica (`Olá!` ou `Olá.`);
+10. a mensagem montada passa por uma segunda conferência do remetente, do destino e do assunto
+    (`mensagem_invalida`, com o detalhe `remetente`, `destino` ou `assunto`);
+11. a janela ainda está aberta e o lembrete é reservado no banco. A reserva confere de novo a
+    autorização, o opt-out, o endereço autorizado e o e-mail lido no começo. Se algo mudou
+    durante a execução, o motivo é `autorizacao_mudou_antes_da_reserva`.
+
+A mensagem é texto puro (UTF-8, quoted-printable), sem HTML:
+
+- `From` e `To` levam só o endereço, sem nome;
+- o assunto não leva o nome do cliente;
+- o `Date` vem do relógio do programa, no fuso de São Paulo;
+- o `Message-ID` é aleatório, com o domínio do remetente, sem nome de máquina e sem consulta ao
+  DNS.
+
+Lembretes de e-mail de dias anteriores ficam como estão: nada é enviado com atraso.
+
+Os dois canais são independentes. O `enviar` roda o WhatsApp e depois o e-mail, cada um com a
+própria proteção:
+
+- erro inesperado ou banco indisponível num canal interrompe aquele canal e não impede o outro;
+  a saída é 1. O log nunca traz a mensagem do erro: o erro inesperado registra
+  `erro_inesperado canal=<canal> tipo=<tipo> arquivo=<arquivo> linha=<n> funcao=<função>`, e o
+  banco indisponível, `banco_indisponivel canal=<canal> erro=<tipo>`;
+- fora da janela no começo, nenhum dos dois roda (código 2);
+- se a janela fechar entre os canais, o e-mail não roda e a saída é 1.
+
+A seção do e-mail na saída lista enviados e não enviados só com ids, etapa, modelo, motivo e
+detalhe: sem prévia, sem endereço e sem nome. O código de saída do `enviar` é 1 se qualquer canal
+falhou e 0 se os dois só tiveram envios e bloqueios legítimos. O 2 continua para uso errado,
+enviador que não é o falso e fora da janela no início. O remetente ausente ou inválido não dá 2:
+ele aparece em cada lembrete de e-mail de cliente autorizado, como acima.
 
 ## Texto vindo de fora
 

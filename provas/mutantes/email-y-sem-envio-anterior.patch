@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..bd6830f 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -227,9 +227,6 @@ def _processar(
+     hoje: date,
+     lembrete: _LembreteDoDia,
+ ) -> EnviadoEmail | Barrado:
+-    if lembrete.envio_status is not None:
+-        return barrado_por_envio_anterior(lembrete.envio_status, lembrete.envio_motivo)
+-
+     barrado = portao_autorizacao_email(lembrete.autorizado, lembrete.optout_email)
+     if barrado is not None:
+         return barrado

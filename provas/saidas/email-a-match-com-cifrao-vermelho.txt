@@ -1,0 +1,24 @@
+MUTANTE email-a-match-com-cifrao: `match` com `$` no fim no lugar de `fullmatch` na regra do endereço
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_endereco.py::test_endereco_recusado[lf]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['endereço aceito no caso lf']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________________ test_endereco_recusado[lf] __________________________
+tests\unit\test_endereco.py:34: in test_endereco_recusado
+    assert aceito is False, f"endere�o aceito no caso {caso}"  # o id do caso, nunca o valor
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: endere�o aceito no caso lf
+E   assert True is False
+=========================== short test summary info ===========================
+FAILED tests/unit/test_endereco.py::test_endereco_recusado[lf] - AssertionErr...
+1 failed in 0.08s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_endereco.py::test_endereco_recusado[cr]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.04s
+

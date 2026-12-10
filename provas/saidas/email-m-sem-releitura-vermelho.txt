@@ -1,0 +1,27 @@
+MUTANTE email-m-sem-releitura: autorizar_email compara com o e-mail lido antes da pergunta, sem reler sob trava
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_cli_autorizacao_email.py::test_email_mudou_enquanto_o_operador_digitava
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert (0, ['Cliente.../Sao_Paulo)']) == (2, ['O e-mai... Nada mudou'])"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_email_mudou_enquanto_o_operador_digitava ________________
+tests\integracao\test_cli_autorizacao_email.py:198: in test_email_mudou_enquanto_o_operador_digitava
+    assert _rodar(url_banco, "autorizar-email", "cus_1", leitor=leitor) == (CODIGO_USO, [EMAIL_DIFERENTE])
+E   AssertionError: assert (0, ['Cliente.../Sao_Paulo)']) == (2, ['O e-mai... Nada mudou'])
+E     
+E     At index 0 diff: 0 != 2
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli_autorizacao_email.py::test_email_mudou_enquanto_o_operador_digitava
+1 failed in 0.65s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_autorizacao_email.py::test_email_diferente_e_recusado
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.36s
+

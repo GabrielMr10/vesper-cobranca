@@ -1,0 +1,28 @@
+MUTANTE email-ag-nome-no-assunto: o nome do cliente entra no assunto
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_autorizado_recebe_a_mensagem_exata
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['+ Cliente Teste: Sua fatura da Vesper de R$ 100,00 vence hoje, 10/03/2026']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________________ test_autorizado_recebe_a_mensagem_exata ___________________
+tests\integracao\test_envio_email.py:190: in test_autorizado_recebe_a_mensagem_exata
+    assert lida["Subject"] == ASSUNTO_D0
+E   AssertionError: assert 'Cliente Test...e, 10/03/2026' == 'Sua fatura d...e, 10/03/2026'
+E     
+E     - Sua fatura da Vesper de R$ 100,00 vence hoje, 10/03/2026
+E     + Cliente Teste: Sua fatura da Vesper de R$ 100,00 vence hoje, 10/03/2026
+E     ? +++++++++++++++
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_autorizado_recebe_a_mensagem_exata
+1 failed in 0.46s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_mensagem_email.py::test_cabecalhos_exatos
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.05s
+

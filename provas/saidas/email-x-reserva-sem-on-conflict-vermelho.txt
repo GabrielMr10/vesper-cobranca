@@ -1,0 +1,75 @@
+MUTANTE email-x-reserva-sem-on-conflict: a reserva do e-mail sem ON CONFLICT DO NOTHING: a corrida vira erro
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_reservado_por_outra_execucao_entre_selecao_e_reserva
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['a corrida virou erro: IntegrityError']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________ test_reservado_por_outra_execucao_entre_selecao_e_reserva __________
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1977: in _exec_single_context
+    self.dialect.do_execute(
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:1192: in do_execute
+    cursor.execute(statement, parameters)
+.venv\Lib\site-packages\psycopg\cursor.py:117: in execute
+    raise ex.with_traceback(None)
+E   psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "uq_envios_lembrete"
+E   DETAIL:  Key (lembrete_id)=(1) already exists.
+
+The above exception was the direct cause of the following exception:
+tests\integracao\test_envio_email.py:845: in test_reservado_por_outra_execucao_entre_selecao_e_reserva
+    relatorio = _enviar(banco, fake, enviador, vesper_id)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integracao\test_envio_email.py:76: in _enviar
+    return enviar_lembretes_email(
+src\vesper_cobranca\envio\orquestracao_email.py:125: in enviar_lembretes_email
+    resultado = _processar(
+src\vesper_cobranca\envio\orquestracao_email.py:283: in _processar
+    reserva = _reservar(
+src\vesper_cobranca\envio\orquestracao_email.py:373: in _reservar
+    envio_id = conexao.execute(inserir).scalar_one_or_none()
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1494: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:534: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1714: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1868: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1996: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2351: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1977: in _exec_single_context
+    self.dialect.do_execute(
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:1192: in do_execute
+    cursor.execute(statement, parameters)
+.venv\Lib\site-packages\psycopg\cursor.py:117: in execute
+    raise ex.with_traceback(None)
+E   sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_envios_lembrete"
+E   DETAIL:  Key (lembrete_id)=(1) already exists.
+E   [SQL: INSERT INTO envios (empresa_id, lembrete_id, canal, modelo, status, criado_em, atualizado_em) SELECT lembretes_planejados.empresa_id, lembretes_planejados.id, lembretes_planejados.canal, %(param_1)s::VARCHAR AS anon_1, %(param_2)s::VARCHAR AS anon_2, %(param_3)s::TIMESTAMP WITH TIME ZONE AS anon_3, %(param_4)s::TIMESTAMP WITH TIME ZONE AS anon_4 
+E   FROM lembretes_planejados 
+E   WHERE lembretes_planejados.id = %(id_1)s::BIGINT AND lembretes_planejados.empresa_id = %(empresa_id_1)s::BIGINT AND lembretes_planejados.canal = %(canal_1)s::VARCHAR AND lembretes_planejados.status = %(status_1)s::VARCHAR AND lembretes_planejados.data_planejada = %(data_planejada_1)s::DATE AND (EXISTS (SELECT * 
+E   FROM cobrancas, clientes 
+E   WHERE cobrancas.id = lembretes_planejados.cobranca_id AND cobrancas.empresa_id = lembretes_planejados.empresa_id AND clientes.id = cobrancas.cliente_id AND clientes.empresa_id = cobrancas.empresa_id AND clientes.autorizado_email IS true AND clientes.optout_email IS false AND clientes.autorizado_email_endereco = %(autorizado_email_endereco_1)s::VARCHAR AND clientes.email = %(email_1)s::VARCHAR)) FOR SHARE RETURNING envios.id]
+E   [SQL parameters hidden due to hide_parameters=True]
+E   (Background on this error at: https://sqlalche.me/e/21/gkpj)
+
+During handling of the above exception, another exception occurred:
+tests\integracao\test_envio_email.py:847: in test_reservado_por_outra_execucao_entre_selecao_e_reserva
+    pytest.fail(f"a corrida virou erro: {type(erro).__name__}")
+E   Failed: a corrida virou erro: IntegrityError
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_reservado_por_outra_execucao_entre_selecao_e_reserva
+1 failed in 0.73s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_envio_email.py::test_reexecucao_nao_reenvia
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.45s
+

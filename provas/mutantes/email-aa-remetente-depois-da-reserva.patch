@@ -1,0 +1,47 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..2b84ed2 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -240,12 +240,6 @@ def _processar(
+     if barrado is not None:
+         return barrado
+     assert lembrete.email is not None  # portao_endereco barra o e-mail ausente
+-    # O remetente vem antes da reconsulta: sem ele, nada é consultado nem reservado, e uma
+-    # execução posterior no mesmo dia, já com o remetente, envia.
+-    remetente = portao_remetente(remetente_configurado)
+-    if isinstance(remetente, Barrado):
+-        return remetente
+-
+     # Rede: nenhuma conexão de banco aberta aqui. Só o canal e-mail interessa à regra.
+     cliente = ClienteParaRegra(telefone=None, email=destino, optout_whatsapp=True, optout_email=False)
+     decisao = decidir_com_checagem(leitor, lembrete.cobranca_asaas_id, cliente, hoje)
+@@ -270,13 +264,6 @@ def _processar(
+         log.info("envio_email_nome_generico lembrete=%d motivo=%s", lembrete.lembrete_id, nome.value)
+ 
+     modelo = MODELO_EMAIL_POR_ETAPA[lembrete.etapa]
+-    assunto = montar_assunto(modelo, atual.valor_centavos, atual.vencimento)
+-    corpo = montar_corpo(modelo, nome, atual.valor_centavos, atual.vencimento, link)
+-    try:
+-        mensagem = montar_mensagem(remetente, destino, assunto, corpo, relogio.agora())
+-    except MensagemRecusada as erro:  # a segunda conferência; qualquer outro erro sobe
+-        return Barrado(MENSAGEM_INVALIDA, erro.campo, True)
+-
+     if not dentro_da_janela(relogio.agora()):
+         return FORA_DA_JANELA
+ 
+@@ -292,6 +279,15 @@ def _processar(
+     )
+     if isinstance(reserva, Barrado):
+         return reserva
++    remetente = portao_remetente(remetente_configurado)
++    if isinstance(remetente, Barrado):
++        return remetente
++    assunto = montar_assunto(modelo, atual.valor_centavos, atual.vencimento)
++    corpo = montar_corpo(modelo, nome, atual.valor_centavos, atual.vencimento, link)
++    try:
++        mensagem = montar_mensagem(remetente, destino, assunto, corpo, relogio.agora())
++    except MensagemRecusada as erro:  # a segunda conferência; qualquer outro erro sobe
++        return Barrado(MENSAGEM_INVALIDA, erro.campo, True)
+ 
+     # Rede: nenhuma conexão de banco aberta aqui. A reserva já está gravada (`pendente`).
+     try:

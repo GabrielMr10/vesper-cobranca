@@ -42,6 +42,25 @@ class Cliente(Base):
             r"OR autorizado_whatsapp_telefone ~ '^\+55[1-9]{2}9[0-9]{8}$'",
             name="ck_clientes_autorizado_whatsapp_telefone_formato",
         ),
+        # Autorizado <=> endereço e data preenchidos (migração 0004).
+        sa.CheckConstraint(
+            "(autorizado_email AND autorizado_email_em IS NOT NULL "
+            "AND autorizado_email_endereco IS NOT NULL) "
+            "OR (NOT autorizado_email AND autorizado_email_em IS NULL "
+            "AND autorizado_email_endereco IS NULL)",
+            name="ck_clientes_autorizacao_email",
+        ),
+        # O endereço autorizado é sempre a forma normalizada de endereco_email (domínio em
+        # minúsculas, nenhum rótulo xn--): o mesmo texto da migração 0004.
+        sa.CheckConstraint(
+            "autorizado_email_endereco IS NULL OR ("
+            "char_length(autorizado_email_endereco) <= 254 "
+            "AND char_length(split_part(autorizado_email_endereco, '@', 1)) <= 64 "
+            r"AND autorizado_email_endereco ~ '^[A-Za-z0-9_+-]+(\.[A-Za-z0-9_+-]+)*"
+            r"@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$' "
+            r"AND split_part(autorizado_email_endereco, '@', 2) !~ '(^|\.)xn--')",
+            name="ck_clientes_autorizado_email_endereco_formato",
+        ),
     )
 
     id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
@@ -66,6 +85,11 @@ class Cliente(Base):
     )
     # O número que autorizou, em E.164: o envio só vai para ele.
     autorizado_whatsapp_telefone: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    # Só os comandos autorizar-email/revogar-email mudam estes três (nunca a sincronização).
+    autorizado_email: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.false())
+    autorizado_email_em: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    # O endereço que autorizou, normalizado: o envio só vai para ele.
+    autorizado_email_endereco: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
 
 class Cobranca(Base):

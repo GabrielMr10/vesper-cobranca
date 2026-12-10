@@ -1,0 +1,25 @@
+MUTANTE email-g-dominio-sem-minusculas: o domínio sai como veio, sem ir para minúsculas
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_endereco.py::test_dominio_vai_para_minusculas
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'Ana@Example.COM' == 'Ana@example.com'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________________ test_dominio_vai_para_minusculas _______________________
+tests\unit\test_endereco.py:57: in test_dominio_vai_para_minusculas
+    assert resultado == "Ana@example.com"
+E   AssertionError: assert 'Ana@Example.COM' == 'Ana@example.com'
+E     
+E     - Ana@example.com
+E     + Ana@Example.COM
+=========================== short test summary info ===========================
+FAILED tests/unit/test_endereco.py::test_dominio_vai_para_minusculas - Assert...
+1 failed in 0.09s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_endereco.py::test_parte_local_nao_muda
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+

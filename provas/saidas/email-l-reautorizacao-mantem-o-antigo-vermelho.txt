@@ -1,0 +1,33 @@
+MUTANTE email-l-reautorizacao-mantem-o-antigo: reautorizar com outro endereço mantém o endereço e a data antigos
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_autorizacao_email.py::test_reautorizar_com_outro_endereco_e_consentimento_novo
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["situacao: <SituacaoEmail.MESMO_ENDERECO: 'mesmo_endereco'> != <SituacaoEmail.OUTRO_ENDERECO: 'outro_endereco'>"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________ test_reautorizar_com_outro_endereco_e_consentimento_novo ___________
+tests\integracao\test_autorizacao_email.py:111: in test_reautorizar_com_outro_endereco_e_consentimento_novo
+    assert resultado == ResultadoAutorizacaoEmail("cus_1", SituacaoEmail.OUTRO_ENDERECO, DEPOIS)
+E   AssertionError: assert ResultadoAuto...y='Etc/UTC'))) == ResultadoAuto...timezone.utc))
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing attributes:
+E     ['situacao', 'autorizado_em']
+E     
+E     Drill down into differing attribute situacao:
+E       situacao: <SituacaoEmail.MESMO_ENDERECO: 'mesmo_endereco'> != <SituacaoEmail.OUTRO_ENDERECO: 'outro_endereco'>...
+E     
+E     ...Full output truncated, use '-vv' to show
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_autorizacao_email.py::test_reautorizar_com_outro_endereco_e_consentimento_novo
+1 failed in 0.54s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_autorizacao_email.py::test_mesmo_endereco_mantem_a_data
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.44s
+

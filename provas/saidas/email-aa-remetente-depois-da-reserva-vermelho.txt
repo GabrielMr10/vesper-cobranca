@@ -1,0 +1,29 @@
+MUTANTE email-aa-remetente-depois-da-reserva: a falta de remetente é conferida depois da reserva: o lembrete fica pendente e não sai mais
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_sem_remetente_nada_reserva_e_depois_envia
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["Left contains one more item: ('pay_1', 1, 'email', 'email_vencimento_hoje', 'pendente', None"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_sem_remetente_nada_reserva_e_depois_envia ________________
+tests\integracao\test_envio_email.py:348: in test_sem_remetente_nada_reserva_e_depois_envia
+    assert _envios(banco) == []
+E   AssertionError: assert [('pay_1', 1,...', None, ...)] == []
+E     
+E     Left contains one more item: ('pay_1', 1, 'email', 'email_vencimento_hoje', 'pendente', None, ...)
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+WARNING  vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envio_email_nao_realizado lembrete=1 cobranca=pay_1 motivo=remetente_nao_configurado detalhe=None
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_sem_remetente_nada_reserva_e_depois_envia
+1 failed in 0.57s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_portoes_email.py::test_portao_remetente_nao_configurado
+(código de saída 0)
+..                                                                       [100%]
+2 passed in 0.05s
+

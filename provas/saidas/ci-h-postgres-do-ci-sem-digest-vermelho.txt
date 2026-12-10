@@ -13,11 +13,11 @@ E   AssertionError: ci.yml: imagem sem tag e digest: postgres:17.12
 E   assert not ['ci.yml: imagem sem tag e digest: postgres:17.12']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[imagens_por_digest]
-1 failed in 0.20s
+1 failed in 0.13s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.09s
+1 passed in 0.08s
 

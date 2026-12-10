@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..c7c3bb4 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -111,8 +111,6 @@ def enviar_lembretes_email(
+     remetente: str | None,
+ ) -> RelatorioDeEnvioEmail:
+     agora = relogio.agora()
+-    if not dentro_da_janela(agora):
+-        raise ForaDaJanela(agora.astimezone(FUSO_SP))
+     hoje = hoje_em_sao_paulo(agora)
+ 
+     with engine.connect() as conexao:

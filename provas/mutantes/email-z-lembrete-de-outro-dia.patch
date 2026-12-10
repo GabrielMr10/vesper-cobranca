@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..4d1c47c 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -194,7 +194,6 @@ def _lembretes_do_dia(conexao: Connection, empresa_id: int, hoje: date) -> list[
+             lembrete.empresa_id == empresa_id,
+             lembrete.canal == Canal.EMAIL.value,
+             lembrete.status == PLANEJADO,
+-            lembrete.data_planejada == hoje,
+         )
+         .order_by(lembrete.id)
+     )

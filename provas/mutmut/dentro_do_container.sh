@@ -5,7 +5,7 @@ set -eu
 cd /app
 echo "== $(mutmut --version) | $(python --version) | $(uname -sm) =="
 echo "== Fuso do container: $(date +%z) (os testes trocam para Asia/Tokyo, ver tests/conftest.py) =="
-echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py, asaas/{ids,erros,modelos,api}.py | testes: tests/unit =="
+echo "== Arquivos mutados: regra.py, checagem.py, status.py, dinheiro.py, envio/{janela,telefone,link,modelos,portoes}.py, saneamento.py, asaas/{ids,erros,modelos,api}.py, envio/{endereco,modelos_email,mensagem_email,enviador_email,portoes_email}.py | testes: tests/unit =="
 echo "== Fora da rodada (ver pyproject.toml): test_local_do_erro.py::test_erro_nascido_numa_biblioteca_aponta_a_linha_do_projeto_que_a_chamou, que confere a linha e o nome de ApiAsaas._get; a instrumentação do mutmut muda os dois =="
 codigo=0
 mutmut run > /tmp/mutmut-run.log 2>&1 || codigo=$?
@@ -43,3 +43,7 @@ mutmut results --all true 2>&1 \
     || echo "(não encontrado)"
 echo "== Mutantes do PR dos ids (asaas/ids.py, erros.py, modelos.py, api.py e checagem.py), com o status =="
 mutmut results --all true 2>&1 | grep -E "vesper_cobranca\.(asaas|checagem)\." || echo "(não encontrado)"
+echo "== Mutantes do PR do e-mail (envio/endereco, modelos_email, mensagem_email, enviador_email e portoes_email), com o status =="
+mutmut results --all true 2>&1 \
+    | grep -E "vesper_cobranca\.envio\.(endereco|modelos_email|mensagem_email|enviador_email|portoes_email)\." \
+    || echo "(não encontrado)"

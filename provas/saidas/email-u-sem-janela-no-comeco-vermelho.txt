@@ -1,0 +1,27 @@
+MUTANTE email-u-sem-janela-no-comeco: o envio de e-mail não confere a janela no começo
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_fora_da_janela_no_inicio_nao_consulta_nem_envia[20:00]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE ForaDaJanela']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________ test_fora_da_janela_no_inicio_nao_consulta_nem_envia[20:00] _________
+tests\integracao\test_envio_email.py:871: in test_fora_da_janela_no_inicio_nao_consulta_nem_envia
+    with pytest.raises(ForaDaJanela) as erro:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ForaDaJanela
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+WARNING  vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:142 envio_email_nao_realizado lembrete=1 cobranca=pay_1 motivo=fora_da_janela detalhe=None
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_fora_da_janela_no_inicio_nao_consulta_nem_envia[20:00]
+1 failed in 0.56s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_envio_email.py::test_janela_que_fecha_no_meio
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.46s
+

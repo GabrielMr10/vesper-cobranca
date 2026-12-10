@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/endereco.py b/src/vesper_cobranca/envio/endereco.py
+index 9a5543f..4dd7bff 100644
+--- a/src/vesper_cobranca/envio/endereco.py
++++ b/src/vesper_cobranca/envio/endereco.py
+@@ -30,7 +30,7 @@ def endereco_email(valor: object) -> str | None:
+     """O endereço normalizado, ou `None` se o valor não é um endereço aceito (sem exceção)."""
+     if not isinstance(valor, str):
+         return None
+-    casou = _ENDERECO.fullmatch(valor)
++    casou = re.match(_ENDERECO.pattern + "$", valor)
+     if casou is None:
+         return None
+     if len(casou.group(1)) > LIMITE_DA_PARTE_LOCAL or len(valor) > LIMITE_DO_ENDERECO:

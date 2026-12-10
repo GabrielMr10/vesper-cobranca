@@ -1,5 +1,8 @@
 """Comandos `enviar`, `autorizar-whatsapp` e `revogar-whatsapp` de ponta a ponta: saída exata,
-códigos de saída, janela (CA2), só o enviador falso (CA8) e nada de telefone, link ou chave no log."""
+códigos de saída, janela (CA2), só o enviador falso (CA8) e nada de telefone, link ou chave no log.
+
+O `enviar` roda o WhatsApp e depois o e-mail, cada canal com a própria proteção. O cliente falso
+tem e-mail; sem `autorizar-email`, os lembretes de e-mail saem como `nao_autorizado`."""
 
 import io
 import logging
@@ -7,14 +10,23 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 import sqlalchemy as sa
+from sqlalchemy.exc import OperationalError
 
 from tests.fakes.asaas_fake import FakeAsaas
-from tests.fakes.relogio import RelogioFixo
+from tests.enderecos_externos import REMETENTE
+from tests.fakes.relogio import RelogioDeFuncao, RelogioFixo
 from tests.ids_externos import CASOS, MARCADOR, NAO_VAI_AO_BANCO, fora_do_formato
-from tests.integracao.id_no_banco import consultas_de_cobranca, lembrete_de_whatsapp, trocar_id_da_cobranca
+from tests.integracao.id_no_banco import (
+    consultas_de_cobranca,
+    lembrete_de_email_da_mesma_cobranca,
+    lembrete_de_whatsapp,
+    trocar_id_da_cobranca,
+)
 from tests.textos_externos import IDS_FORA_DO_ASCII, MALICIOSOS, linhas_com_barrado
+from vesper_cobranca import cli
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
+from vesper_cobranca.envio.enviador_email import EnviadorEmailFalso, MensagemEmail
 from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar, unidades_utf16
 from vesper_cobranca.regra import Etapa
 
@@ -22,6 +34,7 @@ HOJE = date(2026, 3, 10)
 AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
 CABECALHO = "ENVIO FALSO — nenhuma mensagem saiu"
 TELEFONE = "11911112222"
+EMAIL_ANA = "ana@example.com"
 OUTRO_TELEFONE = "11988887777"
 CANARIO = "CANARIO-chave-asaas-7f3e"
 RODAPE = (
@@ -30,27 +43,42 @@ RODAPE = (
 )
 
 
-def _ambiente(url_banco: str, chave: str = "chave-de-teste") -> dict[str, str]:
-    return {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": chave}
+def _ambiente(url_banco: str, chave: str = "chave-de-teste", remetente: str | None = None) -> dict[str, str]:
+    ambiente = {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": chave}
+    if remetente is not None:
+        ambiente["VESPER_EMAIL_REMETENTE"] = remetente
+    return ambiente
 
 
-def _rodar(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-de-teste", celular=TELEFONE):
-    codigo, saida = _rodar_cru(
-        url_banco, fake, *argv, instante=instante, enviador=enviador, chave=chave, celular=celular
-    )
+def _rodar(url_banco, fake, *argv, **opcoes):
+    codigo, saida = _rodar_cru(url_banco, fake, *argv, **opcoes)
     return codigo, saida.splitlines()
 
 
-def _rodar_cru(url_banco, fake, *argv, instante=AGORA, enviador=None, chave="chave-de-teste", celular=TELEFONE):
+def _rodar_cru(
+    url_banco,
+    fake,
+    *argv,
+    instante=AGORA,
+    relogio=None,
+    enviador=None,
+    enviador_email=None,
+    chave="chave-de-teste",
+    celular=TELEFONE,
+    email=EMAIL_ANA,
+    remetente=None,
+):
     saida = io.StringIO()
     codigo = main(
         list(argv),
-        ambiente=_ambiente(url_banco, chave),
-        relogio=RelogioFixo(instante),
+        ambiente=_ambiente(url_banco, chave, remetente),
+        relogio=relogio or RelogioFixo(instante),
         transporte=fake.transporte(),
         saida=saida,
         enviador=enviador,
+        enviador_email=enviador_email,
         ler_celular=lambda: celular,  # o que o operador digitaria
+        ler_email=lambda: email,
     )
     return codigo, saida.getvalue()
 
@@ -63,23 +91,50 @@ def _fake(*cobrancas: str) -> FakeAsaas:
     return fake
 
 
-def _preparar(url_banco, *cobrancas, autorizar=True, chave="chave-de-teste") -> FakeAsaas:
+def _preparar(url_banco, *cobrancas, autorizar=True, autorizar_email=False, chave="chave-de-teste") -> FakeAsaas:
     fake = _fake(*cobrancas)
     assert _rodar(url_banco, fake, "planejar", chave=chave)[0] == CODIGO_OK
     if autorizar:
         assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1", chave=chave)[0] == CODIGO_OK
+    if autorizar_email:
+        assert _rodar(url_banco, fake, "autorizar-email", "cus_1", chave=chave)[0] == CODIGO_OK
     return fake
 
 
-def _lembrete_id(banco, asaas_id: str) -> int:
+def _lembrete_id(banco, asaas_id: str, canal: str = "whatsapp") -> int:
     with banco.connect() as conexao:
         return conexao.execute(
             sa.text(
                 "SELECT l.id FROM lembretes_planejados l JOIN cobrancas c ON c.id = l.cobranca_id "
-                "WHERE c.asaas_id = :a AND l.canal = 'whatsapp'"
+                "WHERE c.asaas_id = :a AND l.canal = :c"
             ),
-            {"a": asaas_id},
+            {"a": asaas_id, "c": canal},
         ).scalar_one()
+
+
+def _secoes(linhas: list[str]) -> tuple[list[str], list[str]]:
+    """O cabeçalho, a seção do WhatsApp, uma linha em branco e a seção do e-mail: devolve as duas
+    seções, conferindo o cabeçalho e a linha em branco entre elas."""
+    assert linhas[0] == CABECALHO
+    inicios = [i for i, linha in enumerate(linhas) if linha.startswith("Lembretes de e-mail de ")]
+    assert len(inicios) == 1, f"a saída não tem uma seção do e-mail: {linhas}"
+    inicio = inicios[0]
+    assert linhas[inicio - 1] == ""
+    return linhas[1 : inicio - 1], linhas[inicio:]
+
+
+def _secao_email(enviados: list[str], nao_enviados: list[str]) -> list[str]:
+    return [
+        "Lembretes de e-mail de 2026-03-10 (America/Sao_Paulo)",
+        "",
+        "Enviados",
+        *(enviados or ["(nenhum)"]),
+        "",
+        "Não enviados",
+        *(nao_enviados or ["(nenhum)"]),
+        "",
+        f"Resumo: {len(enviados)} enviados, {len(nao_enviados)} não enviados",
+    ]
 
 
 def _envios(banco) -> list[str]:
@@ -152,6 +207,14 @@ def test_saida_lista_enviados_e_nao_enviados_sem_telefone(banco, url_banco, caps
         f"{_lembrete_id(banco, 'pay_2')} | pay_2 | D0 | paga_na_checagem | RECEIVED",
         "",
         "Resumo: 1 enviados, 1 não enviados",
+        "",
+        *_secao_email(
+            [],
+            [
+                f"{_lembrete_id(banco, 'pay_1', 'email')} | pay_1 | D0 | nao_autorizado | -",
+                f"{_lembrete_id(banco, 'pay_2', 'email')} | pay_2 | D0 | nao_autorizado | -",
+            ],
+        ),
     ]
     capturado = capsys.readouterr()
     for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
@@ -177,6 +240,8 @@ def test_saida_sem_lembretes(banco, url_banco):
         "(nenhum)",
         "",
         "Resumo: 0 enviados, 0 não enviados",
+        "",
+        *_secao_email([], []),
     ]
     assert fake.requisicoes == []
 
@@ -188,8 +253,10 @@ def test_codigo_1_quando_o_enviador_falha(banco, url_banco):
     codigo, linhas = _rodar(url_banco, fake, "enviar", enviador=enviador)
 
     assert codigo == CODIGO_FALHA
-    assert f"{_lembrete_id(banco, 'pay_1')} | pay_1 | D0 | falha_no_envio | falha_simulada" in linhas
-    assert linhas[-1] == "Resumo: 0 enviados, 1 não enviados"
+    whatsapp, email = _secoes(linhas)
+    assert f"{_lembrete_id(banco, 'pay_1')} | pay_1 | D0 | falha_no_envio | falha_simulada" in whatsapp
+    assert whatsapp[-1] == "Resumo: 0 enviados, 1 não enviados"
+    assert email == _secao_email([], [f"{_lembrete_id(banco, 'pay_1', 'email')} | pay_1 | D0 | nao_autorizado | -"])
     assert _envios(banco) == ["falhou"]
 
 
@@ -199,12 +266,26 @@ def test_codigo_0_com_bloqueios_legitimos(banco, url_banco):
     codigo, linhas = _rodar(url_banco, fake, "enviar")
 
     assert codigo == CODIGO_OK
-    assert linhas[-4:] == [
+    whatsapp, email = _secoes(linhas)
+    assert whatsapp == [
+        "Lembretes de WhatsApp de 2026-03-10 (America/Sao_Paulo)",
+        "",
+        "Enviados",
+        "(nenhum)",
+        "",
+        "Não enviados",
         f"{_lembrete_id(banco, 'pay_1')} | pay_1 | D0 | nao_autorizado | -",
         f"{_lembrete_id(banco, 'pay_2')} | pay_2 | D0 | nao_autorizado | -",
         "",
         "Resumo: 0 enviados, 2 não enviados",
     ]
+    assert email == _secao_email(
+        [],
+        [
+            f"{_lembrete_id(banco, 'pay_1', 'email')} | pay_1 | D0 | nao_autorizado | -",
+            f"{_lembrete_id(banco, 'pay_2', 'email')} | pay_2 | D0 | nao_autorizado | -",
+        ],
+    )
     assert _envios(banco) == []
 
 
@@ -392,10 +473,12 @@ def test_chave_nao_aparece_na_saida_do_enviar(banco, url_banco, capsys, caplog):
         assert CANARIO not in texto
 
 
-def _linha_antiga(banco, url_banco, novo_id: str, *, autorizar: bool = False) -> tuple[FakeAsaas, int, int]:
-    """Planeja com `pay_1` e troca o id direto no banco; devolve o fake, o lembrete e quantas
-    requisições o fake já tinha recebido."""
-    fake = _preparar(url_banco, "pay_1", autorizar=autorizar)
+def _linha_antiga(
+    banco, url_banco, novo_id: str, *, autorizar: bool = False, autorizar_email: bool = False
+) -> tuple[FakeAsaas, int, int]:
+    """Planeja com `pay_1` e troca o id direto no banco; devolve o fake, o lembrete de WhatsApp e
+    quantas requisições o fake já tinha recebido."""
+    fake = _preparar(url_banco, "pay_1", autorizar=autorizar, autorizar_email=autorizar_email)
     lembrete = lembrete_de_whatsapp(banco, "pay_1")
     trocar_id_da_cobranca(banco, "pay_1", novo_id)
     return fake, lembrete, len(fake.recebidas)
@@ -472,20 +555,33 @@ _GUARDADOS_NO_BANCO = [caso for caso in CASOS if caso not in NAO_VAI_AO_BANCO]
 
 @pytest.mark.parametrize("caso", _GUARDADOS_NO_BANCO)
 def test_id_fora_do_formato_no_banco_nao_consulta_nem_envia(banco, url_banco, caso):
-    fake, lembrete, antes = _linha_antiga(banco, url_banco, fora_do_formato("pay_")[caso], autorizar=True)
+    # E12: o cliente é autorizado também para e-mail, com o remetente configurado, para os dois
+    # canais chegarem à reconsulta (o portão `nao_autorizado` do e-mail viria antes dela).
+    fake, lembrete, antes = _linha_antiga(
+        banco, url_banco, fora_do_formato("pay_")[caso], autorizar=True, autorizar_email=True
+    )
+    lembrete_email = lembrete_de_email_da_mesma_cobranca(banco, lembrete)
     enviador = EnviadorFalso()
+    enviador_email = EnviadorEmailFalso()
 
-    codigo, saida = _rodar_cru(url_banco, fake, "enviar", enviador=enviador)
+    codigo, saida = _rodar_cru(
+        url_banco, fake, "enviar", enviador=enviador, enviador_email=enviador_email, remetente=REMETENTE
+    )
 
     assert codigo == CODIGO_FALHA
     # A linha do lembrete, e só ela: se o id for repetido, o vermelho mostra a linha como saiu.
     assert [linha for linha in saida.split("\n") if linha.startswith(f"{lembrete} | ")] == [
         f"{lembrete} | - | D0 | id_fora_do_formato | -"
     ]
+    # O mesmo para o lembrete de e-mail, numa asserção separada: a de cima continua a primeira.
+    assert [linha for linha in saida.split("\n") if linha.startswith(f"{lembrete_email} | ")] == [
+        f"{lembrete_email} | - | D0 | id_fora_do_formato | -"
+    ]
     assert MARCADOR not in saida
     assert consultas_de_cobranca(fake, antes) == []
     assert _envios(banco) == []
     assert enviador.chamadas == []
+    assert enviador_email.chamadas == []
 
 
 # O par (condição do dono): o `-` é só para o id fora do formato. Um id válido continua aparecendo.
@@ -512,3 +608,342 @@ def test_um_id_fora_do_formato_nao_para_os_outros(banco, url_banco):
     assert f"{ruim} | - | D0 | id_fora_do_formato | -" in linhas
     assert f"{bom} | pay_2 | D0 | vesper_vencimento_hoje | falso-1" in linhas
     assert _envios(banco) == ["enviado"]
+
+
+# ---- Os dois canais: e-mail depois do WhatsApp, cada um com a própria proteção ----------------
+
+LINHA_ERRO_WHATSAPP = (
+    "Erro inesperado no canal WhatsApp (RuntimeError): canal interrompido; o que já foi enviado "
+    "está registrado na tabela envios"
+)
+LINHA_ERRO_EMAIL = (
+    "Erro inesperado no canal e-mail (RuntimeError): canal interrompido; o que já foi enviado "
+    "está registrado na tabela envios"
+)
+
+
+def _envios_por_canal(banco) -> list[tuple[str, str]]:
+    with banco.connect() as conexao:
+        return [tuple(linha) for linha in conexao.execute(sa.text("SELECT canal, status FROM envios ORDER BY id"))]
+
+
+def _linha_email_enviado(banco, asaas_id: str = "pay_1", id_provedor: str = "falso-email-1") -> str:
+    return f"{_lembrete_id(banco, asaas_id, 'email')} | {asaas_id} | D0 | email_vencimento_hoje | {id_provedor}"
+
+
+def _destinos_de_email(enviador: EnviadorEmailFalso) -> list[str]:
+    return [mensagem.destinatario for mensagem in enviador.chamadas]
+
+
+def test_saida_do_email_lista_enviados_sem_endereco_nem_nome(banco, url_banco, capsys, caplog):
+    fake = _preparar(url_banco, "pay_1", "pay_2", autorizar=False, autorizar_email=True)
+    fake.alterar_cobranca("pay_2", status="RECEIVED")
+    enviador_email = EnviadorEmailFalso()
+    caplog.clear()
+    caplog.set_level(logging.DEBUG)
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar", enviador_email=enviador_email, remetente=REMETENTE)
+
+    assert codigo == CODIGO_OK
+    _, email = _secoes(linhas)
+    assert email == _secao_email(
+        [_linha_email_enviado(banco)],
+        [f"{_lembrete_id(banco, 'pay_2', 'email')} | pay_2 | D0 | paga_na_checagem | RECEIVED"],
+    )
+    assert _destinos_de_email(enviador_email) == [EMAIL_ANA]
+    capturado = capsys.readouterr()
+    for texto in ("\n".join(email), capturado.out, capturado.err, caplog.text):
+        for valor in (EMAIL_ANA, "example.com", REMETENTE, "vesper.example", "Ana"):
+            assert valor not in texto
+
+
+def test_falha_do_whatsapp_nao_impede_o_email(banco, url_banco):
+    fake = _preparar(url_banco, autorizar_email=True)
+    enviador = EnviadorFalso(falhar_quando=lambda _m: True)
+    enviador_email = EnviadorEmailFalso()
+
+    codigo, linhas = _rodar(
+        url_banco, fake, "enviar", enviador=enviador, enviador_email=enviador_email, remetente=REMETENTE
+    )
+
+    assert codigo == CODIGO_FALHA
+    whatsapp, email = _secoes(linhas)
+    assert f"{_lembrete_id(banco, 'pay_1')} | pay_1 | D0 | falha_no_envio | falha_simulada" in whatsapp
+    assert email == _secao_email([_linha_email_enviado(banco)], [])
+    assert _envios_por_canal(banco) == [("whatsapp", "falhou"), ("email", "enviado")]
+
+
+def test_bloqueio_no_whatsapp_nao_impede_o_email(banco, url_banco):
+    """O telefone virou fixo no Asaas depois da autorização: o WhatsApp barra, o e-mail sai."""
+    fake = _preparar(url_banco, autorizar_email=True)
+    fake.adicionar_cliente("cus_1", nome="Ana", telefone="1133334444", email=EMAIL_ANA)
+    assert _rodar(url_banco, fake, "planejar")[0] == CODIGO_OK
+    enviador_email = EnviadorEmailFalso()
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar", enviador_email=enviador_email, remetente=REMETENTE)
+
+    assert codigo == CODIGO_FALHA  # telefone ruim de cliente autorizado é falha
+    whatsapp, email = _secoes(linhas)
+    assert f"{_lembrete_id(banco, 'pay_1')} | pay_1 | D0 | telefone_invalido | -" in whatsapp
+    assert email == _secao_email([_linha_email_enviado(banco)], [])
+    assert _envios_por_canal(banco) == [("email", "enviado")]
+
+
+def _explode(*_args, **_kwargs):
+    raise RuntimeError(MARCADOR)
+
+
+def test_erro_inesperado_no_whatsapp_nao_impede_o_email(banco, url_banco, monkeypatch, capsys, caplog):
+    fake = _preparar(url_banco, autorizar_email=True)
+    monkeypatch.setattr(cli, "enviar_lembretes", _explode)
+    enviador_email = EnviadorEmailFalso()
+    caplog.set_level(logging.DEBUG)
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar", enviador_email=enviador_email, remetente=REMETENTE)
+
+    assert codigo == CODIGO_FALHA
+    whatsapp, email = _secoes(linhas)
+    assert whatsapp == [LINHA_ERRO_WHATSAPP]
+    assert email == _secao_email([_linha_email_enviado(banco)], [])
+    erros = [r.getMessage() for r in caplog.records if r.getMessage().startswith("erro_inesperado ")]
+    assert len(erros) == 1
+    assert erros[0].startswith("erro_inesperado canal=whatsapp tipo=RuntimeError arquivo=vesper_cobranca/cli.py linha=")
+    assert " funcao=" in erros[0]
+    capturado = capsys.readouterr()
+    for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
+        assert MARCADOR not in texto
+    assert _envios_por_canal(banco) == [("email", "enviado")]
+
+
+def test_erro_inesperado_no_email_mantem_o_whatsapp(banco, url_banco, monkeypatch, capsys, caplog):
+    fake = _preparar(url_banco, autorizar_email=True)
+    monkeypatch.setattr(cli, "enviar_lembretes_email", _explode)
+    caplog.set_level(logging.DEBUG)
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar", remetente=REMETENTE)
+
+    assert codigo == CODIGO_FALHA
+    assert linhas == [
+        CABECALHO,
+        "Lembretes de WhatsApp de 2026-03-10 (America/Sao_Paulo)",
+        "",
+        "Enviados",
+        f"{_lembrete_id(banco, 'pay_1')} | pay_1 | D0 | vesper_vencimento_hoje | falso-1",
+        "    Olá, Ana! A fatura da Vesper no valor de R$ 1.234,50 vence hoje, 10/03/2026.",
+        "    Link para pagamento: https://sandbox.asaas.com/i/exemplo",
+        RODAPE,
+        "",
+        "Não enviados",
+        "(nenhum)",
+        "",
+        "Resumo: 1 enviados, 0 não enviados",
+        "",
+        LINHA_ERRO_EMAIL,
+    ]
+    erros = [r.getMessage() for r in caplog.records if r.getMessage().startswith("erro_inesperado ")]
+    assert len(erros) == 1
+    assert erros[0].startswith("erro_inesperado canal=email tipo=RuntimeError arquivo=vesper_cobranca/cli.py linha=")
+    capturado = capsys.readouterr()
+    for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
+        assert MARCADOR not in texto
+    assert _envios_por_canal(banco) == [("whatsapp", "enviado")]
+
+
+class _ForaDoAr(Exception):
+    """O erro do driver: a mensagem carrega o marcador, que não pode sair."""
+
+
+def _banco_cai(*_args, **_kwargs):
+    raise OperationalError("SELECT 1 WHERE x = %(p)s", {"p": MARCADOR}, _ForaDoAr(MARCADOR))
+
+
+@pytest.mark.parametrize(
+    "canal, funcao, linha_do_canal, log_esperado",
+    [
+        (
+            "whatsapp",
+            "enviar_lembretes",
+            "Banco de dados indisponível no canal WhatsApp: confira VESPER_DATABASE_URL e se o Postgres está no ar",
+            "banco_indisponivel canal=whatsapp erro=_ForaDoAr",
+        ),
+        (
+            "email",
+            "enviar_lembretes_email",
+            "Banco de dados indisponível no canal e-mail: confira VESPER_DATABASE_URL e se o Postgres está no ar",
+            "banco_indisponivel canal=email erro=_ForaDoAr",
+        ),
+    ],
+    ids=["whatsapp", "email"],
+)
+def test_banco_indisponivel_num_canal_nao_impede_o_outro(
+    banco, url_banco, monkeypatch, capsys, caplog, canal, funcao, linha_do_canal, log_esperado
+):
+    fake = _preparar(url_banco, autorizar_email=True)
+    monkeypatch.setattr(cli, funcao, _banco_cai)
+    caplog.set_level(logging.DEBUG)
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar", remetente=REMETENTE)
+
+    assert codigo == CODIGO_FALHA
+    if canal == "whatsapp":
+        whatsapp, email = _secoes(linhas)
+        assert whatsapp == [linha_do_canal]
+        assert email == _secao_email([_linha_email_enviado(banco)], [])
+        assert _envios_por_canal(banco) == [("email", "enviado")]
+    else:
+        assert linhas[-2:] == ["", linha_do_canal]
+        assert "Resumo: 1 enviados, 0 não enviados" in linhas
+        assert _envios_por_canal(banco) == [("whatsapp", "enviado")]
+    assert log_esperado in [r.getMessage() for r in caplog.records]
+    capturado = capsys.readouterr()
+    for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
+        assert MARCADOR not in texto
+
+
+def test_falha_e_bloqueio_do_email_nao_impedem_o_whatsapp(banco, url_banco):
+    """No e-mail, pay_1 falha no enviador e pay_2 já tinha saído (bloqueio legítimo); os dois
+    WhatsApps saem."""
+    fake = _preparar(url_banco, "pay_1", "pay_2", autorizar_email=True)
+    fake.alterar_cobranca("pay_1", invoiceUrl="https://sandbox.asaas.com/i/pay_1")
+    with banco.begin() as conexao:
+        conexao.execute(
+            sa.text(
+                "INSERT INTO envios (empresa_id, lembrete_id, canal, modelo, status, id_provedor, criado_em, "
+                "atualizado_em) SELECT empresa_id, id, 'email', 'email_vencimento_hoje', 'enviado', 'antes-1', "
+                ":t, :t FROM lembretes_planejados WHERE id = :l"
+            ),
+            {"l": _lembrete_id(banco, "pay_2", "email"), "t": AGORA},
+        )
+    enviador = EnviadorFalso()
+    enviador_email = EnviadorEmailFalso(falhar_quando=lambda _m: True)
+
+    codigo, linhas = _rodar(
+        url_banco, fake, "enviar", enviador=enviador, enviador_email=enviador_email, remetente=REMETENTE
+    )
+
+    assert codigo == CODIGO_FALHA
+    whatsapp, email = _secoes(linhas)
+    assert whatsapp[-1] == "Resumo: 2 enviados, 0 não enviados"
+    assert len(enviador.chamadas) == 2
+    assert email == _secao_email(
+        [],
+        [
+            f"{_lembrete_id(banco, 'pay_1', 'email')} | pay_1 | D0 | falha_no_envio | falha_simulada",
+            f"{_lembrete_id(banco, 'pay_2', 'email')} | pay_2 | D0 | ja_enviado | -",
+        ],
+    )
+    assert len(enviador_email.chamadas) == 1
+
+
+def test_janela_fecha_entre_os_canais(banco, url_banco):
+    """Review Focus 2: o WhatsApp roda às 19:59 e o e-mail começa às 20:00."""
+    fake = _preparar(url_banco, autorizar_email=True)
+    enviador = EnviadorFalso()
+    enviador_email = EnviadorEmailFalso()
+    quase = datetime(2026, 3, 10, 22, 59, tzinfo=timezone.utc)  # 19:59 em SP
+    fechou = datetime(2026, 3, 10, 23, 0, tzinfo=timezone.utc)  # 20:00 em SP
+    relogio = RelogioDeFuncao(lambda: quase if not enviador.chamadas else fechou)
+    antes = len(fake.recebidas)
+
+    codigo, linhas = _rodar(
+        url_banco,
+        fake,
+        "enviar",
+        relogio=relogio,
+        enviador=enviador,
+        enviador_email=enviador_email,
+        remetente=REMETENTE,
+    )
+
+    assert codigo == CODIGO_FALHA
+    assert linhas[-2:] == [
+        "",
+        "Fora da janela de envio (08:00–20:00, America/Sao_Paulo): agora são 20:00. Nenhum e-mail foi enviado.",
+    ]
+    assert "Resumo: 1 enviados, 0 não enviados" in linhas
+    assert consultas_de_cobranca(fake, antes) == [b"/v3/payments/pay_1"]  # só a do WhatsApp
+    assert enviador_email.chamadas == []
+    assert _envios_por_canal(banco) == [("whatsapp", "enviado")]
+
+
+@pytest.mark.parametrize(
+    "autorizar_email, codigo_esperado, motivo",
+    [(True, CODIGO_FALHA, "remetente_nao_configurado"), (False, CODIGO_OK, "nao_autorizado")],
+    ids=["autorizado", "nao_autorizado"],
+)
+def test_sem_remetente_autorizado_sai_1_e_nao_autorizado_sai_0(
+    banco, url_banco, autorizar_email, codigo_esperado, motivo
+):
+    fake = _preparar(url_banco, autorizar=False, autorizar_email=autorizar_email)
+    antes = len(fake.recebidas)
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar")  # sem VESPER_EMAIL_REMETENTE
+
+    assert codigo == codigo_esperado
+    _, email = _secoes(linhas)
+    assert email == _secao_email([], [f"{_lembrete_id(banco, 'pay_1', 'email')} | pay_1 | D0 | {motivo} | -"])
+    assert consultas_de_cobranca(fake, antes) == []
+    assert _envios(banco) == []
+
+
+class _OutroEnviadorEmail:
+    """Tem a mesma interface, mas não é o falso: o comando não pode aceitá-lo."""
+
+    def __init__(self) -> None:
+        self.chamadas: list[MensagemEmail] = []
+
+    def enviar(self, mensagem: MensagemEmail) -> str:
+        self.chamadas.append(mensagem)
+        return "real-1"
+
+
+class _EmailFalsoDisfarcado(EnviadorEmailFalso):
+    pass
+
+
+@pytest.mark.parametrize(
+    "enviador_email", [_OutroEnviadorEmail(), _EmailFalsoDisfarcado()], ids=["outro", "subclasse"]
+)
+def test_comando_so_aceita_o_enviador_de_email_falso(banco, url_banco, enviador_email):
+    fake = _preparar(url_banco, autorizar_email=True)
+    enviador = EnviadorFalso()
+    antes = len(fake.recebidas)
+
+    codigo, linhas = _rodar(
+        url_banco, fake, "enviar", enviador=enviador, enviador_email=enviador_email, remetente=REMETENTE
+    )
+
+    assert codigo == CODIGO_USO
+    assert linhas == [CABECALHO, "Só o enviador falso é aceito neste incremento"]
+    assert enviador.chamadas == []
+    assert enviador_email.chamadas == []
+    assert fake.recebidas[antes:] == []
+    assert _envios(banco) == []
+
+
+@pytest.mark.parametrize(
+    "remetente, motivo_email",
+    [(REMETENTE, None), ("Bcc: " + MARCADOR + "@vesper.example", "remetente_invalido")],
+    ids=["valido", "invalido"],
+)
+def test_remetente_nunca_aparece_na_saida_nem_no_log(banco, url_banco, capsys, caplog, remetente, motivo_email):
+    fake = _preparar(url_banco, autorizar_email=True)
+    caplog.set_level(logging.DEBUG)
+
+    codigo, linhas = _rodar(url_banco, fake, "enviar", remetente=remetente)
+
+    whatsapp, email = _secoes(linhas)
+    # Válido ou não, o remetente nunca para o WhatsApp (CA5): ele sai e fica registrado.
+    assert whatsapp[-1] == "Resumo: 1 enviados, 0 não enviados"
+    if motivo_email is None:
+        assert codigo == CODIGO_OK
+        assert email == _secao_email([_linha_email_enviado(banco)], [])
+        assert _envios_por_canal(banco) == [("whatsapp", "enviado"), ("email", "enviado")]
+    else:
+        assert codigo == CODIGO_FALHA
+        assert email == _secao_email([], [f"{_lembrete_id(banco, 'pay_1', 'email')} | pay_1 | D0 | {motivo_email} | -"])
+        assert _envios_por_canal(banco) == [("whatsapp", "enviado")]
+    capturado = capsys.readouterr()
+    for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
+        for valor in (remetente, "vesper.example", MARCADOR):
+            assert valor not in texto

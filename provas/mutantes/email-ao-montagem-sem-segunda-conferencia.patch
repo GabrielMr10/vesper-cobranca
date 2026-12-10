@@ -1,0 +1,15 @@
+diff --git a/src/vesper_cobranca/envio/mensagem_email.py b/src/vesper_cobranca/envio/mensagem_email.py
+index c619364..35d7a8b 100644
+--- a/src/vesper_cobranca/envio/mensagem_email.py
++++ b/src/vesper_cobranca/envio/mensagem_email.py
+@@ -40,10 +40,6 @@ def _message_id(remetente: str) -> str:
+ def montar_mensagem(remetente: str, destino: str, assunto: str, corpo: str, agora: datetime) -> MensagemEmail:
+     if agora.tzinfo is None or agora.utcoffset() is None:
+         raise ValueError("instante sem fuso horário: impossível escrever o Date")
+-    if endereco_email(remetente) != remetente:
+-        raise MensagemRecusada("remetente")
+-    if endereco_email(destino) != destino:
+-        raise MensagemRecusada("destino")
+     if not (assunto.isascii() and assunto.isprintable()):
+         raise MensagemRecusada("assunto")
+ 

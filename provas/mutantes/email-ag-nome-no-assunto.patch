@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..8c3e048 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -270,7 +270,7 @@ def _processar(
+         log.info("envio_email_nome_generico lembrete=%d motivo=%s", lembrete.lembrete_id, nome.value)
+ 
+     modelo = MODELO_EMAIL_POR_ETAPA[lembrete.etapa]
+-    assunto = montar_assunto(modelo, atual.valor_centavos, atual.vencimento)
++    assunto = lembrete.nome + ": " + montar_assunto(modelo, atual.valor_centavos, atual.vencimento)
+     corpo = montar_corpo(modelo, nome, atual.valor_centavos, atual.vencimento, link)
+     try:
+         mensagem = montar_mensagem(remetente, destino, assunto, corpo, relogio.agora())

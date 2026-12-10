@@ -1,0 +1,28 @@
+MUTANTE email-t-checagem-do-whatsapp: o portão da checagem do e-mail procura o lembrete do canal WhatsApp
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_autorizado_recebe_a_mensagem_exata
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["motivo='etapa_mudou', detalhe='vencimento=2026-03-10'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________________ test_autorizado_recebe_a_mensagem_exata ___________________
+tests\integracao\test_envio_email.py:185: in test_autorizado_recebe_a_mensagem_exata
+    assert relatorio.nao_enviados == ()  # antes de desempacotar: o vermelho mostra o motivo
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert (NaoEnviado(l...2026-03-10'),) == ()
+E     
+E     Left contains one more item: NaoEnviado(lembrete_id=1, cobranca_asaas_id='pay_1', etapa=<Etapa.D0: 'D0'>, motivo='etapa_mudou', detalhe='vencimento=2026-03-10')
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_autorizado_recebe_a_mensagem_exata
+1 failed in 0.60s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_envio_email.py::test_pagou_depois_do_planejar_nao_recebe
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.48s
+

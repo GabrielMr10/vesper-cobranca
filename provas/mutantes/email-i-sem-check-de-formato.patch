@@ -1,0 +1,13 @@
+diff --git a/migrations/versions/0004_autorizacao_de_email.py b/migrations/versions/0004_autorizacao_de_email.py
+index 3235cd7..aabf530 100644
+--- a/migrations/versions/0004_autorizacao_de_email.py
++++ b/migrations/versions/0004_autorizacao_de_email.py
+@@ -48,7 +48,7 @@ def upgrade() -> None:
+     op.add_column("clientes", sa.Column("autorizado_email_em", sa.DateTime(timezone=True), nullable=True))
+     op.add_column("clientes", sa.Column("autorizado_email_endereco", sa.Text, nullable=True))
+     op.create_check_constraint(_CK_COERENCIA, "clientes", _COERENCIA)
+-    op.create_check_constraint(_CK_FORMATO, "clientes", _FORMATO)
++    op.create_check_constraint(_CK_FORMATO, "clientes", "true")
+ 
+ 
+ def downgrade() -> None:

@@ -442,3 +442,159 @@ mutantes do Asaas e da checagem com o status.
 
 Os 6 sobreviventes são equivalentes justificados: os 2 de antes e os 4 desta seção. O mutante do
 fuso da máquina (`janela.x_dentro_da_janela__mutmut_9`) continua `killed`.
+
+# PR do e-mail falso — os cinco módulos puros do e-mail
+
+Ambiente e comando iguais aos anteriores: container `python:3.13-slim` (Python 3.13.18, Linux
+x86_64, mutmut 3.10.0) com `TZ=America/Sao_Paulo`, e os testes trocam o fuso para Asia/Tokyo.
+Arquivos mutados: os catorze de antes e os cinco novos, `envio/endereco.py`,
+`envio/modelos_email.py`, `envio/mensagem_email.py`, `envio/enviador_email.py` e
+`envio/portoes_email.py`. A orquestração do e-mail, a autorização e a CLI não são lógica pura:
+quem as prova é a P1 (os mutantes `email-a` a `email-ao`) e os testes de integração.
+
+| rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
+|---|---|---|---|---|---|---|
+| 1ª | 1302 | 1198 | 18 | 0 | 0 | 86 |
+| 2ª (o id do teste corrigido e os testes da mensagem) | 1302 | 1283 | 19 | 0 | 0 | 0 |
+| **3ª** (os casos de cada marca de link) | **1302** | **1292** | **10** | 0 | 0 | 0 |
+
+## Os 86 suspeitos da 1ª rodada: um id de teste que não voltava
+
+Eram todos os mutantes de `saneamento.barrado`, `saneamento.primeiro_barrado`,
+`modelos.validar_parametro`, `modelos_email._parece_link` e `modelos_email.escolher_nome`: a
+cadeia que `test_nome_legitimo_passa_igual` chama. "Suspicious" é como o mutmut chama um código
+de saída que ele não espera. Aqui era o 4 do pytest, erro de uso: um id de teste não foi achado.
+
+Causa, medida no container e no Windows: o `ids=` desse teste escapava o que não é ASCII
+(`backslashreplace`), e o pytest escapa a barra de novo. O id ficava com duas barras
+(`Bia \\U0001f642`). Um id assim é achado no primeiro `pytest.main` de um processo, e não no
+segundo. O mutmut roda os testes de cada mutante num processo que já coletou a suíte. Os ids do
+WhatsApp, escapados só pelo pytest, têm uma barra e voltam sempre.
+
+Correção: o teste usa o id padrão do pytest, como os do WhatsApp. Os casos e a asserção não
+mudaram. Medido depois: os 7 ids voltam com código 0 no segundo `pytest.main`. Na 2ª rodada, os
+suspeitos foram a zero.
+
+## Os sobreviventes que ganharam teste: 18
+
+Cada um foi aplicado à mão: o teste novo fica vermelho com ele e verde sem ele.
+
+Os 9 de `mensagem_email.py`, da 1ª rodada:
+
+| mutante | o que nenhum teste conferia | teste novo |
+|---|---|---|
+| `MensagemRecusada.__init__` 1 | o texto da exceção (`<campo> fora da forma aceita`) | `test_a_mensagem_da_recusa_diz_o_campo` |
+| `_message_id` 2 (`randbits(129)`) | o id tem 32 dígitos sempre, e não só quando o sorteio cabe em 32 | `test_message_id_tem_128_bits` |
+| `montar_mensagem` 1 (`or` virou `and`) | um fuso cujo `utcoffset()` é `None`: com o mutante, o `astimezone` usaria o fuso da máquina | `test_fuso_sem_deslocamento_e_recusado` |
+| `montar_mensagem` 4, 5, 6 e 7 | o texto do `ValueError` do instante sem fuso | `test_instante_sem_fuso_e_recusado` (a asserção do texto) |
+| `montar_mensagem` 57 e 59 | o `Content-Type` nos bytes crus: `text/PLAIN` e `charset="UTF-8"` | `test_content_type_nos_bytes_crus` |
+
+Sobre o 57 e o 59: pela norma, tipo e charset não diferenciam maiúsculas, e um leitor que segue a
+norma lê os dois do mesmo jeito. Os bytes enviados mudam, e por isso o teste fixa a forma escrita,
+como no caso dos nomes dos headers do Asaas. O 59 continua vivo no container, pelo motivo da
+seção dos equivalentes.
+
+Os 9 de `modelos_email._parece_link`, que só apareceram na 2ª rodada, depois dos suspeitos:
+
+| mutante | o que nenhum teste conferia | caso novo em `PARECE_LINK` |
+|---|---|---|
+| `"www." ... and "@"`, `"XX@XX"` | o `@` sozinho, sem ponto | `arroba_sem_ponto` (`Ana@empresa`) |
+| `"://" and "www."`, `"XX://XX"` | o `://` sozinho, sem ponto | `protocolo_sem_ponto` (`Ana https://123`) |
+| `"XXwww.XX"`, `"WWW."` (depois do `casefold`) | o `www.` sem duas letras depois, em outra caixa | `www_sem_letras_depois` (`Ana Www.123`) |
+| `i > 1` | o ponto no índice 1 | `ponto_no_indice_1` (`x.co`) |
+| `texto[i - 2]` | o rótulo de uma letra depois de um espaço | `rotulo_de_uma_letra` (`Ana x.co`) |
+| `i >= 0` | o ponto no índice 0, que não tem caractere antes: com o mutante, `texto[-1]` lia o último caractere | `.Net Consultoria` em `test_nome_legitimo_passa_igual` |
+
+Os casos de antes com `://`, `www.` e `@` também tinham um ponto seguido de duas letras, e a
+regra do ponto os pegava sozinha. Os casos novos isolam cada marca, como a spec as lista.
+
+## Os sobreviventes equivalentes (justificados)
+
+### `vesper_cobranca.envio.endereco.x_dominio_do_endereco__mutmut_2`
+
+```diff
+-    return endereco.rpartition("@")[2]
++    return endereco.partition("@")[2]
+```
+
+**Por que é equivalente.** `partition` e `rpartition` só diferem quando o texto tem mais de um
+`@`. A função recebe um endereço já normalizado, e um endereço normalizado tem exatamente um `@`:
+o padrão de `endereco_email` exige um `@` entre as duas partes, e nenhuma das classes das partes
+contém `@`. O único uso é `_message_id(remetente)`, e `montar_mensagem` só chega lá depois de
+conferir `endereco_email(remetente) == remetente`.
+
+**Por que o código não foi mudado.** O `rpartition` é a forma que continuaria certa se a regra um
+dia aceitasse `@` entre aspas na parte local. Trocar só para eliminar o mutante não muda nenhuma
+saída.
+
+### `vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_53` e `__mutmut_54`
+
+```diff
+-    mensagem.set_content(corpo, subtype="plain", charset="utf-8", cte="quoted-printable")
++    mensagem.set_content(corpo, charset="utf-8", cte="quoted-printable")
+```
+
+```diff
+-    mensagem.set_content(corpo, subtype="plain", charset="utf-8", cte="quoted-printable")
++    mensagem.set_content(corpo, subtype="plain", cte="quoted-printable")
+```
+
+**Por que são equivalentes.** No Python 3.13, a assinatura de
+`email.contentmanager.set_text_content` é `(msg, string, subtype='plain', charset='utf-8',
+cte=None, ...)`: sem o argumento, o valor é o mesmo. Medido no 3.13.13 do Windows: as mensagens
+montadas sem o argumento têm os mesmos bytes que a montada com ele.
+
+**Por que o código não foi simplificado.** Os valores explícitos registram a decisão (texto puro,
+UTF-8) no lugar em que ela vale. Se uma versão futura mudar o padrão, os mutantes deixam de ser
+equivalentes, e `test_content_type_nos_bytes_crus` falha na troca da versão.
+
+### `vesper_cobranca.envio.mensagem_email.x_montar_mensagem__mutmut_59`, só no container
+
+```diff
+-    mensagem.set_content(corpo, subtype="plain", charset="utf-8", cte="quoted-printable")
++    mensagem.set_content(corpo, subtype="plain", charset="UTF-8", cte="quoted-printable")
+```
+
+**Por que é equivalente no container, e não no Windows.** O projeto fixa o Python 3.13
+(`.python-version` e o CI), sem a versão de correção. Medido com o mesmo script nos dois:
+
+- no 3.13.18 do container, `charset="UTF-8"` sai como `charset="utf-8"` nos bytes, e a mensagem
+  é igual à de hoje;
+- no 3.13.13 do Windows, sai `charset="UTF-8"`. Ali `test_content_type_nos_bytes_crus` mata o
+  mutante, medido à mão.
+
+O teste fica como está: ele confere a forma que as duas versões escrevem para o código de hoje.
+
+### Os 6 de antes
+
+`vesper_cobranca.status.x_mapear_status__mutmut_8`,
+`vesper_cobranca.envio.janela.x_dentro_da_janela__mutmut_18` e os 4 de `asaas/api.py`
+(`__init__` 20 e 25, `obter_cobranca` 7 e `segmento_de_caminho` 6) continuam equivalentes,
+pelos motivos já dados acima. Nenhum dos arquivos deles mudou neste PR.
+
+## O que o mutmut não muta
+
+O padrão do endereço (`_ENDERECO`) é constante do módulo `envio/endereco.py`, e o mutmut só muta
+funções. Quem prova o padrão é a P1: `email-a` (`match` com `$`), `email-b` (`\w`), `email-c`
+(`IGNORECASE`), `email-d` (limite 65), `email-e` (limite 255), `email-f` (punycode) e `email-h`
+(ponto solto). Os textos dos modelos (`MODELO_EMAIL_POR_ETAPA`, `RODAPE` e `ASSINATURA`) também
+são constantes: quem os prova é `test_textos_exatos`, que compara cada texto inteiro, e
+`test_documento_igual_ao_codigo`.
+
+## Resultado
+
+Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts, zero suspeitos. São 297
+mutantes a mais que no PR dos ids (1302, eram 1005), todos nos cinco módulos novos: nenhum
+arquivo que já era mutado mudou neste PR. `mutmut.txt` lista cada um dos mutantes do e-mail com
+o status.
+
+| módulo | mutantes | mortos | equivalentes |
+|---|---|---|---|
+| `envio/endereco.py` | 26 | 25 | 1 |
+| `envio/modelos_email.py` | 99 | 99 | 0 |
+| `envio/mensagem_email.py` | 72 | 69 | 3 |
+| `envio/enviador_email.py` | 15 | 15 | 0 |
+| `envio/portoes_email.py` | 85 | 85 | 0 |
+
+Os 10 sobreviventes são equivalentes justificados: os 6 de antes e os 4 desta seção. O mutante do
+fuso da máquina (`janela.x_dentro_da_janela__mutmut_9`) continua `killed`.

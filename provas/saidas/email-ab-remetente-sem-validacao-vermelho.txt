@@ -1,0 +1,31 @@
+MUTANTE email-ab-remetente-sem-validacao: portao_remetente devolve o remetente sem passar pela regra do endereço
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_envio_email.py::test_remetente_invalido_nao_envia[lista_virgula]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["At index 0 diff: ('pay_1', 'mensagem_invalida', 'remetente') != ('pay_1', 'remetente_invalido', None)"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________ test_remetente_invalido_nao_envia[lista_virgula] _______________
+tests\integracao\test_envio_email.py:384: in test_remetente_invalido_nao_envia
+    assert _motivos(relatorio) == [("pay_1", "remetente_invalido", None)]
+E   AssertionError: assert [('pay_1', 'm... 'remetente')] == [('pay_1', 'r...alido', None)]
+E     
+E     At index 0 diff: ('pay_1', 'mensagem_invalida', 'remetente') != ('pay_1', 'remetente_invalido', None)
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
+WARNING  vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envio_email_nao_realizado lembrete=1 cobranca=pay_1 motivo=mensagem_invalida detalhe=remetente
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:156 envio_email_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=True
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_envio_email.py::test_remetente_invalido_nao_envia[lista_virgula]
+1 failed in 0.52s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_envio_email.py::test_sem_remetente_nada_reserva_e_depois_envia
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.45s
+

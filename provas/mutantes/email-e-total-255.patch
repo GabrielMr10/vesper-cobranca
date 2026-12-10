@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/endereco.py b/src/vesper_cobranca/envio/endereco.py
+index 9a5543f..bbd5167 100644
+--- a/src/vesper_cobranca/envio/endereco.py
++++ b/src/vesper_cobranca/envio/endereco.py
+@@ -17,7 +17,7 @@ A parte local é comparada exatamente; só o domínio vai para minúsculas.
+ import re
+ 
+ LIMITE_DA_PARTE_LOCAL = 64
+-LIMITE_DO_ENDERECO = 254
++LIMITE_DO_ENDERECO = 255
+ 
+ _ENDERECO = re.compile(
+     r"([A-Za-z0-9_+-]+(?:\.[A-Za-z0-9_+-]+)*)"

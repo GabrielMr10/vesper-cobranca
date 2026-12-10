@@ -7,15 +7,15 @@ $ pytest tests/integracao/test_envio.py::test_numero_autorizado_muda_e_o_telefon
 $ pytest tests/integracao/test_envio.py::test_telefone_mudou_depois_da_autorizacao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.59s
+1 passed in 0.58s
 
 $ pytest tests/integracao/test_envio.py::test_telefone_muda_durante_a_execucao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.62s
+1 passed in 0.65s
 
 $ pytest tests/integracao/test_envio.py::test_reautorizado_com_outro_numero_durante_a_execucao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.70s
+1 passed in 0.69s
 

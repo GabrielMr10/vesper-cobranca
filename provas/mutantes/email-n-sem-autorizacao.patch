@@ -1,0 +1,30 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..51ed5e4 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -230,15 +230,9 @@ def _processar(
+     if lembrete.envio_status is not None:
+         return barrado_por_envio_anterior(lembrete.envio_status, lembrete.envio_motivo)
+ 
+-    barrado = portao_autorizacao_email(lembrete.autorizado, lembrete.optout_email)
+-    if barrado is not None:
+-        return barrado
+     destino = portao_endereco(lembrete.email)
+     if isinstance(destino, Barrado):
+         return destino
+-    barrado = portao_endereco_autorizado(destino, lembrete.autorizado_endereco, lembrete.cliente_asaas_id)
+-    if barrado is not None:
+-        return barrado
+     assert lembrete.email is not None  # portao_endereco barra o e-mail ausente
+     # O remetente vem antes da reconsulta: sem ele, nada é consultado nem reservado, e uma
+     # execução posterior no mesmo dia, já com o remetente, envia.
+@@ -336,9 +330,6 @@ def _reservar(
+         cobranca.empresa_id == lembrete.empresa_id,
+         cliente.id == cobranca.cliente_id,
+         cliente.empresa_id == cobranca.empresa_id,
+-        cliente.autorizado_email.is_(True),
+-        cliente.optout_email.is_(False),
+-        cliente.autorizado_email_endereco == destino,
+         cliente.email == email_lido,
+     )
+     origem = (

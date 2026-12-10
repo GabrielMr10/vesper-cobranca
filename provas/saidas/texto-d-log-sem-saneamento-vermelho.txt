@@ -7,7 +7,7 @@ falhas de asserção com o sintoma esperado ['\x1b[2J']: 1 (de 1 falhas)
 F                                                                        [100%]
 ================================== FAILURES ===================================
 __________________ test_linhas_de_log_saem_escapadas[achado] __________________
-tests\integracao\test_log_saneado.py:113: in test_linhas_de_log_saem_escapadas
+tests\integracao\test_log_saneado.py:126: in test_linhas_de_log_saem_escapadas
     assert _mensagem(linha) == (
 E   AssertionError: assert 'envio_nao_re... detalhe=None' == 'envio_nao_re... detalhe=None'
 E     
@@ -19,14 +19,14 @@ E     ?           ^   ^    ^^^
 ----------------------------- Captured log setup ------------------------------
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 ------------------------------ Captured log call ------------------------------
-INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=2 cancelados=0 nao_planejadas=0 falha=False\nINFO     vesper_cobranca.envio.orquestracao:orquestracao.py:147 envio_nao_realizado lembrete=2 cobranca=pay_Guto\x1b[2J\x1b]0;x\x07 \u202eLTDA motivo=nao_autorizado detalhe=None\nINFO     vesper_cobranca.envio.orquestracao:orquestracao.py:165 envio_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False
+INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=2 cancelados=0 nao_planejadas=0 falha=False\nINFO     vesper_cobranca.envio.orquestracao:orquestracao.py:147 envio_nao_realizado lembrete=2 cobranca=pay_Guto\x1b[2J\x1b]0;x\x07 \u202eLTDA motivo=nao_autorizado detalhe=None\nINFO     vesper_cobranca.envio.orquestracao:orquestracao.py:165 envio_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False\nINFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envio_email_nao_realizado lembrete=1 cobranca=pay_Guto\x1b[2J\x1b]0;x\x07 \u202eLTDA motivo=nao_autorizado detalhe=None\nINFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:156 envio_email_concluido hoje=2026-03-10 enviados=0 nao_enviados=1 falha=False
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_log_saneado.py::test_linhas_de_log_saem_escapadas[achado]
-1 failed in 1.02s
+1 failed in 0.66s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_cli.py::test_nome_externo_sai_marcado[achado]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.58s
+1 passed in 0.64s
 
