@@ -116,7 +116,23 @@ def test_migrar_e_idempotente(preparado):
     assert not _pode(preparado, "clientes", "DELETE")
 
 
+def test_migrar_com_login_recusado_aponta_o_init_do_postgres():
+    """Um init do Postgres que falha no primeiro deploy deixa a pasta de dados criada e o banco sem
+    o papel dono, e o init não roda de novo. O psycopg não dá o SQLSTATE da recusa do login (medido),
+    então a mensagem do banco indisponível aponta também o init e o passo do runbook."""
+    url = url_de_teste().replace("://vesper:vesper@", "://vesper_dono_sem_init:qualquer@")
+    codigo, mensagens = _migrar(url, "vesper_sistema")
+    assert codigo == CODIGO_FALHA
+    assert len(mensagens) == 1
+    assert "login recusado" in mensagens[0]
+    assert "init do Postgres" in mensagens[0]
+    assert "runbook" in mensagens[0]
+
+
 def test_migrar_sem_banco_falha_com_1():
     codigo, mensagens = _migrar("postgresql+psycopg://x:y@127.0.0.1:9/x", "vesper_sistema")
     assert codigo == CODIGO_FALHA
-    assert mensagens == ["Banco de dados indisponível: confira VESPER_DATABASE_URL e se o Postgres está no ar"]
+    assert mensagens == [
+        "Banco de dados indisponível ou login recusado: confira VESPER_DATABASE_URL e se o Postgres está no "
+        "ar. No primeiro deploy, confira o init do Postgres (runbook da produção, passo 9)"
+    ]

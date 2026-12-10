@@ -659,7 +659,11 @@ def _migrar(ambiente: Mapping[str, str], escrita: _Saida, papel_do_sistema: str)
         return CODIGO_OK
     except OperationalError as erro:
         log.error("banco_indisponivel erro=%s", type(erro.orig or erro).__name__)
-        escrita.linha("Banco de dados indisponível: confira VESPER_DATABASE_URL e se o Postgres está no ar")
+        # O psycopg não dá o SQLSTATE da recusa do login (medido): a mesma linha cobre os dois.
+        escrita.linha(
+            "Banco de dados indisponível ou login recusado: confira VESPER_DATABASE_URL e se o Postgres está "
+            "no ar. No primeiro deploy, confira o init do Postgres (runbook da produção, passo 9)"
+        )
         return CODIGO_FALHA
     except Exception as erro:  # noqa: BLE001 — última barreira do migrar
         _registrar_erro_inesperado(erro)

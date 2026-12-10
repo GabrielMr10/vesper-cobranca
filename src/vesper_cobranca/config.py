@@ -132,7 +132,7 @@ def ler_configuracao(ambiente: Mapping[str, str]) -> Configuracao:
     url_banco = _ler_url_banco(ambiente)
     chave = (ambiente.get("ASAAS_API_KEY") or "").strip()
     if not chave:
-        raise ConfiguracaoInvalida("ASAAS_API_KEY não definida")
+        raise ConfiguracaoInvalida("ASAAS_API_KEY não definida ou vazia (no painel, ponha o valor entre aspas simples)")
     _conferir_prefixo(chave, ambiente_lido)
     return Configuracao(
         ambiente=ambiente_lido,

@@ -196,7 +196,8 @@ API de outra máquina.
 2. Cole as seis linhas no editor de ambiente do serviço. O compose as usa por `${NOME}`
    ([compose do Easypanel][ep-compose]).
 3. Troque o valor de `ASAAS_API_KEY` pela chave de produção, **entre aspas simples**:
-   `ASAAS_API_KEY='$aact_prod_...'`. As outras linhas com `$` já vêm entre aspas simples.
+   `ASAAS_API_KEY='$aact_prod_...'`. As outras linhas com `$` já vêm entre aspas simples. Sem as
+   aspas, o Compose lê o `$` como variável e imprime a chave num aviso do log do deploy (passo 9).
 4. Ligue "Create .env file" ([compose do Easypanel][ep-compose]). Sem ele, não está documentado se
    a interpolação funciona (VÃO 2).
 5. Feche o terminal. As linhas não ficam em arquivo nenhum além do painel (ADR-0005).
@@ -216,6 +217,34 @@ deploy. Trocar depois é o giro dos segredos (VÃO 13).
 ## 9. Subir e conferir o endurecimento
 
 **Faça:** o deploy pelo painel.
+
+**Antes de tudo, no log do deploy:** um aviso `The "..." variable is not set` com um nome que
+começa com `aact_` quer dizer que a chave foi lida sem as aspas simples e saiu no log do painel. O
+sistema também a recusa, lembrando as aspas simples (`não é uma chave do Asaas` ou `não definida
+ou vazia`). Trate a chave como vazada: pare o serviço, gere uma chave nova no Asaas, ponha-a no
+editor **entre aspas simples** e faça o deploy de novo. A lista de IPs do passo 7 recusa a chave
+vazada fora da VPS ([whitelist de IPs][asaas-ip]); invalidar a antiga é o giro dos segredos
+(VÃO 13).
+
+**Se as migrações falharem no primeiro deploy:**
+1. Leia o log do `postgres`. `falta VESPER_DONO_VERIFICADOR` (ou `..._SISTEMA_...`) ou
+   `o verificador do dono ou do sistema não é SCRAM-SHA-256` quer dizer que o init parou no meio.
+   O `migracoes` mostra `Banco de dados indisponível ou login recusado`. Sem erro no init e com o
+   login recusado, os verificadores e as URLs não batem (uma linha colada sem as aspas simples,
+   por exemplo): o conserto é o mesmo.
+2. O init não roda de novo: a pasta de dados já existe, e o Postgres reinicia sem os papéis.
+   Consertar o editor e refazer o deploy não basta.
+3. Pare o serviço no painel, conserte as linhas do editor (passo 8) e apague o volume, que no
+   primeiro deploy ainda não tem dado nenhum:
+   ```sh
+   docker volume ls --filter name=dados_postgres --format '{{.Name}}'
+   docker volume rm <o nome que saiu>
+   ```
+   Se o `docker volume rm` disser que o volume está em uso, remova antes o contêiner parado:
+   `docker rm "$(docker ps -a --filter label=com.docker.compose.service=postgres --format '{{.Names}}')"`.
+4. Faça o deploy de novo e volte ao começo deste passo.
+
+Isso vale só para o primeiro deploy: depois que o `planejar` rodou, apagar o volume apaga o banco.
 
 **Confira no log do painel** (cada linha é um JSON; o nome está no campo `evento`):
 - `migracoes`: `migracao_concluida` e `permissoes_aplicadas`;
@@ -279,12 +308,14 @@ recusou o IP: confira a lista do passo 7. Nada é planejado com a consulta falha
 ## 11. Como desligar
 
 **Faça:** pare o serviço Compose no painel. Nada é enviado nesta parte, então não há o que
-desfazer. Não apague o volume `dados_postgres` sem querer apagar o banco.
+desfazer. Não apague o volume `dados_postgres` sem querer apagar o banco (a exceção é o init que
+falhou no primeiro deploy, passo 9).
 
 Se a chave do Asaas puder ter vazado: gere outra no Asaas, troque no editor de ambiente e faça
 o deploy de novo. O giro das senhas do banco é o VÃO 13.
 
 **Pare e registre o que viu** se aparecer:
+- `variable is not set` no log do deploy: a chave vazou (passo 9);
 - `planejar_agendado_sem_termino`: a rodada do dia começou e não terminou. Ela não é repetida
   sozinha (VÃO 15);
 - `erro_inesperado` em qualquer serviço;

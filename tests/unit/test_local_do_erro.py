@@ -25,7 +25,7 @@ def test_erro_levantado_no_proprio_projeto():
         ler_configuracao({"VESPER_AMBIENTE": "sandbox", "VESPER_DATABASE_URL": "postgresql+psycopg://u:SENHA@h/x"})
     assert local_do_erro(erro.value) == (
         "vesper_cobranca/config.py",
-        _linha("config.py", 'raise ConfiguracaoInvalida("ASAAS_API_KEY não definida")'),
+        _linha("config.py", 'raise ConfiguracaoInvalida("ASAAS_API_KEY não definida ou vazia'),
         "ler_configuracao",
     )
 

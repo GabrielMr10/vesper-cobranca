@@ -201,6 +201,17 @@ def test_exige_chave_e_banco(ambiente, falta):
         ler_configuracao(ambiente)
 
 
+@pytest.mark.parametrize("valor", ["", "   "], ids=["vazia", "so-espacos"])
+def test_chave_vazia_lembra_as_aspas_simples(valor):
+    """Sem aspas simples no painel, o Compose lê `$aact_...` como variável; quando o corpo todo
+    parece nome de variável, a chave chega vazia (Review Focus 1). A recusa lembra as aspas."""
+    with pytest.raises(ConfiguracaoInvalida) as recusa:
+        ler_configuracao({"VESPER_AMBIENTE": "producao", "VESPER_DATABASE_URL": BANCO, "ASAAS_API_KEY": valor})
+    mensagem = str(recusa.value)
+    assert "ASAAS_API_KEY" in mensagem
+    assert "aspas simples" in mensagem
+
+
 def test_segredo_nao_aparece_em_repr_str_nem_na_configuracao():
     cfg = ler_configuracao(_ambiente())
     textos = (repr(cfg), str(cfg), repr(cfg.asaas_chave), str(cfg.asaas_chave), f"{cfg.asaas_chave}")
