@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/mensagem_email.py b/src/vesper_cobranca/envio/mensagem_email.py
+index c619364..2c7ca93 100644
+--- a/src/vesper_cobranca/envio/mensagem_email.py
++++ b/src/vesper_cobranca/envio/mensagem_email.py
+@@ -34,7 +34,7 @@ class MensagemRecusada(ValueError):
+ 
+ 
+ def _message_id(remetente: str) -> str:
+-    return f"<{secrets.randbits(128):032x}@{dominio_do_endereco(remetente)}>"
++    return f"<{0:032x}@{dominio_do_endereco(remetente)}>"
+ 
+ 
+ def montar_mensagem(remetente: str, destino: str, assunto: str, corpo: str, agora: datetime) -> MensagemEmail:

@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..1f4dae3 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -277,9 +277,6 @@ def _processar(
+     except MensagemRecusada as erro:  # a segunda conferência; qualquer outro erro sobe
+         return Barrado(MENSAGEM_INVALIDA, erro.campo, True)
+ 
+-    if not dentro_da_janela(relogio.agora()):
+-        return FORA_DA_JANELA
+-
+     reserva = _reservar(
+         engine,
+         empresa_id,

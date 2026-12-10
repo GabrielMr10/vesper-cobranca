@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/modelos_email.py b/src/vesper_cobranca/envio/modelos_email.py
+index b9044b0..93928a3 100644
+--- a/src/vesper_cobranca/envio/modelos_email.py
++++ b/src/vesper_cobranca/envio/modelos_email.py
+@@ -102,8 +102,6 @@ def escolher_nome(nome: str) -> str | NomeGenerico:
+     Levanta `ParametroInvalido` (posição 1, sem o valor) quando a validação do WhatsApp recusa.
+     """
+     validar_parametro(1, nome)
+-    if len(nome) > LIMITE_DO_NOME:
+-        return NomeGenerico.LONGO
+     if _parece_link(unicodedata.normalize("NFKC", nome)):
+         return NomeGenerico.PARECE_LINK
+     return nome

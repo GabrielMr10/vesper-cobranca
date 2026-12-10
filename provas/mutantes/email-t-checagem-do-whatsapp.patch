@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/envio/portoes_email.py b/src/vesper_cobranca/envio/portoes_email.py
+index 1412fcf..6c5658b 100644
+--- a/src/vesper_cobranca/envio/portoes_email.py
++++ b/src/vesper_cobranca/envio/portoes_email.py
+@@ -61,7 +61,7 @@ def portao_checagem_email(decisao: Decisao, etapa: Etapa) -> Barrado | None:
+         return Barrado("etapa_mudou", decisao.detalhe, False)
+     if decisao.motivo is not None:
+         return Barrado(decisao.motivo.value, decisao.detalhe, decisao.falha)
+-    if LembreteDoDia(etapa, Canal.EMAIL) not in decisao.lembretes:
++    if LembreteDoDia(etapa, Canal.WHATSAPP) not in decisao.lembretes:
+         assert decisao.atual is not None  # sem motivo, a checagem sempre traz a cobrança atual
+         return Barrado("etapa_mudou", f"vencimento={decisao.atual.vencimento.isoformat()}", False)
+     return None

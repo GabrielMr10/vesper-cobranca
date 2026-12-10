@@ -1,0 +1,16 @@
+diff --git a/src/vesper_cobranca/envio/portoes_email.py b/src/vesper_cobranca/envio/portoes_email.py
+index 1412fcf..4e52b70 100644
+--- a/src/vesper_cobranca/envio/portoes_email.py
++++ b/src/vesper_cobranca/envio/portoes_email.py
+@@ -49,10 +49,7 @@ def portao_remetente(remetente: str | None) -> str | Barrado:
+     """O remetente configurado, normalizado. Ausente ou fora da regra barra, sem o valor."""
+     if not remetente:
+         return REMETENTE_NAO_CONFIGURADO
+-    normalizado = endereco_email(remetente)
+-    if normalizado is None:
+-        return REMETENTE_INVALIDO
+-    return normalizado
++    return remetente
+ 
+ 
+ def portao_checagem_email(decisao: Decisao, etapa: Etapa) -> Barrado | None:

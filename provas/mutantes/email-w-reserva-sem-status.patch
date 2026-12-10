@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/envio/orquestracao_email.py b/src/vesper_cobranca/envio/orquestracao_email.py
+index 85c1395..53706c8 100644
+--- a/src/vesper_cobranca/envio/orquestracao_email.py
++++ b/src/vesper_cobranca/envio/orquestracao_email.py
+@@ -355,7 +355,6 @@ def _reservar(
+             lembrete.id == lembrete_id,
+             lembrete.empresa_id == empresa_id,
+             lembrete.canal == Canal.EMAIL.value,
+-            lembrete.status == PLANEJADO,
+             lembrete.data_planejada == hoje,
+             cliente_autorizado,
+         )

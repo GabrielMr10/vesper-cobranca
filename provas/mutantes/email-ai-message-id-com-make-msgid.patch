@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/envio/mensagem_email.py b/src/vesper_cobranca/envio/mensagem_email.py
+index c619364..ae91504 100644
+--- a/src/vesper_cobranca/envio/mensagem_email.py
++++ b/src/vesper_cobranca/envio/mensagem_email.py
+@@ -52,6 +52,6 @@ def montar_mensagem(remetente: str, destino: str, assunto: str, corpo: str, agor
+     mensagem["To"] = destino
+     mensagem["Subject"] = assunto
+     mensagem["Date"] = email.utils.format_datetime(agora.astimezone(FUSO_SP))
+-    mensagem["Message-ID"] = _message_id(remetente)
++    mensagem["Message-ID"] = email.utils.make_msgid()
+     mensagem.set_content(corpo, subtype="plain", charset="utf-8", cte="quoted-printable")
+     return MensagemEmail(remetente, destino, mensagem.as_bytes())

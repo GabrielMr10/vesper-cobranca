@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/autorizacao_email.py b/src/vesper_cobranca/autorizacao_email.py
+index b4e1f33..aabe476 100644
+--- a/src/vesper_cobranca/autorizacao_email.py
++++ b/src/vesper_cobranca/autorizacao_email.py
+@@ -99,8 +99,6 @@ def autorizar_email(
+         digitado = endereco_email(email_digitado)
+         if digitado is None:
+             raise _recusar(asaas_id, MotivoRecusaEmail.DIGITADO_INVALIDO)
+-        if digitado != do_banco:
+-            raise _recusar(asaas_id, MotivoRecusaEmail.EMAIL_DIFERENTE)
+ 
+         if linha.autorizado_email and linha.autorizado_email_endereco == digitado:
+             resultado = ResultadoAutorizacaoEmail(asaas_id, SituacaoEmail.MESMO_ENDERECO, linha.autorizado_email_em)
