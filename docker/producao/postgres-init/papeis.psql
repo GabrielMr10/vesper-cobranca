@@ -1,0 +1,38 @@
+-- Papéis do Vesper Cobrança em produção. Roda uma vez, no primeiro init da imagem oficial do
+-- Postgres (pasta de dados vazia), pelo 01-papeis.sh, conectado ao banco da aplicação como o
+-- superusuário. A extensão .psql faz o entrypoint ignorar este arquivo: só o .sh o roda.
+--
+-- Variáveis (psql -v): banco, dono, sistema, verificador_dono e verificador_sistema. Cada valor
+-- entra citado: :'nome' como texto e :"nome" como identificador. Nenhum comando de barra.
+--
+-- Os verificadores são SCRAM-SHA-256, gerados por `vesper-cobranca segredos-do-banco`. O
+-- Postgres guarda um verificador como veio; um texto qualquer viraria a senha. Por isso a
+-- primeira consulta recusa o que não começa com SCRAM-SHA-256$ (o erro mostra só a frase).
+SELECT CAST(
+    CASE
+        WHEN :'verificador_dono' LIKE 'SCRAM-SHA-256$%' AND :'verificador_sistema' LIKE 'SCRAM-SHA-256$%'
+        THEN '1'
+        ELSE 'o verificador do dono ou do sistema não é SCRAM-SHA-256'
+    END AS integer
+);
+
+-- O dono: das migrações. Sem superusuário, sem criar banco nem papel.
+CREATE ROLE :"dono" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+    PASSWORD :'verificador_dono';
+-- O sistema: o planejar, as autorizações e o agendador. Só o que a lista medida concede.
+CREATE ROLE :"sistema" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+    PASSWORD :'verificador_sistema';
+
+-- O dono do banco é dono do esquema public (pg_database_owner).
+ALTER DATABASE :"banco" OWNER TO :"dono";
+
+-- O PUBLIC tem CONNECT e TEMPORARY no banco por padrão: sai tudo, e o sistema ganha só o CONNECT.
+REVOKE ALL ON DATABASE :"banco" FROM PUBLIC;
+GRANT CONNECT ON DATABASE :"banco" TO :"sistema";
+
+-- No esquema public, o sistema só usa: não cria tabela, função nem tipo.
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO :"sistema";
+
+-- Nenhum papel sem superusuário entra nos bancos de manutenção.
+REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;

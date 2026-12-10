@@ -118,3 +118,21 @@ def test_ambiente_so_e_lido_no_cli():
         if _le_ambiente(ast.parse(p.read_text(encoding="utf-8")))
     }
     assert leem == {"vesper_cobranca/cli.py"}
+
+
+def test_migrar_le_so_ambiente_e_url():
+    import io
+
+    from vesper_cobranca.cli import CODIGO_USO, main
+
+    ambiente = AmbienteEspiao(
+        {
+            "VESPER_AMBIENTE": "producao",
+            "VESPER_DATABASE_URL": "nao-e-uma-url",  # ArgumentError: recusa sem abrir rede
+            "ASAAS_API_KEY": "nao-lida",
+            "ASAAS_BASE_URL": "nao-lida",
+            "VESPER_EMAIL_REMETENTE": "nao-lida",
+        }
+    )
+    assert main(["migrar"], ambiente=ambiente, saida=io.StringIO()) == CODIGO_USO
+    assert ambiente.lidas == {"VESPER_AMBIENTE", "VESPER_DATABASE_URL"}

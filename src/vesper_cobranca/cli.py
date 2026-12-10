@@ -8,7 +8,9 @@
 - `autorizar-email <id>` e `revogar-email <id>`: autorização de e-mail do cliente, presa ao
   endereço;
 - `segredos-do-banco`: sorteia as senhas do banco de produção e imprime as linhas para o painel.
-  Roda na máquina do operador, só com `VESPER_AMBIENTE=sandbox`, e não lê mais nada.
+  Roda na máquina do operador, só com `VESPER_AMBIENTE=sandbox`, e não lê mais nada;
+- `migrar`: em produção, o passo à parte das migrações, como o papel dono. Aplica o Alembic e
+  concede ao papel do sistema só a lista medida. Lê só `VESPER_AMBIENTE` e `VESPER_DATABASE_URL`.
 
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
 banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado; no
@@ -39,6 +41,9 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 import httpx
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
 from dotenv import find_dotenv, load_dotenv
 from sqlalchemy.exc import ArgumentError, OperationalError
 
@@ -60,8 +65,16 @@ from vesper_cobranca.autorizacao_email import (
     conferir_cliente_para_autorizar_email,
     revogar_email,
 )
-from vesper_cobranca.config import Ambiente, ConfiguracaoInvalida, Modo, ler_configuracao, modo_de_saida
+from vesper_cobranca.config import (
+    Ambiente,
+    ConfiguracaoInvalida,
+    Modo,
+    ler_configuracao,
+    ler_configuracao_do_banco,
+    modo_de_saida,
+)
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
+from vesper_cobranca.db.permissoes import PAPEL_DO_SISTEMA, PERMISSOES, aplicar_permissoes
 from vesper_cobranca.db.scram import SegredosDoBanco, linhas_para_o_painel, sortear_segredos
 from vesper_cobranca.db.sessao import criar_engine
 from vesper_cobranca.dinheiro import formatar_reais
@@ -223,6 +236,13 @@ def _analisador() -> _Argumentos:
         subcomando = comandos.add_parser(nome, help=ajuda, description=ajuda[0].upper() + ajuda[1:] + ".")
         subcomando.add_argument("asaas_id", help="id do cliente no Asaas (ex.: cus_000005219613)")
     comandos.add_parser(
+        "migrar",
+        help="aplica as migrações como o papel dono e concede ao papel do sistema só o medido",
+        description="Passo à parte das migrações em produção: roda o Alembic com o alembic.ini da "
+        "pasta atual, como o papel dono (recusa o superusuário e o papel do sistema), e concede ao "
+        "papel do sistema só a lista medida de permissões.",
+    )
+    comandos.add_parser(
         "segredos-do-banco",
         help="sorteia as senhas do banco de produção e imprime as linhas para o painel",
         description="Sorteia as três senhas do banco de produção (256 bits cada) e imprime as linhas "
@@ -275,10 +295,12 @@ def main(
     ler_celular: Callable[[], str] | None = None,
     ler_email: Callable[[], str] | None = None,
     sortear: Callable[[], SegredosDoBanco] | None = None,
+    papel_do_sistema: str = PAPEL_DO_SISTEMA,
 ) -> int:
-    """`ler_celular` e `ler_email` existem só para os testes injetarem o que o operador digitaria,
-    e `sortear`, o sorteio dos segredos do banco. O ponto de entrada real (`executar`) nunca os
-    passa: celular e e-mail são sempre lidos do terminal, sem eco."""
+    """`ler_celular` e `ler_email` existem só para os testes injetarem o que o operador digitaria;
+    `sortear`, o sorteio dos segredos do banco; `papel_do_sistema`, o papel de teste do `migrar`.
+    O ponto de entrada real (`executar`) nunca os passa: celular e e-mail são sempre lidos do
+    terminal, sem eco."""
     lido: Mapping[str, str] = os.environ if ambiente is None else ambiente
     relogio_em_uso: Relogio = RelogioDoSistema() if relogio is None else relogio
     # O formato vem antes de tudo, até do erro de uso: em produção nada sai em texto.
@@ -298,6 +320,9 @@ def main(
     if comando == "segredos-do-banco":
         # Antes de qualquer configuração: o comando lê só VESPER_AMBIENTE (pelo modo).
         return _segredos_do_banco(escrita, sortear_segredos if sortear is None else sortear)
+    if comando == "migrar":
+        # Antes da configuração completa: o migrar não lê a chave do Asaas.
+        return _migrar(lido, escrita, papel_do_sistema)
 
     if comando == "enviar":
         escrita.linha(CABECALHO_ENVIO_FALSO)
@@ -474,15 +499,7 @@ def main(
         )
         return CODIGO_FALHA
     except Exception as erro:  # noqa: BLE001 — última barreira
-        # Sem traceback nem str(erro): a mensagem pode conter dados de clientes.
-        arquivo, linha, funcao = local_do_erro(erro) or ("desconhecido", 0, "desconhecido")
-        log.error(
-            "erro_inesperado tipo=%s arquivo=%s linha=%d funcao=%s",
-            type(erro).__name__,
-            arquivo,
-            linha,
-            funcao,
-        )
+        _registrar_erro_inesperado(erro)
         consequencia = (
             "o que já foi enviado está registrado na tabela envios"
             if comando == "enviar"
@@ -531,6 +548,72 @@ def _erro_no_canal(canal: str, erro: Exception, escrita: _Saida) -> None:
         f"Erro inesperado no canal {nome} ({type(erro).__name__}): canal interrompido; o que já foi "
         "enviado está registrado na tabela envios",
     )
+
+
+def _registrar_erro_inesperado(erro: BaseException) -> None:
+    """Sem traceback nem str(erro): a mensagem pode conter dados de clientes ou da conexão. Só o
+    tipo e o lugar (arquivo, linha, função) no código do projeto."""
+    arquivo, linha, funcao = local_do_erro(erro) or ("desconhecido", 0, "desconhecido")
+    log.error(
+        "erro_inesperado tipo=%s arquivo=%s linha=%d funcao=%s",
+        type(erro).__name__,
+        arquivo,
+        linha,
+        funcao,
+    )
+
+
+def _migrar(ambiente: Mapping[str, str], escrita: _Saida, papel_do_sistema: str) -> int:
+    """O passo das migrações: só como o dono, e só se o papel do sistema existe."""
+    try:
+        configuracao = ler_configuracao_do_banco(ambiente)
+        engine = criar_engine(configuracao.url_banco)
+    except ConfiguracaoInvalida as erro:
+        escrita.linha(f"Configuração inválida: {erro}")
+        return CODIGO_USO
+    except ArgumentError:
+        escrita.linha("Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida")
+        return CODIGO_USO
+    try:
+        with engine.connect() as conexao:
+            papel, superusuario = conexao.execute(
+                sa.text("SELECT current_user, rolsuper FROM pg_roles WHERE rolname = current_user")
+            ).one()
+            sistema_existe = conexao.execute(
+                sa.text("SELECT count(*) FROM pg_roles WHERE rolname = :papel"), {"papel": papel_do_sistema}
+            ).scalar_one()
+        if superusuario or papel == papel_do_sistema:
+            quem = "superusuário" if superusuario else "o papel do sistema"
+            log.warning("migrar_recusado papel=%s", "superusuario" if superusuario else "sistema")
+            escrita.linha(f"migrar recusado: rode como o dono (VESPER_DONO_URL), não como {quem}. Nada foi migrado")
+            return CODIGO_USO
+        if not sistema_existe:
+            log.error("papel_do_sistema_ausente papel=%s", papel_do_sistema)
+            escrita.linha(
+                f"O papel do sistema {papel_do_sistema} não existe no banco: confira o init do Postgres. "
+                "Nada foi migrado"
+            )
+            return CODIGO_FALHA
+        alembic = Config("alembic.ini")  # o da pasta atual: /app na imagem
+        alembic.set_main_option("sqlalchemy.url", configuracao.url_banco.replace("%", "%%"))
+        command.upgrade(alembic, "head")
+        with engine.begin() as conexao:
+            revisao = conexao.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one()
+            log.info("migracao_concluida revisao=%s", revisao)
+            aplicar_permissoes(conexao, papel_do_sistema)
+        log.info("permissoes_aplicadas papel=%s tabelas=%d", papel_do_sistema, len(PERMISSOES))
+        escrita.linha(f"Migrações aplicadas até {revisao}; permissões do papel {papel_do_sistema} concedidas")
+        return CODIGO_OK
+    except OperationalError as erro:
+        log.error("banco_indisponivel erro=%s", type(erro.orig or erro).__name__)
+        escrita.linha("Banco de dados indisponível: confira VESPER_DATABASE_URL e se o Postgres está no ar")
+        return CODIGO_FALHA
+    except Exception as erro:  # noqa: BLE001 — última barreira do migrar
+        _registrar_erro_inesperado(erro)
+        escrita.linha(f"Erro inesperado ({type(erro).__name__}): migração interrompida")
+        return CODIGO_FALHA
+    finally:
+        engine.dispose()
 
 
 def _segredos_do_banco(escrita: _Saida, sortear: Callable[[], SegredosDoBanco]) -> int:
