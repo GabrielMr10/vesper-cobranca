@@ -15,8 +15,8 @@ Para cada mutante em provas/mutantes/<nome>.patch:
   5. `git apply -R` (sempre, em `finally`), e roda os testes de novo: TÊM de passar (verde).
 Cada execução de teste roda com bytecode novo: PYTHONPYCACHEPREFIX numa pasta nova e vazia, apagada
 no fim, e PYTHONDONTWRITEBYTECODE=1. Sem isso, o Python reaproveitaria o .pyc de uma fonte com o
-mesmo tamanho e a mesma hora de modificação (em segundos), e um mutante como o 254 → 255, aplicado
-no mesmo segundo da restauração anterior, rodaria o código velho.
+mesmo tamanho e a mesma hora de modificação (em segundos): um mutante como o 254 → 255, aplicado ou
+desfeito no mesmo segundo da versão anterior, faria o teste rodar o código da outra versão.
 Saídas completas em provas/saidas/<nome>-vermelho.txt e <nome>-verde.txt; resumo em
 provas/saidas/resumo.txt. Cada caractere barrado (exceto tab e quebra de linha) é gravado como
 escape (`\\u001b`): a guarda do repositório recusa caractere invisível literal em arquivo
@@ -881,8 +881,11 @@ def _pytest(alvo: str, sintomas: Sequence[str] = ()) -> tuple[int, str, list[dic
     with tempfile.TemporaryDirectory() as pasta:
         arquivo_de_falhas = Path(pasta) / "falhas.jsonl"
         # Bytecode novo a cada execução: o Python aceita o .pyc de uma fonte com o mesmo tamanho e
-        # a mesma hora de modificação (em segundos), e um mutante de mesmo tamanho aplicado no mesmo
-        # segundo da restauração anterior rodaria o código velho. A pasta é apagada no fim.
+        # a mesma hora de modificação (em segundos), e duas versões de mesmo tamanho gravadas no
+        # mesmo segundo (o mutante e a restauração, nos dois sentidos) fariam o teste rodar o código
+        # da outra. Quem corrige é o prefixo novo. O PYTHONDONTWRITEBYTECODE mantém a pasta vazia
+        # (sem ele, cada execução gravaria centenas de .pyc só para apagar no fim) e protege se um
+        # dia o prefixo for compartilhado. A pasta é apagada no fim.
         cache_de_bytecode = Path(pasta) / "pycache"
         cache_de_bytecode.mkdir()
         rodada = subprocess.run(

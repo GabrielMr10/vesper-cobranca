@@ -193,14 +193,17 @@ def test_saida_gravada_escapa_caractere_barrado():
 
 def test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora(tmp_path, monkeypatch):
     """O Python reaproveita o .pyc quando a fonte tem o mesmo tamanho e a mesma hora de modificação,
-    contada em segundos. Um mutante que troca 254 por 255, aplicado no mesmo segundo da restauração
-    anterior, rodaria o código velho. Cada execução de teste da P1 usa um cache de bytecode novo."""
+    contada em segundos: duas versões de mesmo tamanho gravadas no mesmo segundo (um mutante que troca
+    254 por 255 e a restauração) fariam o teste rodar o código da outra. Cada execução de teste da P1
+    usa um cache de bytecode novo."""
     # Na própria P1 este teste roda numa execução que já tem as duas variáveis, postas pelo
     # rodar_provas.py de antes do mutante. Sem limpá-las, o pytest de dentro herdaria o prefixo novo
     # e o mutante que desfaz a correção passaria; e o controle abaixo veria 255 e quebraria sempre.
     for variavel in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX"):
         monkeypatch.delenv(variavel, raising=False)
     (tmp_path / "pytest.ini").write_bytes(b"[pytest]\n")  # o pytest de dentro fica nesta pasta
+    # O nome não pode ser test_*.py nem conftest.py: o pytest reescreveria o módulo e conferiria o
+    # .pyc pelo hash, e este teste passaria mesmo sem a correção.
     modulo = tmp_path / "modulo_da_prova_do_bytecode.py"
     teste = tmp_path / "test_prova_do_bytecode.py"
     teste.write_bytes(
@@ -219,14 +222,17 @@ def test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora(
     modulo.write_bytes(b"VALOR = 255\n")  # mesmo tamanho
     os.utime(modulo, (hora, hora))  # mesma hora
 
-    # Sem a correção, o Python roda o código velho.
+    # Sem a correção, o Python roda o código velho. Sem check=True: o erro do subprocesso traria o
+    # caminho de tmp_path para as saídas da P1; a asserção sobre a saída já falha sozinha.
     importa = "import sys; sys.path.insert(0, sys.argv[1]); import modulo_da_prova_do_bytecode as m; print(m.VALOR)"
-    velho = subprocess.run(
-        [sys.executable, "-c", importa, str(tmp_path)], capture_output=True, text=True, check=True
-    )
+    velho = subprocess.run([sys.executable, "-c", importa, str(tmp_path)], capture_output=True, text=True)
     assert velho.stdout.strip() == "254"
 
-    # Só as mensagens das falhas: o texto inteiro traria o caminho de tmp_path para as saídas da P1.
+    # Só o nodeid (relativo a tmp_path), a fase, o tipo e a mensagem de cada falha: o texto inteiro
+    # traria o caminho de tmp_path para as saídas da P1.
     codigo, _, falhas = _pytest(str(teste))
-    mensagens = "\n".join(str(falha.get("mensagem")) for falha in falhas)
-    assert codigo == 0, f"a P1 rodou o bytecode velho (código {codigo}):\n{mensagens}"
+    resumo = "\n".join(
+        f"{falha.get('nodeid')} ({falha.get('fase')}, {falha.get('tipo')}): {falha.get('mensagem')}"
+        for falha in falhas
+    )
+    assert codigo == 0, f"o pytest de dentro saiu com {codigo} (254 = rodou o .pyc do código velho):\n{resumo}"
