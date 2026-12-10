@@ -1,0 +1,6 @@
+MUTANTE p1-bytecode-velho DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/unit/test_rodar_provas.py::test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 1.80s
+

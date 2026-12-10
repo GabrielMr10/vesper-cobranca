@@ -32,11 +32,11 @@ INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envi
 INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:156 envio_email_concluido hoje=2026-03-10 enviados=1 nao_enviados=1 falha=False
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio_email.py::test_relatorio_e_log_sem_email
-1 failed in 0.44s
+1 failed in 1.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.33s
+1 passed in 0.83s
 

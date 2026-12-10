@@ -13,6 +13,10 @@ Para cada mutante em provas/mutantes/<nome>.patch:
      registradas pelo plugin provas/coletor_de_falhas.py;
   4. roda os `verdes_com_mutante`, se houver: TÊM de passar mesmo com o bug;
   5. `git apply -R` (sempre, em `finally`), e roda os testes de novo: TÊM de passar (verde).
+Cada execução de teste roda com bytecode novo: PYTHONPYCACHEPREFIX numa pasta nova e vazia, apagada
+no fim, e PYTHONDONTWRITEBYTECODE=1. Sem isso, o Python reaproveitaria o .pyc de uma fonte com o
+mesmo tamanho e a mesma hora de modificação (em segundos): um mutante como o 254 → 255, aplicado ou
+desfeito no mesmo segundo da versão anterior, faria o teste rodar o código da outra versão.
 Saídas completas em provas/saidas/<nome>-vermelho.txt e <nome>-verde.txt; resumo em
 provas/saidas/resumo.txt. Cada caractere barrado (exceto tab e quebra de linha) é gravado como
 escape (`\\u001b`): a guarda do repositório recusa caractere invisível literal em arquivo
@@ -81,6 +85,8 @@ PORTOES_EMAIL = "tests/unit/test_portoes_email.py"
 MODELOS_EMAIL = "tests/unit/test_modelos_email.py"
 MENSAGEM_EMAIL = "tests/unit/test_mensagem_email.py"
 EMAIL_ENVIADO = "Left contains one more item: MensagemEmail()"  # o enviador falso foi chamado
+# PR do bytecode velho.
+RODAR_PROVAS = "tests/unit/test_rodar_provas.py"
 
 
 
@@ -819,6 +825,13 @@ MUTANTES: dict[str, Mutante] = {
         ("DID NOT RAISE MensagemRecusada",),  # a biblioteca email aceita a lista no To
         verdes_com_mutante=(f"{MENSAGEM_EMAIL}::test_montagem_recusa_assunto_fora_do_ascii[acento]",),
     ),
+    # PR do bytecode velho: o próprio executor. Tirar só o PYTHONDONTWRITEBYTECODE sobrevive (o
+    # prefixo novo já basta); quem corrige é o prefixo, e o mutante tira os dois.
+    "p1-bytecode-velho": Mutante(
+        "a P1 roda os testes com o cache de bytecode de sempre (sem prefixo novo e gravando .pyc)",
+        (f"{RODAR_PROVAS}::test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora",),
+        ("assert 254 == 255",),  # o pytest de dentro rodou o .pyc do código velho
+    ),
 }
 
 
@@ -867,6 +880,14 @@ def _pytest(alvo: str, sintomas: Sequence[str] = ()) -> tuple[int, str, list[dic
     ]  # fmt: skip
     with tempfile.TemporaryDirectory() as pasta:
         arquivo_de_falhas = Path(pasta) / "falhas.jsonl"
+        # Bytecode novo a cada execução: o Python aceita o .pyc de uma fonte com o mesmo tamanho e
+        # a mesma hora de modificação (em segundos), e duas versões de mesmo tamanho gravadas no
+        # mesmo segundo (o mutante e a restauração, nos dois sentidos) fariam o teste rodar o código
+        # da outra. Quem corrige é o prefixo novo. O PYTHONDONTWRITEBYTECODE mantém a pasta vazia
+        # (sem ele, cada execução gravaria centenas de .pyc só para apagar no fim) e protege se um
+        # dia o prefixo for compartilhado. A pasta é apagada no fim.
+        cache_de_bytecode = Path(pasta) / "pycache"
+        cache_de_bytecode.mkdir()
         rodada = subprocess.run(
             comando,
             cwd=RAIZ,
@@ -874,7 +895,12 @@ def _pytest(alvo: str, sintomas: Sequence[str] = ()) -> tuple[int, str, list[dic
             text=True,
             encoding="utf-8",
             errors="replace",
-            env={**os.environ, "PROVA_FALHAS": str(arquivo_de_falhas)},
+            env={
+                **os.environ,
+                "PROVA_FALHAS": str(arquivo_de_falhas),
+                "PYTHONDONTWRITEBYTECODE": "1",
+                "PYTHONPYCACHEPREFIX": str(cache_de_bytecode),
+            },
         )
         falhas: list[dict[str, object]] = (
             [json.loads(linha) for linha in arquivo_de_falhas.read_text(encoding="utf-8").splitlines()]

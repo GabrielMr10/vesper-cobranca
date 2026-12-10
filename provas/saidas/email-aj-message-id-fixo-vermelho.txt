@@ -12,11 +12,11 @@ tests\unit\test_mensagem_email.py:134: in test_dois_envios_tem_message_id_difere
 E   AssertionError: assert '<00000000000000000000000000000000@vesper.example>' != '<00000000000000000000000000000000@vesper.example>'
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_dois_envios_tem_message_id_diferentes
-1 failed in 0.10s
+1 failed in 0.18s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_message_id_no_formato
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.12s
 

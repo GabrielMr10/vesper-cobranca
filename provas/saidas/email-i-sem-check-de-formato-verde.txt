@@ -2,10 +2,10 @@ MUTANTE email-i-sem-check-de-formato DESFEITO: os mesmos testes TÊM de PASSAR =
 $ pytest tests/integracao/test_migracao_0004.py::test_endereco_fora_do_formato_e_recusado[dominio_maiusculo]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.32s
+1 passed in 0.59s
 
 $ pytest tests/integracao/test_migracao_0004.py::test_estado_incoerente_e_recusado[flag_sem_endereco]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.27s
+1 passed in 0.61s
 

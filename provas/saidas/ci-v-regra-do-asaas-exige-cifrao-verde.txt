@@ -2,10 +2,10 @@ MUTANTE ci-v-regra-do-asaas-exige-cifrao DESFEITO: os mesmos testes TÊM de PASS
 $ pytest tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox_sem_cifrao]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.03s
+1 passed in 0.06s
 
 $ pytest tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.03s
+1 passed in 0.07s
 

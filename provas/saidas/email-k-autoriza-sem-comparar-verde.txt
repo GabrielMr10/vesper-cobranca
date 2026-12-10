@@ -2,10 +2,10 @@ MUTANTE email-k-autoriza-sem-comparar DESFEITO: os mesmos testes TÊM de PASSAR 
 $ pytest tests/integracao/test_autorizacao_email.py::test_email_diferente_e_recusado
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.35s
+1 passed in 0.72s
 
 $ pytest tests/integracao/test_autorizacao_email.py::test_mesmo_endereco_mantem_a_data
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.48s
+1 passed in 0.70s
 

@@ -13,11 +13,11 @@ E   AssertionError: docker-compose.yml: imagem sem tag e digest: postgres:17.12
 E   assert not ['postgres:17.12']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_imagens_fixadas.py::test_compose_so_tem_imagem_por_digest
-1 failed in 0.11s
+1 failed in 0.15s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_imagens_fixadas.py::test_dockerfile_so_tem_imagem_por_digest
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.10s
 

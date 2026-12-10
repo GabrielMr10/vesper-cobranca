@@ -17,11 +17,11 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio_email.py::test_link_ausente_ou_fora_do_dominio_nao_envia[outro_host]
-1 failed in 0.57s
+1 failed in 1.17s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_portoes.py::test_portao_link
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.07s
 

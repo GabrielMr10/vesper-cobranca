@@ -409,5 +409,5 @@ FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_na
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[47]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[48]
 FAILED tests/integracao/test_concorrencia.py::test_duas_execucoes_simultaneas_nao_duplicam[49]
-50 failed in 5.63s
+50 failed in 6.68s
 

@@ -13,11 +13,11 @@ E   AssertionError: sem confer�ncia: action actions/checkout v7.0.1 3d3c42e5aa
 E   assert not ['action actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b2']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_cadeia_conferida.py::test_tudo_o_que_esta_fixado_esta_na_conferencia
-1 failed in 0.21s
+1 failed in 0.22s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.09s
 

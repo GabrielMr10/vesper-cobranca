@@ -13,11 +13,11 @@ E   AssertionError: ci.yml: checkout sem persist-credentials: false (job testes,
 E   assert not ['ci.yml: checkout sem persist-credentials: false (job testes, passo 1)']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[checkout_sem_credencial]
-1 failed in 0.12s
+1 failed in 0.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.06s
+1 passed in 0.09s
 

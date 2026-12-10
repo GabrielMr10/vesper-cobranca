@@ -20,5 +20,5 @@ FAILED tests/unit/test_endereco.py::test_endereco_recusado[total_255] - Asser...
 $ pytest tests/unit/test_endereco.py::test_endereco_aceito[total_254]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.03s
+1 passed in 0.04s
 

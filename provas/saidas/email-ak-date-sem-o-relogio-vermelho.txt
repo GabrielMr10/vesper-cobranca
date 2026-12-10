@@ -9,25 +9,25 @@ FF                                                                       [100%]
 _______________________ test_date_vem_do_relogio[marco] _______________________
 tests\unit\test_mensagem_email.py:83: in test_date_vem_do_relogio
     assert _ler(_montar(agora=agora))["Date"] == esperado
-E   AssertionError: assert 'Thu, 10 Dec ...0:17:57 -0300' == 'Tue, 10 Mar ...2:00:00 -0300'
+E   AssertionError: assert 'Thu, 10 Dec ...4:50:31 -0300' == 'Tue, 10 Mar ...2:00:00 -0300'
 E     
 E     - Tue, 10 Mar 2026 12:00:00 -0300
-E     + Thu, 10 Dec 2026 00:17:57 -0300
+E     + Thu, 10 Dec 2026 14:50:31 -0300
 _______________________ test_date_vem_do_relogio[julho] _______________________
 tests\unit\test_mensagem_email.py:83: in test_date_vem_do_relogio
     assert _ler(_montar(agora=agora))["Date"] == esperado
-E   AssertionError: assert 'Thu, 10 Dec ...0:17:57 -0300' == 'Wed, 01 Jul ...0:30:00 -0300'
+E   AssertionError: assert 'Thu, 10 Dec ...4:50:31 -0300' == 'Wed, 01 Jul ...0:30:00 -0300'
 E     
 E     - Wed, 01 Jul 2026 20:30:00 -0300
-E     + Thu, 10 Dec 2026 00:17:57 -0300
+E     + Thu, 10 Dec 2026 14:50:31 -0300
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_date_vem_do_relogio[marco] - A...
 FAILED tests/unit/test_mensagem_email.py::test_date_vem_do_relogio[julho] - A...
-2 failed in 0.15s
+2 failed in 0.21s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_message_id_no_formato
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.12s
 

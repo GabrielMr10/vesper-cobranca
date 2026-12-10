@@ -7,5 +7,5 @@ $ pytest tests/ci/test_auditar.py::test_relatorio_incompleto_reprova
 $ pytest tests/ci/test_auditar.py::test_pacote_pulado_reprova
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.04s
+1 passed in 0.05s
 

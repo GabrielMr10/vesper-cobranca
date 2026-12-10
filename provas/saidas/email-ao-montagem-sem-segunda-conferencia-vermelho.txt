@@ -13,11 +13,11 @@ tests\unit\test_mensagem_email.py:194: in test_montagem_recusa_endereco_nao_norm
 E   Failed: DID NOT RAISE MensagemRecusada
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_montagem_recusa_endereco_nao_normalizado[destino-lista_virgula]
-1 failed in 0.19s
+1 failed in 0.18s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_montagem_recusa_assunto_fora_do_ascii[acento]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.11s
 
