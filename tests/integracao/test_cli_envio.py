@@ -23,6 +23,7 @@ from tests.integracao.id_no_banco import (
     trocar_id_da_cobranca,
 )
 from tests.textos_externos import IDS_FORA_DO_ASCII, MALICIOSOS, linhas_com_barrado
+from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
 from vesper_cobranca import cli
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
@@ -36,15 +37,16 @@ CABECALHO = "ENVIO FALSO — nenhuma mensagem saiu"
 TELEFONE = "11911112222"
 EMAIL_ANA = "ana@example.com"
 OUTRO_TELEFONE = "11988887777"
-CANARIO = "CANARIO-chave-asaas-7f3e"
+CHAVE = chave_falsa("sandbox")
+CANARIO = chave_falsa("sandbox")  # o mesmo valor: o nome diz o papel no teste
 RODAPE = (
     "    Se já pagou, desconsidere esta mensagem. Dúvidas ou para não receber estes lembretes, "
     "fale com a Vesper pelo [contato]."
 )
 
 
-def _ambiente(url_banco: str, chave: str = "chave-de-teste", remetente: str | None = None) -> dict[str, str]:
-    ambiente = {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": chave}
+def _ambiente(url_banco: str, chave: str = CHAVE, remetente: str | None = None) -> dict[str, str]:
+    ambiente = ambiente_de_teste(url_banco, ASAAS_API_KEY=chave)
     if remetente is not None:
         ambiente["VESPER_EMAIL_REMETENTE"] = remetente
     return ambiente
@@ -63,7 +65,7 @@ def _rodar_cru(
     relogio=None,
     enviador=None,
     enviador_email=None,
-    chave="chave-de-teste",
+    chave=CHAVE,
     celular=TELEFONE,
     email=EMAIL_ANA,
     remetente=None,
@@ -91,7 +93,7 @@ def _fake(*cobrancas: str) -> FakeAsaas:
     return fake
 
 
-def _preparar(url_banco, *cobrancas, autorizar=True, autorizar_email=False, chave="chave-de-teste") -> FakeAsaas:
+def _preparar(url_banco, *cobrancas, autorizar=True, autorizar_email=False, chave=CHAVE) -> FakeAsaas:
     fake = _fake(*cobrancas)
     assert _rodar(url_banco, fake, "planejar", chave=chave)[0] == CODIGO_OK
     if autorizar:
@@ -469,8 +471,8 @@ def test_chave_nao_aparece_na_saida_do_enviar(banco, url_banco, capsys, caplog):
 
     assert codigo == CODIGO_FALHA
     capturado = capsys.readouterr()
-    for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
-        assert CANARIO not in texto
+    vazou = any(CANARIO in texto for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text))
+    assert not vazou, "a chave apareceu na saída, no stderr ou no log"
 
 
 def _linha_antiga(

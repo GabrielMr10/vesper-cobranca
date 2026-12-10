@@ -15,6 +15,7 @@ from tests.fakes.relogio import RelogioFixo
 from tests.ids_externos import CASOS, MARCADOR, fora_do_formato
 from tests.integracao.id_no_banco import consultas_de_cobranca
 from tests.textos_externos import LEGITIMOS, MALICIOSOS, linhas_com_barrado
+from tests.fakes.ambiente import ambiente_de_teste
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 
 HOJE = date(2026, 3, 10)
@@ -22,7 +23,7 @@ AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
 
 
 def _ambiente(url_banco: str, **extras: str) -> dict[str, str]:
-    return {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": "chave-de-teste", **extras}
+    return ambiente_de_teste(url_banco, **extras)
 
 
 def _rodar(url_banco: str, fake: FakeAsaas, argv=("planejar",), instante=AGORA, **ambiente):

@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 
 import pytest
 
+from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
 from vesper_cobranca.asaas.api import ApiAsaas
@@ -14,7 +15,8 @@ from vesper_cobranca.asaas.erros import FalhaAsaas
 from vesper_cobranca.cli import main
 from vesper_cobranca.config import ConfiguracaoInvalida, Segredo, URL_SANDBOX, ler_configuracao
 
-CANARIO = "CANARIO-chave-asaas-7f3e"
+# A chave falsa casa com a regra do Asaas do gitleaks: só entra em `assert` como booleano.
+CANARIO = chave_falsa("sandbox")
 HOJE = date(2026, 3, 10)
 AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)
 
@@ -38,8 +40,8 @@ CENARIOS = {
 
 
 def _sem_canario(*textos: str) -> None:
-    for texto in textos:
-        assert CANARIO not in texto
+    vazou = any(CANARIO in texto for texto in textos)
+    assert not vazou, "a chave apareceu num dos textos"
 
 
 @pytest.mark.parametrize("cenario", sorted(CENARIOS))
@@ -51,7 +53,7 @@ def test_chave_nunca_aparece_em_log_nem_saida(banco, url_banco, capsys, caplog, 
 
     main(
         ["planejar"],
-        ambiente={"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": CANARIO},
+        ambiente=ambiente_de_teste(url_banco, ASAAS_API_KEY=CANARIO),
         relogio=RelogioFixo(AGORA),
         transporte=fake.transporte(),
         saida=saida,
@@ -62,7 +64,8 @@ def test_chave_nunca_aparece_em_log_nem_saida(banco, url_banco, capsys, caplog, 
     _sem_canario(*(str(registro.args) for registro in caplog.records))
     # O teste não é vazio: a chave de fato foi enviada ao Asaas (no cabeçalho, nunca na URL).
     assert fake.requisicoes
-    assert {r.headers["access_token"] for r in fake.requisicoes} == {CANARIO}
+    so_a_chave = all(r.headers["access_token"] == CANARIO for r in fake.requisicoes)
+    assert so_a_chave, "alguma requisição saiu sem a chave no cabeçalho"
     _sem_canario(*(str(r.url) for r in fake.requisicoes))
 
 
@@ -89,12 +92,14 @@ def test_excecoes_do_leitor_nao_carregam_a_chave(cenario):
 
 
 @pytest.mark.parametrize(
-    "url", ["https://api.asaas.com/v3", f"https://api.asaas.com/v3?access_token={CANARIO}"]
+    "url",
+    ["https://api.asaas.com/v3", f"https://api.asaas.com/v3?access_token={CANARIO}"],
+    ids=["producao", "producao-com-a-chave-na-url"],
 )
 def test_url_de_producao_recusada_sem_ecoar_nada(banco, url_banco, capsys, caplog, url):
     caplog.set_level(logging.DEBUG)
     fake = _fake()
-    ambiente = {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": CANARIO, "ASAAS_BASE_URL": url}
+    ambiente = ambiente_de_teste(url_banco, ASAAS_API_KEY=CANARIO, ASAAS_BASE_URL=url)
     saida = io.StringIO()
 
     main(["planejar"], ambiente=ambiente, transporte=fake.transporte(), saida=saida)
@@ -116,12 +121,10 @@ def test_url_de_producao_recusada_sem_ecoar_nada(banco, url_banco, capsys, caplo
 
 def test_configuracao_nao_mostra_a_chave_nem_a_senha_do_banco():
     configuracao = ler_configuracao(
-        {
-            "VESPER_DATABASE_URL": "postgresql+psycopg://u:SENHA-CANARIO@127.0.0.1:5434/x",
-            "ASAAS_API_KEY": CANARIO,
-        }
+        ambiente_de_teste("postgresql+psycopg://u:SENHA-CANARIO@127.0.0.1:5434/x", ASAAS_API_KEY=CANARIO)
     )
     for texto in (repr(configuracao), str(configuracao)):
-        assert CANARIO not in texto
+        _sem_canario(texto)
         assert "SENHA-CANARIO" not in texto
-    assert configuracao.asaas_chave.revelar() == CANARIO
+    revelou = configuracao.asaas_chave.revelar() == CANARIO
+    assert revelou, "a configuração não guardou a chave recebida"

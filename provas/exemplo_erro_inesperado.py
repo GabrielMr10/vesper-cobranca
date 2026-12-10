@@ -19,6 +19,9 @@ import httpx
 from vesper_cobranca.cli import configurar_log, main
 
 RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ))
+from ci.gitleaks import chaves_falsas  # noqa: E402 - a raiz entra no caminho logo acima
+
 SAIDA = RAIZ / "provas" / "saidas" / "erro-inesperado-exemplo.txt"
 URL_TESTE = os.environ.get(
     "VESPER_TEST_DATABASE_URL", "postgresql+psycopg://vesper:vesper@127.0.0.1:5434/vesper_teste"
@@ -37,7 +40,11 @@ def rodar() -> int:
         configurar_log()
         codigo = main(
             ["planejar"],
-            ambiente={"VESPER_DATABASE_URL": URL_TESTE, "ASAAS_API_KEY": "chave-de-exemplo"},
+            ambiente={
+                "VESPER_AMBIENTE": "sandbox",
+                "VESPER_DATABASE_URL": URL_TESTE,
+                "ASAAS_API_KEY": chaves_falsas()["sandbox"],  # falsa, montada agora
+            },
             transporte=httpx.MockTransport(explodir),
             saida=saida_padrao,
         )
