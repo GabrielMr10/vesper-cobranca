@@ -6,8 +6,8 @@ marca Vesper) para as cobranças emitidas no Asaas, no lugar das notificações 
 O desenvolvimento acontece em incrementos, cada um em sua própria branch e PR.
 O primeiro incremento ("saber o que cobrar") descobre, a cada dia, quais cobranças devem
 receber qual lembrete, sem enviar nada. O segundo ("enviar os lembretes do dia") envia os
-lembretes de WhatsApp, por enquanto com um enviador **falso**. O do e-mail envia também por
-e-mail, com um enviador **falso** de e-mail.
+lembretes de WhatsApp, por enquanto com um enviador **falso**. O incremento do e-mail manda o
+mesmo lembrete também por e-mail, também com um enviador **falso**.
 
 A branch `main` recebe código apenas por PR revisado.
 
@@ -186,8 +186,10 @@ Lembretes de e-mail de dias anteriores ficam como estão: nada é enviado com at
 Os dois canais são independentes. O `enviar` roda o WhatsApp e depois o e-mail, cada um com a
 própria proteção:
 
-- erro inesperado ou banco indisponível num canal registra só o tipo, o arquivo, a linha e a
-  função, interrompe aquele canal e não impede o outro; a saída é 1;
+- erro inesperado ou banco indisponível num canal interrompe aquele canal e não impede o outro;
+  a saída é 1. O log nunca traz a mensagem do erro: o erro inesperado registra
+  `erro_inesperado canal=<canal> tipo=<tipo> arquivo=<arquivo> linha=<n> funcao=<função>`, e o
+  banco indisponível, `banco_indisponivel canal=<canal> erro=<tipo>`;
 - fora da janela no começo, nenhum dos dois roda (código 2);
 - se a janela fechar entre os canais, o e-mail não roda e a saída é 1.
 

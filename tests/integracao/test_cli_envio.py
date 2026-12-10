@@ -932,13 +932,17 @@ def test_remetente_nunca_aparece_na_saida_nem_no_log(banco, url_banco, capsys, c
 
     codigo, linhas = _rodar(url_banco, fake, "enviar", remetente=remetente)
 
-    _, email = _secoes(linhas)
+    whatsapp, email = _secoes(linhas)
+    # Válido ou não, o remetente nunca para o WhatsApp (CA5): ele sai e fica registrado.
+    assert whatsapp[-1] == "Resumo: 1 enviados, 0 não enviados"
     if motivo_email is None:
         assert codigo == CODIGO_OK
         assert email == _secao_email([_linha_email_enviado(banco)], [])
+        assert _envios_por_canal(banco) == [("whatsapp", "enviado"), ("email", "enviado")]
     else:
         assert codigo == CODIGO_FALHA
         assert email == _secao_email([], [f"{_lembrete_id(banco, 'pay_1', 'email')} | pay_1 | D0 | {motivo_email} | -"])
+        assert _envios_por_canal(banco) == [("whatsapp", "enviado")]
     capturado = capsys.readouterr()
     for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
         for valor in (remetente, "vesper.example", MARCADOR):
