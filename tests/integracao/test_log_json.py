@@ -65,6 +65,7 @@ def _fake() -> FakeAsaas:
 
 
 def _rodar(url_banco: str, fake: FakeAsaas, *argv: str) -> int:
+    # A URL leva a senha do papel de teste: o código vai para uma variável antes do assert.
     return main(
         list(argv),
         ambiente=ambiente_de_teste(url_banco, ambiente="producao"),
@@ -110,7 +111,8 @@ def _conferir(capsys) -> list[dict]:
 
 def test_planejar_em_json_sem_dado_pessoal(banco, url_banco, log_json, capsys):
     log_json()
-    assert _rodar(url_banco, _fake(), "planejar") == CODIGO_OK
+    codigo = _rodar(url_banco, _fake(), "planejar")
+    assert codigo == CODIGO_OK
     eventos = _conferir(capsys)
 
     lembretes = [e for e in eventos if e["evento"] == "lembrete_do_dia"]
@@ -145,9 +147,12 @@ def test_nao_planejada_em_json(banco, url_banco, log_json, capsys):
 def test_autorizar_em_json_sem_numero_nem_email(banco, url_banco, log_json, capsys):
     log_json()
     fake = _fake()
-    assert _rodar(url_banco, fake, "planejar") == CODIGO_OK
-    assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1") == CODIGO_OK
-    assert _rodar(url_banco, fake, "autorizar-email", "cus_1") == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "planejar")
+    assert codigo == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1")
+    assert codigo == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "autorizar-email", "cus_1")
+    assert codigo == CODIGO_OK
     eventos = _conferir(capsys)
     mensagens = [e["mensagem"] for e in eventos if e["evento"] == "saida"]
     assert any(m.startswith("Cliente cus_1 autorizado para WhatsApp em ") for m in mensagens)
@@ -157,10 +162,14 @@ def test_autorizar_em_json_sem_numero_nem_email(banco, url_banco, log_json, caps
 def test_revogar_em_json(banco, url_banco, log_json, capsys):
     log_json()
     fake = _fake()
-    assert _rodar(url_banco, fake, "planejar") == CODIGO_OK
-    assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1") == CODIGO_OK
-    assert _rodar(url_banco, fake, "revogar-whatsapp", "cus_1") == CODIGO_OK
-    assert _rodar(url_banco, fake, "revogar-email", "cus_1") == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "planejar")
+    assert codigo == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1")
+    assert codigo == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "revogar-whatsapp", "cus_1")
+    assert codigo == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "revogar-email", "cus_1")
+    assert codigo == CODIGO_OK
     eventos = _conferir(capsys)
     mensagens = [e["mensagem"] for e in eventos if e["evento"] == "saida"]
     assert "Autorização de WhatsApp do cliente cus_1 revogada" in mensagens
@@ -198,10 +207,13 @@ def test_executar_escolhe_o_log_pelo_ambiente(monkeypatch, ambiente, esperado):
 def test_enviar_recusado_em_json(banco, url_banco, log_json, capsys):
     log_json()
     fake = _fake()
-    assert _rodar(url_banco, fake, "planejar") == CODIGO_OK
-    assert _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1") == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "planejar")
+    assert codigo == CODIGO_OK
+    codigo = _rodar(url_banco, fake, "autorizar-whatsapp", "cus_1")
+    assert codigo == CODIGO_OK
     capsys.readouterr()
-    assert _rodar(url_banco, fake, "enviar") == 2
+    codigo = _rodar(url_banco, fake, "enviar")
+    assert codigo == 2
     eventos = _conferir(capsys)
     assert [e["mensagem"] for e in eventos if e["evento"] == "saida"] == [
         "ENVIO FALSO — nenhuma mensagem saiu",
