@@ -160,9 +160,10 @@ def test_nome_que_parece_link_vira_generico(caso):
     assert virou_generico is True, f"nome com cara de link na saudação, caso {caso}"  # sem o valor
 
 
-@pytest.mark.parametrize(
-    "nome", [*LEGITIMOS, "J. Silva", "Maria Ltda.", "São Paulo Comércio", "Ana"], ids=lambda n: n.encode("ascii", "backslashreplace").decode()
-)
+# O id é o padrão do pytest, que já escapa o que não é ASCII. Um `ids=` que escapa antes faz o
+# pytest escapar a barra de novo, e o id com duas barras não volta a ser achado num segundo
+# pytest.main no mesmo processo, que é como o mutmut roda.
+@pytest.mark.parametrize("nome", [*LEGITIMOS, "J. Silva", "Maria Ltda.", "São Paulo Comércio", "Ana"])
 def test_nome_legitimo_passa_igual(nome):
     assert escolher_nome(nome) == nome
 

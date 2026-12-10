@@ -8,8 +8,9 @@ import email
 import email.message
 import email.policy
 import re
+import secrets
 import socket
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, tzinfo
 
 import pytest
 
@@ -51,6 +52,14 @@ def test_cabecalhos_nos_bytes_crus():
     assert [linha for linha in linhas if linha.lower().startswith((b"bcc", b"cc", b"reply-to"))] == []
 
 
+def test_content_type_nos_bytes_crus():
+    # O tipo e o charset não diferenciam maiúsculas pela norma, mas os bytes enviados mudam:
+    # o teste fixa a forma escrita.
+    linhas = _linhas_de_cabecalho(_montar())
+    assert b'Content-Type: text/plain; charset="utf-8"' in linhas
+    assert b"Content-Transfer-Encoding: quoted-printable" in linhas
+
+
 def test_from_e_to_sao_os_enderecos_puros():
     linhas = _linhas_de_cabecalho(_montar())
     assert b"From: cobranca@vesper.example" in linhas
@@ -74,16 +83,51 @@ def test_date_vem_do_relogio(agora, esperado):
     assert _ler(_montar(agora=agora))["Date"] == esperado
 
 
+SEM_FUSO = "instante sem fuso horário: impossível escrever o Date"
+
+
 def test_instante_sem_fuso_e_recusado():
     with pytest.raises(ValueError) as erro:
         _montar(agora=datetime(2026, 3, 10, 12, 0))
     assert not isinstance(erro.value, MensagemRecusada)  # bug nosso, não dado ruim: sobe
+    assert str(erro.value) == SEM_FUSO
+
+
+class _FusoSemDeslocamento(tzinfo):
+    """Um fuso que existe mas não diz o deslocamento: o `datetime` com ele é ingênuo."""
+
+    def utcoffset(self, dt):
+        return None
+
+    def dst(self, dt):
+        return None
+
+    def tzname(self, dt):
+        return None
+
+
+def test_fuso_sem_deslocamento_e_recusado():
+    # Com o `tzinfo` preenchido e `utcoffset()` None, o astimezone usaria o fuso da máquina.
+    with pytest.raises(ValueError) as erro:
+        _montar(agora=datetime(2026, 3, 10, 12, 0, tzinfo=_FusoSemDeslocamento()))
+    assert str(erro.value) == SEM_FUSO
+
+
+@pytest.mark.parametrize("campo", ["remetente", "destino", "assunto"])
+def test_a_mensagem_da_recusa_diz_o_campo(campo):
+    assert str(MensagemRecusada(campo)) == f"{campo} fora da forma aceita"
 
 
 def test_message_id_no_formato():
     assert re.fullmatch(r"<[0-9a-f]{32}@vesper\.example>", _ler(_montar())["Message-ID"])
     com_maiuscula = _montar(remetente="Cobranca@vesper.example")
     assert re.fullmatch(r"<[0-9a-f]{32}@vesper\.example>", _ler(com_maiuscula)["Message-ID"])
+
+
+def test_message_id_tem_128_bits(monkeypatch):
+    # O maior número de cada tamanho: 128 bits são 32 dígitos hexadecimais, todos f.
+    monkeypatch.setattr(secrets, "randbits", lambda bits: (1 << bits) - 1)
+    assert _ler(_montar())["Message-ID"] == "<" + "f" * 32 + "@vesper.example>"
 
 
 def test_dois_envios_tem_message_id_diferentes():
