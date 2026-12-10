@@ -150,6 +150,12 @@ PARECE_LINK = {
     "ponto_ideografico": "exemplo\u3002com",
     "cirilico": "\u043f\u0440\u0438\u043c\u0435\u0440.\u0440\u0444",
     "bcc": "Ana Bcc: x@example.com",
+    # Cada marca sozinha, sem um ponto seguido de duas letras que a regra do ponto pegaria.
+    "protocolo_sem_ponto": "Ana https://123",
+    "www_sem_letras_depois": "Ana Www.123",
+    "arroba_sem_ponto": "Ana@empresa",
+    "ponto_no_indice_1": "x.co",
+    "rotulo_de_uma_letra": "Ana x.co",
 }
 
 
@@ -163,7 +169,8 @@ def test_nome_que_parece_link_vira_generico(caso):
 # O id é o padrão do pytest, que já escapa o que não é ASCII. Um `ids=` que escapa antes faz o
 # pytest escapar a barra de novo, e o id com duas barras não volta a ser achado num segundo
 # pytest.main no mesmo processo, que é como o mutmut roda.
-@pytest.mark.parametrize("nome", [*LEGITIMOS, "J. Silva", "Maria Ltda.", "São Paulo Comércio", "Ana"])
+# `.Net Consultoria`: o ponto no começo não tem caractere antes, então não é a marca do ponto.
+@pytest.mark.parametrize("nome", [*LEGITIMOS, "J. Silva", "Maria Ltda.", "São Paulo Comércio", "Ana", ".Net Consultoria"])
 def test_nome_legitimo_passa_igual(nome):
     assert escolher_nome(nome) == nome
 
