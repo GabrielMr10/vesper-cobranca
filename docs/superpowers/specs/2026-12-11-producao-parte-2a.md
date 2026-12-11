@@ -15,7 +15,8 @@ São sete itens, e só eles:
 1. **M5:** tempo máximo para o processo filho do `planejar`.
 2. **Limites do banco:** `statement_timeout`, `lock_timeout` e
    `idle_in_transaction_session_timeout`, aplicados pelo `migrar`.
-3. **VÃO 15:** nova tentativa limitada e espaçada no mesmo dia, só para código 1.
+3. **VÃO 15:** nova tentativa limitada e espaçada no mesmo dia, só para a falha geral (código
+   1). O `planejar` concluído com falhas parciais sai com o código novo 3, sem nova tentativa.
 4. **VÃO 12:** o superusuário não entra pela rede.
 5. **M4:** término com código diferente de 0 em WARNING, e o caso no "Pare e registre".
 6. **M8:** o log do Postgres sem dado pessoal.
@@ -52,6 +53,14 @@ São sete itens, e só eles:
    - uma linha por dia, com a coluna `tentativa` e CHECK de 1 a 4;
    - 3 novas tentativas, 30 minutos depois do fim da anterior;
    - `log_error_verbosity=terse`, provado com um marcador.
+5. **Na aprovação da spec: nova tentativa só para a falha geral** (seção 3.6).
+   - **Falha geral** (a sincronização ou o planejamento não chegou ao fim): código 1, com nova
+     tentativa. A nova rodada resolve o dia.
+   - **Concluído com falhas parciais** (reconsulta individual, registro rejeitado): código 3,
+     sem nova tentativa, com o término em WARNING. A cobrança cuja reconsulta falhou já teve os
+     lembretes de hoje cancelados (terminal), e a nova rodada só reconsultaria as outras.
+   - **Erro inesperado depois que o plano do dia foi gravado:** continua código 1, com nova
+     tentativa. O agendador não o distingue de um erro inesperado antes da gravação (VÃO 25).
 
 ## O que existe hoje (medido no `main` `c6ffde7`)
 
@@ -98,8 +107,10 @@ São sete itens, e só eles:
 
 - Backup (2b), alertas (2c) e envio real (parte 3).
 - M1, M2, M3, M6, M7 e M9 da parte 1. Do M2 entra só o que o M5 testa do processo filho.
-- Mudar o `planejar`. O cancelamento de lembrete quando a reconsulta falha numa reexecução
-  continua o do ADR-0001 (seção 3.6).
+- Mudar o que o `planejar` faz. Muda só o código de saída da falha parcial (seção 3.6). O
+  cancelamento de lembrete quando a reconsulta falha numa reexecução continua o do ADR-0001.
+- O código do `enviar`. Ele continua saindo com 1 na falha parcial. A parte 3, que o agenda,
+  decide se separa os dois casos.
 - Matar o grupo de processos do filho (VÃO 21).
 
 ## Desenho
@@ -142,7 +153,7 @@ Se alguém mudar um timeout, o teste aponta.
     2. chama `encerrar_sessoes(nome)`;
     3. registra `planejar_filho_encerrado sessoes=<n>` em WARNING;
     4. devolve **124** (`CODIGO_TEMPO_ESGOTADO`), o mesmo do `timeout` do GNU. O `planejar` só
-       sai com 0, 1 ou 2.
+       sai com 0, 1, 2 ou 3.
 - **"O que ele abriu".** O filho é um processo Python só. O que ele abre são sessões no banco.
   Morto o processo, o backend dele pode seguir preso num comando, segurando um lock: o Postgres
   só percebe que o cliente saiu quando tenta falar com ele.
@@ -195,10 +206,10 @@ O `migrar` aplica os limites depois das permissões, na mesma transação:
 - As linhas antigas ficam com 1. O downgrade tira a coluna. O modelo acompanha.
 
 **3.2 A regra.**
-- Só código 1, no máximo 4 tentativas (a primeira e mais 3).
+- Só código 1 (falha geral), no máximo 4 tentativas (a primeira e mais 3).
 - Cada nova tentativa começa 30 minutos **reais** (em UTC) depois do fim da anterior, e só se esse
   instante ainda cair no mesmo dia de São Paulo.
-- Rodada sem término e códigos 124, 2 ou qualquer outro: nunca repetidos sozinhos.
+- Rodada sem término e códigos 3, 124, 2 ou qualquer outro: nunca repetidos sozinhos.
 
 **3.3 Tomar a tentativa.** `DiarioNoBanco.retomar(dia, agora) -> int | None` roda numa transação
 própria:
@@ -249,17 +260,30 @@ RETURNING tentativa
 | `planejar_agendado_sem_termino` | WARNING | `tentativa` |
 | `planejar_filho_encerrado` (do processo) | WARNING | `sessoes` |
 
-**3.6 O que a nova tentativa herda do ADR-0001.** O código 1 inclui a falha parcial
-(`houve_falha`).
-- Numa reexecução, a cobrança cuja reconsulta falha tem os lembretes de hoje cancelados, e
-  `cancelado` é terminal ([ADR-0001][adr1], "Lembrete cancelado por falha transitória não volta
-  no mesmo dia").
-- Com a nova tentativa, essa reexecução passa a ser automática, justamente num dia de Asaas
-  instável.
-- Esta spec não muda o `planejar`, que está fora de escopo. O ADR-0001 ganha uma nota datada, e o
-  caso aparece em "Não planejadas" com `cancelado_hoje`, como hoje.
-- Uma falha parcial que se repete (por exemplo, um id fora do formato) gasta as 4 tentativas todo
-  dia: 208 requisições em vez de 52.
+**3.6 Falha geral e falha parcial** (decisão 5 do dono). Medido no `main` `c6ffde7`, o
+`planejar` sai com 1 em sete casos:
+
+| Caso | Onde | Agora |
+|---|---|---|
+| A sincronização falhou (listar clientes ou cobranças) | `FalhaSincronizacao` | 1, geral |
+| Banco indisponível, inclusive um comando cortado pelos limites | `OperationalError` | 1, geral |
+| Erro inesperado antes de gravar o plano | última barreira | 1, geral |
+| Erro inesperado depois de gravar o plano (o laço dos absorvidos, a impressão do relatório) | última barreira, ou o Python fora do `try` | 1, geral (VÃO 25) |
+| Reconsulta: falha do Asaas, id divergente, não encontrada, id fora do formato | `decisao.falha` | **3**, parcial |
+| Reconsulta: status desconhecido | `decisao.falha` | **3**, parcial |
+| Sincronização: registro rejeitado ou status desconhecido | `rejeitados`, `desconhecidos` | **3**, parcial |
+
+- **O código 3** (`CODIGO_FALHA_PARCIAL`, no `cli.py`) sai quando o relatório tem `houve_falha`.
+  O relatório e o `resumo_do_planejar` continuam iguais.
+- **Por que a parcial não repete.** A cobrança cuja reconsulta falhou já teve os lembretes de hoje
+  cancelados, e `cancelado` é terminal ([ADR-0001][adr1]). A nova rodada só reconsultaria as
+  outras, e num dia de Asaas instável cancelaria mais. Um registro rejeitado se repete todo dia: 4
+  tentativas inúteis, 208 requisições.
+- **Por que a geral repete.** Nada ou nem tudo foi gravado: o plano é uma transação só. A nova
+  rodada resolve o dia.
+- **No agendador,** o 3 grava o término e emite `planejar_agendado_terminado` em WARNING (seção
+  5), sem nova tentativa, como o 2.
+- O ADR-0001 ganha uma nota datada com a regra.
 
 ### 4. O superusuário fora da rede (VÃO 12)
 
@@ -284,8 +308,10 @@ exato é medido na prova do zero antes de ser fixado.
 
 O nível dos eventos está na seção 3.5. O runbook ganha, no "Pare e registre":
 - `planejar_agendado_terminado` com `codigo` diferente de 0, em WARNING: registre.
-- Com código 1, o agendador tenta de novo até 3 vezes. Anote se a última também falhou
-  (`planejar_agendado_sem_nova_tentativa`).
+- Com código 1 (falha geral), o agendador tenta de novo até 3 vezes. Anote se a última também
+  falhou (`planejar_agendado_sem_nova_tentativa`).
+- Com código 3 (concluído com falhas parciais), não há nova tentativa. Veja os
+  `nao_planejada` da rodada: cada um diz a cobrança e o motivo.
 - `planejar_agendado_tempo_esgotado` (código 124): não é repetido.
 
 ### 6. Log do Postgres sem dado pessoal (M8)
@@ -328,17 +354,21 @@ violação de `ck_clientes_autorizado_whatsapp_telefone_formato` em `clientes`.
   - o passo 10 mostra `tentativa=1`;
   - o "Pare e registre" ganha a seção 5;
   - os VÃOS 12 e 15 são fechados, com o que ficou deles;
-  - entram os VÃOS 21 a 24.
-- **ADRs:** o ADR-0001 ganha a nota datada da seção 3.6, e o ADR-0005, uma nota datada que fecha o
-  VÃO 12.
+  - entram os VÃOS 21 a 25.
+- **ADRs:** o ADR-0001 ganha a nota datada da seção 3.6, com a regra nova, e o ADR-0005, uma nota
+  datada que fecha o VÃO 12.
+- **README:** os trechos que dizem que o `planejar` sai com 1 numa falha parcial passam a dizer
+  3.
 - **Docstrings:** a do agendador deixa de citar o VÃO 15 como aberto.
 
 ## Testes do caminho ruim
 
 - **Filho preso numa sessão.** Passa do limite com uma sessão presa num comando: devolve 124, a
   sessão cai, e outra sessão do mesmo papel fica.
-- **Códigos que não se repetem.** 124, 2 e negativo (filho morto por sinal): nunca repetidos,
-  sempre em WARNING.
+- **Códigos que não se repetem.** 3, 124, 2 e negativo (filho morto por sinal): nunca
+  repetidos, sempre em WARNING.
+- **Falha parcial no `planejar`.** Reconsulta que falha, registro rejeitado e status
+  desconhecido saem com 3; sincronização que falha, banco indisponível e erro inesperado, com 1.
 - **Código 1 quatro vezes.** Quatro rodadas e `sem_nova_tentativa motivo=limite`.
 - **Falha às 23:40.** `sem_nova_tentativa motivo=fim_do_dia`, e o dia seguinte roda às 08:05.
 - **Fim do horário de verão** (2019-02-16, a hora 23 se repete). São 30 minutos reais: a tentativa
@@ -354,7 +384,7 @@ violação de `ck_clientes_autorizado_whatsapp_telefone_formato` em `clientes`.
 ## Provas
 
 - **P1.** Cada item tem mutante com sintoma declarado (tabela abaixo). A P1 roda inteira duas
-  vezes, com o tempo medido. Na parte 1 ela levou 33,7 min, acima dos 30; com 15 mutantes a mais
+  vezes, com o tempo medido. Na parte 1 ela levou 33,7 min, acima dos 30; com 17 mutantes a mais
   (o do filho sem limite soma 30 s), deve passar de novo, e o tempo vai no PR.
 - **mutmut.** O `agendador.py` continua no `only_mutate`. O `processo.py` e o `db/limites.py`
   ficam com a P1 e a integração, porque precisam de processo e de banco.
@@ -380,6 +410,8 @@ violação de `ck_clientes_autorizado_whatsapp_telefone_formato` em `clientes`.
 | 3 | `prod-agenda-repete-sem-limite` | o agendador passa de 4 tentativas |
 | 3 | `prod-agenda-retoma-sem-condicao` | o `retomar` toma a linha sem conferir: dois agendadores repetem a mesma tentativa |
 | 3 | `prod-agenda-repete-outro-dia` | a nova tentativa cai no dia seguinte |
+| 3 | `prod-planejar-parcial-com-1` | a falha parcial sai com 1 e ganha nova tentativa |
+| 3 | `prod-agenda-repete-parcial` | o agendador repete o código 3 |
 | 4 | `prod-hba-sem-reject` | o superusuário entra pela rede |
 | 5 | `prod-agenda-falha-em-info` | código diferente de 0 sai em INFO |
 | 6 | `prod-postgres-sem-terse` | o `DETAIL` volta ao log |
@@ -416,6 +448,10 @@ violação de `ck_clientes_autorizado_whatsapp_telefone_formato` em `clientes`.
 - **VÃO 24:** o tempo máximo é uma conta, não uma medida contra o Asaas de produção (nesta parte
   não há chamadas). A primeira semana de produção mostra o tempo real, pelo `momento` de
   `planejar_agendado_iniciado` e de `planejar_agendado_terminado`.
+- **VÃO 25:** um erro inesperado depois que o plano do dia foi gravado sai com 1 e tem nova
+  tentativa (decisão 5). Se for um bug que se repete, são até 3 rodadas a mais (156
+  requisições), e cada uma pode cancelar lembretes de hoje de uma cobrança cuja reconsulta falhe.
+  Ele sai em ERROR (`erro_inesperado`), e o término, em WARNING.
 
 [adr1]: ../../adr/0001-idempotencia-e-falha-fechada.md
 [pg-admin]: https://www.postgresql.org/docs/17/functions-admin.html

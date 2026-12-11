@@ -8,7 +8,8 @@ passageira; o superusuário sai da rede; o log do Postgres para de guardar dado 
 **Architecture:**
 - **Processo filho:** o `planejar` agendado roda por `processo.rodar_com_limite`, com um
   `PGAPPNAME` por rodada. Passou do limite, o filho morre e as sessões dele no banco caem.
-- **Nova tentativa:** continua uma linha por dia em `execucoes_agendadas`, agora com a coluna
+- **Nova tentativa:** só para a falha geral (código 1); o `planejar` concluído com falhas
+  parciais sai com 3. Continua uma linha por dia em `execucoes_agendadas`, agora com a coluna
   `tentativa`. A nova tentativa é tomada por um UPDATE condicional atômico.
 - **Banco:** os limites vão por `ALTER DATABASE` no `migrar`. O `pg_hba` e a verbosidade do log
   ficam no init e no `command` do Postgres, conferidos pela guarda do compose e pela prova do
@@ -38,7 +39,8 @@ Compose, uv 0.13.13, pytest, mutmut 3.10, GitHub Actions.
   - a palavra `token` não aparece em `.py` de `src`.
 - **Código:** relógio injetado; fuso America/Sao_Paulo; nada de float; `empresa_id` em tudo.
 - **Proibido afrouxar CHECK, FK ou teste.** Mudar o texto esperado de um evento que mudou de
-  formato (ganhou `tentativa=`) não é afrouxar; tirar uma conferência é.
+  formato (ganhou `tentativa=`) não é afrouxar, nem o código esperado de 1 para 3 na falha
+  parcial (decisão 5 do dono); tirar uma conferência é.
 - **Escopo:** só os sete itens da spec. O que crescer além disso para e vai ao dono.
 - **Commit:**
   - a guarda roda antes de cada um: `git add`, depois
@@ -63,16 +65,16 @@ Compose, uv 0.13.13, pytest, mutmut 3.10, GitHub Actions.
 ## Review Focus
 
 1. **Reinício do contêiner entre tentativas.** Ele roda a próxima tentativa na hora da regra,
-   lida do banco, uma vez só. Depois da tentativa 4, ou de um 124, não roda. Testes na Tarefa 4
+   lida do banco, uma vez só. Depois da tentativa 4, ou de um 124, não roda. Testes na Tarefa 5
    (unidade e integração).
 2. **Nova tentativa que cairia no dia seguinte de São Paulo.** É descartada com
-   `motivo=fim_do_dia`, e o dia seguinte roda às 08:05. Teste na Tarefa 4.
+   `motivo=fim_do_dia`, e o dia seguinte roda às 08:05. Teste na Tarefa 5.
 3. **Dois agendadores na hora da nova tentativa.** Só um roda. O que perde não fica girando sem
-   dormir. Testes nas Tarefas 2 e 4.
+   dormir. Testes nas Tarefas 2 e 5.
 4. **Filho morto com a sessão presa num comando.** A sessão dele cai, e as outras do mesmo papel
    ficam. Teste na Tarefa 3.
 5. **Fim do horário de verão** (a hora 23 de 2019-02-16 se repete). Os 30 minutos são reais e a
-   tentativa roda no mesmo dia. Teste na Tarefa 4.
+   tentativa roda no mesmo dia. Teste na Tarefa 5.
 
 ---
 
@@ -135,7 +137,7 @@ Compose, uv 0.13.13, pytest, mutmut 3.10, GitHub Actions.
   - `retomar(dia: date, agora: datetime) -> int | None`, com o UPDATE da spec 3.3 numa
     transação própria. Os parâmetros vêm das constantes acima, e `fim_ate` é
     `agora.astimezone(timezone.utc) - ESPACO_ENTRE_TENTATIVAS`.
-  - O `terminou` fica até a Task 4.
+  - O `terminou` fica até a Task 5.
 
 - [ ] **Step 1: Escrever os testes.** O diário abre o banco com `url_banco`, o papel do sistema
   de teste, que tem só a lista medida. A linha é posta pelo `banco`, o superusuário de teste.
@@ -276,7 +278,49 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
 | `prod-filho-encerra-sessoes-de-outros` | o SQL perde `application_name = :nome AND` | o mesmo teste (a testemunha cai) |
 | `prod-tempo-maximo-menor` | `4_740` vira `180` | `test_tempo_maximo_e_3_vezes...` |
 
-### Task 4: Agendador — novas tentativas, o 124 e os níveis (VÃO 15, M4)
+### Task 4: Código 3 para o `planejar` concluído com falhas parciais
+
+**Files:**
+- Modify: `src/vesper_cobranca/cli.py` (`CODIGO_FALHA_PARCIAL`, o retorno do `planejar`, a
+  docstring com os códigos)
+- Test: `tests/integracao/test_cli.py`, `tests/integracao/test_log_saneado.py`
+
+**Interfaces:**
+- Produces: `cli.CODIGO_FALHA_PARCIAL = 3`. O `planejar` devolve 3 quando o relatório tem
+  `houve_falha`. `FalhaSincronizacao`, `OperationalError` e erro inesperado continuam em 1 (spec,
+  seção 3.6).
+
+- [ ] **Step 1: Mudar os testes da falha parcial.**
+  - Em `test_cli.py`, passam a esperar `CODIGO_FALHA_PARCIAL`, com `sai_com_3` no nome quando o
+    nome diz o código:
+    - `test_falha_do_asaas_na_checagem_sai_com_1_e_registra_motivo`;
+    - `test_status_desconhecido_sai_com_1`;
+    - `test_registro_sujo_nao_derruba_a_execucao_nem_vaza_contato`;
+    - `test_id_fora_do_formato_do_asaas_nao_chega_ao_terminal`;
+    - `test_id_com_marcador_nao_aparece_no_planejar`;
+    - `test_segunda_barreira_no_planejar_sai_sem_o_id`.
+  - Em `test_log_saneado.py`, os três `planejar` que terminam com falha parcial.
+  - Continuam com `CODIGO_FALHA`: a paginação que para (sincronização), o banco indisponível e o
+    erro inesperado.
+  - Novo: `test_cliente_rejeitado_sai_com_3_e_as_outras_cobrancas_sao_planejadas`, com um cliente
+    sem id válido e uma cobrança boa de outro cliente: código 3, a cobrança boa na lista,
+    `registro_rejeitado` em "Não planejadas".
+- [ ] **Step 2: Rodar e ver falhar.**
+  - Rode: `uv run --frozen pytest tests/integracao/test_cli.py tests/integracao/test_log_saneado.py
+    -q -p no:cacheprovider`
+  - Esperado: FAIL nos testes mudados, com `assert 1 == 3`, e na importação de
+    `CODIGO_FALHA_PARCIAL`.
+- [ ] **Step 3: Implementar.** `CODIGO_FALHA_PARCIAL = 3` ao lado dos outros, e
+  `return CODIGO_FALHA_PARCIAL if relatorio.houve_falha else CODIGO_OK`. A docstring do topo diz
+  os quatro códigos e por que a parcial não tem nova tentativa.
+- [ ] **Step 4: Rodar e ver passar.**
+  - Rode: o mesmo comando do Step 2.
+  - Esperado: PASS.
+- [ ] **Step 5: Commit**, com `feat: planejar concluído com falhas parciais sai com 3`.
+- [ ] **Step 6: Mutante da P1.** `prod-planejar-parcial-com-1`: o retorno volta a
+  `CODIGO_FALHA`. Vermelho: os testes do Step 1. Gerar, provar e fazer commit.
+
+### Task 5: Agendador — novas tentativas, o 124 e os níveis (VÃO 15, M4)
 
 **Files:**
 - Modify:
@@ -292,6 +336,7 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
 **Interfaces:**
 - Consumes:
   - `Situacao`, as constantes e `DiarioNoBanco.situacao`/`retomar` (Task 2);
+  - `cli.CODIGO_FALHA_PARCIAL` (Task 4), só nos testes;
   - `CODIGO_TEMPO_ESGOTADO` e `TEMPO_MAXIMO_DO_PLANEJAR_S` (Task 3).
 - Produces:
   - `Diario` com `reservar`, `retomar`, `terminar` e `situacao`;
@@ -306,8 +351,8 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
 
 - [ ] **Step 1: Escrever os testes de unidade.** `DIA` é 2026-03-10, e os horários são de São
   Paulo.
-  - `test_nova_tentativa_em_so_para_codigo_1`, parametrizado com 0, 2, 124 e -9: `None`. Com 1:
-    o término mais 30 min.
+  - `test_nova_tentativa_em_so_para_codigo_1`, parametrizado com 0, 2, 3, 124 e -9: `None`.
+    Com 1: o término mais 30 min.
   - `test_nova_tentativa_em_para_na_tentativa_4`: `Situacao(4, FIM, 1)` dá `None`.
   - `test_nova_tentativa_em_nao_passa_do_dia`: término às 23:40 dá `None`.
   - `test_falha_1_tenta_de_novo_30_minutos_depois_do_fim`:
@@ -322,12 +367,12 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
     - as execuções são `[08:05, 08:35, 09:05, 09:35]`;
     - há um WARNING `planejar_agendado_sem_nova_tentativa dia=2026-03-10 tentativa=4
       motivo=limite`.
-  - `test_codigo_diferente_de_1_nao_repete`, parametrizado com 124, 2, -9 e 0:
+  - `test_codigo_diferente_de_1_nao_repete`, parametrizado com 3, 124, 2, -9 e 0:
     - uma execução só, até as 12:00;
     - `("retomar", DIA)` nunca aparece nas chamadas.
   - `test_tempo_esgotado_emite_aviso`: um WARNING `planejar_agendado_tempo_esgotado
     dia=2026-03-10 tentativa=1 limite_s=4740`.
-  - `test_termino_diferente_de_0_sai_em_warning`, parametrizado com 1, 2, 124 e -9: o registro
+  - `test_termino_diferente_de_0_sai_em_warning`, parametrizado com 1, 2, 3, 124 e -9: o registro
     `planejar_agendado_terminado dia=2026-03-10 tentativa=1 codigo=<c>` tem `levelno ==
     WARNING`. `test_termino_0_sai_em_info` confere INFO.
   - `test_falha_as_2340_nao_tenta_no_dia_seguinte`:
@@ -356,6 +401,8 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
     2 chamadas, às 08:05 e às 08:35. A linha termina com `tentativa` 2 e `codigo` 0.
   - `test_tempo_esgotado_nao_repete`: com `codigos=[124]`, 1 chamada; a linha fica com
     `tentativa` 1 e `codigo` 124.
+  - `test_falha_parcial_nao_repete`: com `codigos=[CODIGO_FALHA_PARCIAL]` até as 12:00, 1
+    chamada; a linha fica com `tentativa` 1 e `codigo` 3, e o término sai em WARNING.
   - `test_reinicio_entre_tentativas_roda_uma_vez_na_hora`: a linha tem `codigo` 1, `tentativa` 1
     e término às 08:10; o início é às 08:20. Há 1 chamada, às 08:40.
   - `test_dois_agendar_na_hora_da_nova_tentativa_so_um_chama`: a mesma linha, com duas threads
@@ -399,8 +446,9 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
 | `prod-agenda-retoma-sem-condicao` | o UPDATE do `retomar` fica só com a chave do dia | `test_diario.py::test_retomar_recusa`, `test_dois_retomar_ao_mesmo_tempo_so_um_toma` |
 | `prod-agenda-repete-outro-dia` | `nova_tentativa_em` sem a conferência do dia | `test_nova_tentativa_em_nao_passa_do_dia`, `test_falha_as_2340...` |
 | `prod-agenda-falha-em-info` | o terminado sai sempre em INFO | `test_termino_diferente_de_0_sai_em_warning` |
+| `prod-agenda-repete-parcial` | `nova_tentativa_em` aceita também o 3 | `test_nova_tentativa_em_so_para_codigo_1[3]`, `test_codigo_diferente_de_1_nao_repete[3]` |
 
-### Task 5: Limites do banco
+### Task 6: Limites do banco
 
 **Files:**
 - Create: `src/vesper_cobranca/db/limites.py`
@@ -459,7 +507,7 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
 | `prod-banco-sem-lock-timeout` | sai a entrada `lock_timeout` de `LIMITES` | `test_consulta_do_sistema_presa_num_lock_e_cortada` (passa depois de 20 s, sem erro) |
 | `prod-migrar-sem-limites` | o `_migrar` não chama `aplicar_limites` | `test_o_sistema_abre_a_sessao_com_os_tres_limites` |
 
-### Task 6: O superusuário fora da rede (VÃO 12)
+### Task 7: O superusuário fora da rede (VÃO 12)
 
 **Files:**
 - Create: `docker/producao/postgres-init/02-rede.sh` (com `git add --chmod=+x`)
@@ -473,7 +521,7 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
   - `MEDIDAS_DO_HBA`, as linhas não comentadas esperadas;
   - `COMO_SUPER`, o script que tenta entrar como o superusuário pela rede interna;
   - `Prova.docker(..., entrada: str | None = None)`, que passa a aceitar texto na entrada padrão
-    (a Task 7 usa).
+    (a Task 8 usa).
 
 - [ ] **Step 1: Escrever a conferência da prova do zero e medir.**
   - **A conferência:** lê as linhas não comentadas do `pg_hba.conf` (`compose exec -T postgres
@@ -510,7 +558,7 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
 - [ ] **Step 7: Mutante da P1.** `prod-hba-sem-reject`: sai a linha do `sed` do `02-rede.sh`. O
   vermelho é `test_02_rede_poe_o_reject...`. Gerar, provar e fazer commit.
 
-### Task 7: Log do Postgres sem dado pessoal e `start_period` (M8, M10)
+### Task 8: Log do Postgres sem dado pessoal e `start_period` (M8, M10)
 
 **Files:**
 - Modify:
@@ -578,32 +626,37 @@ def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
 | `prod-postgres-sem-terse` | o `postgres` perde o `command` no compose | `tests/guarda/test_producao.py` (a regra do `command`) |
 | `prod-postgres-sem-start-period` | o healthcheck perde o `start_period` | `tests/guarda/test_producao.py` (a regra `saude`) |
 
-### Task 8: Documentos
+### Task 9: Documentos
 
 **Files:**
 - Modify:
   - `docs/producao/runbook.md`;
   - `docs/adr/0001-idempotencia-e-falha-fechada.md`;
-  - `docs/adr/0005-segredos-no-painel.md`.
+  - `docs/adr/0005-segredos-no-painel.md`;
+  - `README.md`.
 
 - [ ] **Step 1: Runbook.**
   - A linha do topo passa a "depois que as partes 2a, 2b e 2c estiverem no `main`".
   - O passo 10 espera `planejar_agendado_terminado dia=... tentativa=1 codigo=0`.
-  - O "Pare e registre" ganha a spec 5 e troca a linha do `planejar_agendado_sem_termino`, que
-    hoje cita o VÃO 15.
+  - O "Pare e registre" ganha a spec 5 (com o código 3) e troca a linha do
+    `planejar_agendado_sem_termino`, que hoje cita o VÃO 15.
   - VÃO 12: fechado (2026-12-11, parte 2a), com o que ficou: o socket local continua.
   - VÃO 15: fechado, com a regra.
-  - Entram os VÃOS 21 a 24 da spec, e o cabeçalho dos VÃOS diz de onde eles vêm.
+  - Entram os VÃOS 21 a 25 da spec, e o cabeçalho dos VÃOS diz de onde eles vêm.
 - [ ] **Step 2: ADRs.**
-  - ADR-0001: a nota "(2026-12-11)" da spec 3.6, logo depois do item "Lembrete cancelado por
-    falha transitória".
+  - ADR-0001: a nota "(2026-12-11)" da spec 3.6, com a regra nova (falha geral com 1 e nova
+    tentativa; falha parcial com 3, sem ela), logo depois do item "Lembrete cancelado por
+    falha transitória". Os trechos que dizem "o comando sai com código 1" na falha parcial
+    ficam como registro, e a nota aponta a mudança.
+  - README: os trechos do `planejar` com código 1 na falha parcial (registro rejeitado, id
+    fora do formato) passam a dizer 3.
   - ADR-0005: a nota "(2026-12-11)" na linha 76: o VÃO 12 foi fechado pelo `02-rede.sh`.
 - [ ] **Step 3: Conferir** os links novos e as linhas com mais de 100 caracteres.
   - Rode: `uv run --frozen pytest tests/guarda -q -p no:cacheprovider`
   - Esperado: PASS.
 - [ ] **Step 4: Commit**, com `docs: runbook e ADRs da parte 2a`.
 
-### Task 9: Fechamento
+### Task 10: Fechamento
 
 - [ ] **Step 1: Suíte inteira e guarda.**
   - Rode: `uv run --frozen pytest -q -p no:cacheprovider`
