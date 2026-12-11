@@ -12,7 +12,9 @@
 - `migrar`: em produção, o passo à parte das migrações, como o papel dono. Aplica o Alembic e
   concede ao papel do sistema só a lista medida. Lê só `VESPER_AMBIENTE` e `VESPER_DATABASE_URL`;
 - `agendar`: o processo do serviço agendador. Roda o `planejar` às 08:05 de São Paulo, uma vez
-  por dia, com a reserva do dia no banco (`agendador.py`). SIGTERM pede para parar entre as voltas.
+  por dia, com a reserva do dia no banco (`agendador.py`), num processo filho com tempo máximo
+  (`processo.py`). Falha geral (1) tem até 3 novas tentativas no mesmo dia, 30 minutos depois do
+  fim da anterior. SIGTERM pede para parar entre as voltas.
 
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
 banco, enviador, dado ruim de cliente autorizado; no `enviar`, também registro rejeitado, status

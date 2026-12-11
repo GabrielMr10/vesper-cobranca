@@ -101,17 +101,6 @@ class DiarioNoBanco:
                 },
             ).scalar_one_or_none()
 
-    def terminou(self, dia: date) -> bool:
-        with self._engine.connect() as conexao:
-            return bool(
-                conexao.execute(
-                    sa.text(
-                        "SELECT terminada_em IS NOT NULL FROM execucoes_agendadas "
-                        "WHERE empresa_id = :empresa_id AND tarefa = :tarefa AND dia = :dia"
-                    ),
-                    self._chave(dia),
-                ).scalar_one()
-            )
 
 
 def encerrar_sessoes(engine: Engine, nome: str) -> int:
