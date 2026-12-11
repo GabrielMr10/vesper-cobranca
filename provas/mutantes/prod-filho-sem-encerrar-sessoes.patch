@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/processo.py b/src/vesper_cobranca/processo.py
+index 243bb71..b97e8d7 100644
+--- a/src/vesper_cobranca/processo.py
++++ b/src/vesper_cobranca/processo.py
+@@ -36,6 +36,6 @@ def rodar_com_limite(
+     except subprocess.TimeoutExpired:
+         filho.kill()
+         filho.wait()
+-    sessoes = encerrar_sessoes(nome)
++    sessoes = 0
+     log.warning("planejar_filho_encerrado sessoes=%d", sessoes)
+     return CODIGO_TEMPO_ESGOTADO

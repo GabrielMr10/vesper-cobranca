@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/processo.py b/src/vesper_cobranca/processo.py
+index 243bb71..a5d5122 100644
+--- a/src/vesper_cobranca/processo.py
++++ b/src/vesper_cobranca/processo.py
+@@ -32,7 +32,7 @@ def rodar_com_limite(
+     nome = PREFIXO_DO_NOME + uuid.uuid4().hex
+     filho = subprocess.Popen(list(comando), env={**ambiente, "PGAPPNAME": nome})
+     try:
+-        return filho.wait(timeout=limite_s)
++        return filho.wait()
+     except subprocess.TimeoutExpired:
+         filho.kill()
+         filho.wait()

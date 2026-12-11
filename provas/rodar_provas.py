@@ -101,6 +101,8 @@ MIGRAR = "tests/integracao/test_migrar.py"
 NAO_NEGOU = "assert 'nenhum erro' == 'InsufficientPrivilege'"  # o Postgres deixou o sistema fazer
 AGENDADOR = "tests/unit/test_agendador.py"
 AGENDAR = "tests/integracao/test_agendar.py"
+PROCESSO = "tests/integracao/test_processo.py"
+FILHO_PRESO = f"{PROCESSO}::test_filho_preso_e_morto_no_limite_com_124_e_a_sessao_dele_cai"
 GUARDA_DE_PRODUCAO = "tests/guarda/test_producao.py"
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
@@ -1152,6 +1154,29 @@ MUTANTES: dict[str, Mutante] = {
         "o job imagem constrói e não confere a imagem",
         (COMANDOS_DOS_JOBS,),
         ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
+    ),
+    # ---- Produção, parte 2a: tempo máximo do planejar (M5) --------------------------------------
+    "prod-filho-sem-limite": Mutante(
+        "o filho do planejar roda sem tempo máximo: um planejar preso prende o agendador",
+        (FILHO_PRESO,),
+        ("assert 0 == 124",),  # o filho dormiu os 30 s inteiros e saiu com 0
+    ),
+    "prod-filho-sem-encerrar-sessoes": Mutante(
+        "o filho morto pelo tempo máximo deixa a sessão dele presa no banco",
+        (FILHO_PRESO,),
+        ("assert 1 == 0",),  # a sessão da rodada seguiu no pg_sleep
+    ),
+    "prod-filho-encerra-sessoes-de-outros": Mutante(
+        "o encerramento derruba todas as sessões do papel, não só as da rodada",
+        (FILHO_PRESO,),
+        ("terminating connection due to administrator command",),  # a testemunha caiu
+    ),
+    "prod-tempo-maximo-menor": Mutante(
+        "o tempo máximo do planejar deixa de ser 3 vezes o pior caso (180 s)",
+        (f"{AGENDADOR}::test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas",),
+        ("assert 180 == 4740",),
+        # a ligação no cli usa a constante, qualquer que seja o valor
+        verdes_com_mutante=(f"{AGENDAR}::test_agendar_sem_planejar_injetado_usa_o_filho_com_o_tempo_maximo",),
     ),
 }
 

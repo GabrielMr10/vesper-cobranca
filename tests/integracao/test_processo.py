@@ -33,16 +33,23 @@ def _conninfo(url_banco: str) -> str:
     return sa.engine.make_url(url_banco).set(drivername="postgresql").render_as_string(hide_password=False)
 
 
-def _sessoes_com_o_nome(banco, nome: str) -> int:
+def _sessoes_de_rodadas(banco) -> set[int]:
+    """Os pids das sessões de qualquer rodada do `planejar` no banco. O teste compara o antes e o
+    depois: uma rodada anterior cujo filho não teve a sessão encerrada (a P1 roda o mutante logo
+    antes) pode seguir no `pg_sleep` por até 30 s."""
     with banco.connect() as conexao:
-        return conexao.execute(
-            sa.text("SELECT count(*) FROM pg_stat_activity WHERE application_name = :n"), {"n": nome}
-        ).scalar_one()
+        return set(
+            conexao.execute(
+                sa.text("SELECT pid FROM pg_stat_activity WHERE starts_with(application_name, :p)"),
+                {"p": PREFIXO_DO_NOME},
+            ).scalars()
+        )
 
 
 def test_filho_preso_e_morto_no_limite_com_124_e_a_sessao_dele_cai(banco, url_banco, caplog):
     caplog.set_level(logging.WARNING)
     conninfo = _conninfo(url_banco)
+    antes = _sessoes_de_rodadas(banco)
     motor = criar_engine(url_banco)
     nomes: list[str] = []
     encerradas: list[int] = []
@@ -62,13 +69,14 @@ def test_filho_preso_e_morto_no_limite_com_124_e_a_sessao_dele_cai(banco, url_ba
             testemunha_responde = testemunha.execute("SELECT 1").fetchone() == (1,)
     finally:
         motor.dispose()
+    restantes = len(_sessoes_de_rodadas(banco) - antes)  # fora do assert: a explicação mostraria o engine
     assert codigo == CODIGO_TEMPO_ESGOTADO
     assert demorou < 20
+    assert restantes == 0  # a sessão do filho morto caiu
+    assert testemunha_responde is True  # a de outro, do mesmo papel, ficou
     assert len(nomes) == 1
     assert nomes[0].startswith(PREFIXO_DO_NOME)
     assert encerradas == [1]
-    assert _sessoes_com_o_nome(banco, nomes[0]) == 0
-    assert testemunha_responde is True
     avisos = [
         (r.levelno, r.getMessage()) for r in caplog.records if r.name == "vesper_cobranca.processo"
     ]
