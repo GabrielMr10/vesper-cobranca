@@ -33,6 +33,14 @@ def _conninfo(url_banco: str) -> str:
     return sa.engine.make_url(url_banco).set(drivername="postgresql").render_as_string(hide_password=False)
 
 
+def _responde(conexao: psycopg.Connection) -> bool:
+    """Se a sessão ainda está viva. Derrubada pelo servidor, vira False: a falha é de asserção."""
+    try:
+        return conexao.execute("SELECT 1").fetchone() == (1,)
+    except psycopg.OperationalError:
+        return False
+
+
 def _sessoes_de_rodadas(banco) -> set[int]:
     """Os pids das sessões de qualquer rodada do `planejar` no banco. O teste compara o antes e o
     depois: uma rodada anterior cujo filho não teve a sessão encerrada (a P1 roda o mutante logo
@@ -60,13 +68,13 @@ def test_filho_preso_e_morto_no_limite_com_124_e_a_sessao_dele_cai(banco, url_ba
         return encerradas[-1]
 
     try:
-        with psycopg.connect(conninfo, application_name="testemunha") as testemunha:
+        with psycopg.connect(conninfo, application_name="testemunha", autocommit=True) as testemunha:
             comeco = time.monotonic()
             codigo = rodar_com_limite(
                 [sys.executable, "-c", FILHO_PRESO], 6, encerrar, ambiente={**os.environ, VARIAVEL: conninfo}
             )
             demorou = time.monotonic() - comeco
-            testemunha_responde = testemunha.execute("SELECT 1").fetchone() == (1,)
+            testemunha_responde = _responde(testemunha)
     finally:
         motor.dispose()
     restantes = len(_sessoes_de_rodadas(banco) - antes)  # fora do assert: a explicação mostraria o engine

@@ -1169,7 +1169,7 @@ MUTANTES: dict[str, Mutante] = {
     "prod-filho-encerra-sessoes-de-outros": Mutante(
         "o encerramento derruba todas as sessões do papel, não só as da rodada",
         (FILHO_PRESO,),
-        ("terminating connection due to administrator command",),  # a testemunha caiu
+        ("assert False is True",),  # a testemunha, do mesmo papel, caiu
     ),
     "prod-tempo-maximo-menor": Mutante(
         "o tempo máximo do planejar deixa de ser 3 vezes o pior caso (180 s)",
