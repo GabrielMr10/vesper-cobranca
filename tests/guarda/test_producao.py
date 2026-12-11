@@ -159,5 +159,5 @@ def test_a_prova_do_zero_nunca_le_o_ambiente_nem_sobe_o_sistema():
         for no in ast.walk(arvore)
         if isinstance(no, ast.Call) and no.args and isinstance(no.args[0], ast.Constant) and no.args[0].value == "up"
     ]
-    assert chamadas_de_up == [["up", "-d", "--build", "migracoes"]]
+    assert chamadas_de_up == [["up", "-d", "--wait", "postgres"], ["up", "-d", "migracoes"]]
     assert '"--env-file", str(self.vazio)' in PROVA_DO_ZERO.read_text(encoding="utf-8")

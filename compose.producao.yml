@@ -13,6 +13,9 @@
 services:
   postgres:
     image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    # Sem DETAIL, HINT, QUERY e CONTEXT no log (M8): o "Failing row contains" de uma violação
+    # traria os valores da linha. Só o superusuário muda o parâmetro; a prova do zero confere.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_USER: vesper_super
       POSTGRES_DB: vesper
@@ -31,6 +34,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+      # As falhas durante a subida (o init do primeiro deploy) não contam nas 30 (M10).
+      start_period: 60s
     # Sem cap_drop: o entrypoint troca de usuário e acerta o dono da pasta de dados.
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped

@@ -176,7 +176,23 @@ DEPENDENCIAS = {
     "migracoes": {"postgres": {"condition": "service_healthy"}},
     "sistema": {"migracoes": {"condition": "service_completed_successfully"}},
 }
-COMANDOS = {"postgres": None, "migracoes": ["vesper-cobranca", "migrar"], "sistema": ["vesper-cobranca", "agendar"]}
+# O postgres sobe com log_error_verbosity=terse (M8, parte 2a): sem DETAIL, HINT, QUERY e CONTEXT
+# no log, e o "Failing row contains" com os valores da linha é DETAIL. Só o superusuário muda o
+# parâmetro, por isso ele vai na linha de comando do servidor, não no ALTER DATABASE do migrar.
+COMANDOS = {
+    "postgres": ["postgres", "-c", "log_error_verbosity=terse"],
+    "migracoes": ["vesper-cobranca", "migrar"],
+    "sistema": ["vesper-cobranca", "agendar"],
+}
+# O healthcheck do postgres inteiro (M10, parte 2a): as falhas durante o start_period (o init do
+# primeiro deploy) não contam nas 30 tentativas.
+SAUDE_DO_POSTGRES = {
+    "test": ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "vesper_super", "-d", "vesper"],
+    "interval": "5s",
+    "timeout": "3s",
+    "retries": 30,
+    "start_period": "60s",
+}
 RESTART = {"postgres": "unless-stopped", "migracoes": "no", "sistema": "unless-stopped"}
 SEM_NOVOS_PRIVILEGIOS = ["no-new-privileges:true"]
 # Os caminhos que a prova do zero mediu pedindo escrita com read_only. Medido em 2026-12-10: o
@@ -360,6 +376,13 @@ def _c_dependencias(dados: dict, _desenvolvimento: str) -> list[str]:
     return problemas
 
 
+def _c_saude(dados: dict, _desenvolvimento: str) -> list[str]:
+    saude = dados["services"]["postgres"].get("healthcheck")
+    if saude != SAUDE_DO_POSTGRES:
+        return [f"postgres: healthcheck diferente de {SAUDE_DO_POSTGRES}"]
+    return []
+
+
 def _c_mesmo_postgres(dados: dict, desenvolvimento: str) -> list[str]:
     try:
         servicos = yaml.safe_load(desenvolvimento)["services"]
@@ -406,4 +429,5 @@ REGRAS_DO_COMPOSE: dict[str, Callable[[str, str], list[str]]] = {
     "dependencias": _regra_do_compose(_c_dependencias),
     "mesmo_postgres": _regra_do_compose(_c_mesmo_postgres),
     "endurecimento": _regra_do_compose(_c_endurecimento),
+    "saude": _regra_do_compose(_c_saude),
 }

@@ -18,9 +18,11 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import yaml
@@ -57,6 +59,34 @@ with psycopg.connect(url, autocommit=True, connect_timeout=10) as conexao:
     except psycopg.errors.InsufficientPrivilege:
         print("create-recusado")
     print("empresas", conexao.execute("SELECT count(*) FROM empresas").fetchone()[0])
+    for limite in ("statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout"):
+        print(limite, conexao.execute("SHOW " + limite).fetchone()[0])
+"""
+# M8: um marcador sorteado faz o papel do dado pessoal, no número autorizado, fora do formato
+# E.164 do CHECK. O controle (superusuário, verbosity default) mostra que o DETAIL o levaria ao
+# log; a prova (o sistema pela rede, como em produção) mostra que com terse ele não aparece.
+INSERIR_COM_MARCADOR = (
+    "INSERT INTO clientes (empresa_id, asaas_id, nome, atualizado_em, autorizado_whatsapp, "
+    "autorizado_whatsapp_em, autorizado_whatsapp_telefone) "
+    "SELECT id, 'cus_prova_marcador', 'Prova do marcador', now(), true, now(), {} FROM empresas LIMIT 1"
+)
+RESTRICAO_DO_NUMERO = "ck_clientes_autorizado_whatsapp_telefone_formato"
+# 'default' entre aspas é o valor do enum; sem aspas, DEFAULT volta ao padrão da sessão, que é o
+# terse da linha de comando (medido em 2026-12-11: sem aspas, o DETAIL não sai).
+CONTROLE_DO_MARCADOR = (
+    "SET log_error_verbosity = 'default';\n"
+    + INSERIR_COM_MARCADOR.format("$1")
+    + " \\bind '{marcador}' \\g\n"
+)
+COMO_SISTEMA_MARCADOR = f"""
+import os, psycopg
+url = os.environ["VESPER_DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
+with psycopg.connect(url, autocommit=True, connect_timeout=10) as conexao:
+    try:
+        conexao.execute({INSERIR_COM_MARCADOR.format("%s")!r}, (os.environ["MARCADOR"],))
+        print("check-aceito")
+    except psycopg.errors.CheckViolation:
+        print("check-recusado")
 """
 # O superusuário pela rede interna, com a senha só no ambiente: a linha reject do pg_hba recusa.
 # Só o tipo do erro sai, nunca a mensagem inteira.
@@ -129,10 +159,10 @@ class Prova:
         )
         return resultado.returncode, self._limpo(resultado.stdout + resultado.stderr)
 
-    def compose(self, *argumentos: str, limite: int = 900) -> tuple[int, str]:
+    def compose(self, *argumentos: str, limite: int = 900, entrada: str | None = None) -> tuple[int, str]:
         # --progress quiet: sem as linhas de progresso do compose, a saída é só a do contêiner.
         base = ("compose", "--progress", "quiet", "-f", ARQUIVO, "--env-file", str(self.vazio), "-p", PROJETO)
-        return self.docker(*base, *argumentos, limite=limite)
+        return self.docker(*base, *argumentos, limite=limite, entrada=entrada)
 
     def conferir(self, ok: bool, descricao: str, detalhe: str = "") -> bool:
         if ok:
@@ -192,8 +222,20 @@ def _so_no_postgres(texto: str) -> list[str]:
 def rodar(prova: Prova) -> None:
     prova.compose("down", "-v", "--remove-orphans")
 
-    codigo, saida = prova.compose("up", "-d", "--build", "migracoes")
-    if not prova.conferir(codigo == 0, "postgres saudável e migrações iniciadas (up -d --build migracoes)", saida):
+    codigo, saida = prova.compose("build")
+    if not prova.conferir(codigo == 0, "imagens construídas (build)", saida):
+        return
+    comeco = time.monotonic()
+    codigo, saida = prova.compose("up", "-d", "--wait", "postgres")
+    segundos = time.monotonic() - comeco
+    if not prova.conferir(
+        codigo == 0 and segundos < 60,
+        f"postgres saudável em {segundos:.0f} s com o volume vazio, abaixo do start_period de 60 s",
+        saida,
+    ):
+        return
+    codigo, saida = prova.compose("up", "-d", "migracoes")
+    if not prova.conferir(codigo == 0, "migrações iniciadas (up -d migracoes)", saida):
         return
     codigo, saida = prova.compose("wait", "migracoes")
     fim = (saida.strip().splitlines() or [""])[-1]
@@ -245,8 +287,39 @@ def rodar(prova: Prova) -> None:
     )
     linhas = saida.strip().splitlines()
     prova.conferir(
-        codigo == 0 and linhas == ["usuario vesper_sistema", "create-recusado", "empresas 1"],
-        "como vesper_sistema pela rede interna: CREATE TABLE recusado, SELECT em empresas aceito",
+        codigo == 0
+        and linhas
+        == [
+            "usuario vesper_sistema",
+            "create-recusado",
+            "empresas 1",
+            "statement_timeout 30s",
+            "lock_timeout 5s",
+            "idle_in_transaction_session_timeout 1min",
+        ],
+        "como vesper_sistema pela rede interna: CREATE TABLE recusado, SELECT em empresas aceito, os três limites",
+        saida,
+    )
+
+    controle, marcador = (f"MARCADOR{secrets.randbelow(10**12):012d}" for _ in range(2))
+    codigo, saida = prova.compose(
+        "exec", "-T", "postgres", "psql", "-U", "vesper_super", "-d", "vesper", "-v", "ON_ERROR_STOP=0",
+        entrada=CONTROLE_DO_MARCADOR.format(marcador=controle),
+    )
+    prova.conferir(
+        codigo == 0 and f'violates check constraint "{RESTRICAO_DO_NUMERO}"' in saida,
+        "controle do marcador: o superusuário, com verbosity default, viola o CHECK do número",
+        saida,
+    )
+    codigo, saida = prova.docker(
+        "run", "--rm", "--network", REDE_INTERNA, "--read-only", "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges:true", "-e", "VESPER_DATABASE_URL", "-e", "MARCADOR",
+        "--entrypoint", "python", IMAGEM_DO_SISTEMA, "-c", COMO_SISTEMA_MARCADOR,
+        ambiente={**ambiente, "MARCADOR": marcador},
+    )
+    prova.conferir(
+        codigo == 0 and saida.strip().splitlines() == ["check-recusado"],
+        "prova do marcador: como vesper_sistema, o CHECK do número recusa",
         saida,
     )
 
@@ -261,7 +334,23 @@ def rodar(prova: Prova) -> None:
         saida,
     )
     _, log_do_postgres = prova.compose("logs", "--no-color", "--no-log-prefix", "postgres")
-    recusas = [linha for linha in log_do_postgres.splitlines() if "rejects connection" in linha]
+    linhas_do_log = log_do_postgres.splitlines()
+    prova.conferir(
+        any("DETAIL:" in linha and "Failing row contains" in linha and controle in linha for linha in linhas_do_log),
+        "controle: com verbosity default, o DETAIL leva o marcador 1 ao log",
+        log_do_postgres,
+    )
+    prova.conferir(
+        not [linha for linha in linhas_do_log if marcador in linha],
+        "prova: com terse, o marcador 2 não aparece em linha nenhuma do log",
+        "\n".join(linha for linha in linhas_do_log if marcador in linha),
+    )
+    prova.conferir(
+        sum(f'violates check constraint "{RESTRICAO_DO_NUMERO}"' in linha for linha in linhas_do_log) >= 2,
+        "as duas violações ficam no log, com o nome da restrição",
+        log_do_postgres,
+    )
+    recusas = [linha for linha in linhas_do_log if "rejects connection" in linha]
     prova.conferir(
         not [linha for linha in recusas if 'host "127.0.0.1"' in linha or 'host "::1"' in linha],
         "o healthcheck pelo loopback nunca é recusado",

@@ -24,6 +24,7 @@ DEV = f"""services:
 BOM = f"""services:
   postgres:
     image: {POSTGRES}
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_USER: vesper_super
       POSTGRES_DB: vesper
@@ -37,6 +38,9 @@ BOM = f"""services:
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "vesper_super", "-d", "vesper"]
       interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
   migracoes:
@@ -160,6 +164,13 @@ RUINS = {
         "sistema-com-outro-comando": _por("sistema", "command", ["vesper-cobranca", "planejar"]),
         "migracoes-sem-comando": _sem("migracoes", "command"),
         "postgres-com-depends": _por("postgres", "depends_on", {"sistema": {"condition": "service_started"}}),
+        "postgres-sem-command": _sem("postgres", "command"),
+        "postgres-com-verbosity-default": _por("postgres", "command", ["postgres", "-c", "log_error_verbosity=default"]),
+    },
+    "saude": {
+        "sem-start-period": _mudar(lambda d: d["services"]["postgres"]["healthcheck"].pop("start_period")),
+        "start-period-de-10s": _mudar(lambda d: d["services"]["postgres"]["healthcheck"].__setitem__("start_period", "10s")),
+        "sem-healthcheck": _sem("postgres", "healthcheck"),
     },
     "mesmo_postgres": {
         "outro-digest": _por("postgres", "image", "postgres:17.12@sha256:" + "e" * 64),
@@ -191,7 +202,10 @@ TORTOS = {
 
 
 def test_ha_uma_regra_por_chave():
-    esperadas = ["digest", "proibidas", "redes", "volume", "segredos_por_servico", "dependencias", "mesmo_postgres", "endurecimento"]
+    esperadas = [
+        "digest", "proibidas", "redes", "volume", "segredos_por_servico", "dependencias", "mesmo_postgres", "endurecimento",
+        "saude",
+    ]
     assert sorted(REGRAS_DO_COMPOSE) == sorted(esperadas)
 
 
