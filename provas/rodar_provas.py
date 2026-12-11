@@ -1231,11 +1231,13 @@ MUTANTES: dict[str, Mutante] = {
         (
             f"{DIARIO}::test_retomar_recusa[sem-termino]",
             f"{DIARIO}::test_retomar_recusa[codigo-0]",
-            f"{DIARIO}::test_retomar_recusa[tentativa-4]",
+            f"{DIARIO}::test_retomar_recusa[codigo-3]",
             f"{DIARIO}::test_retomar_recusa[fim-ha-29min59s]",
             f"{DIARIO}::test_dois_retomar_ao_mesmo_tempo_so_um_toma",
         ),
         ("assert 2 is None", "== [2, None]"),
+        # o caso tentativa-4 fica de fora: com o mutante, o CHECK da 0006 recusa a tentativa 5
+        # (IntegrityError), a outra camada da mesma regra
     ),
     "prod-agenda-repete-outro-dia": Mutante(
         "nova_tentativa_em sem a conferência do dia: a nova tentativa cai no dia seguinte",
