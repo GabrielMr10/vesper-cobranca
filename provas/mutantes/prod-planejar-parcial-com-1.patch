@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
+index e1563dd..dc7a59a 100644
+--- a/src/vesper_cobranca/cli.py
++++ b/src/vesper_cobranca/cli.py
+@@ -545,7 +545,7 @@ def main(
+         engine.dispose()
+ 
+     _imprimir(relatorio, escrita)
+-    return CODIGO_FALHA_PARCIAL if relatorio.houve_falha else CODIGO_OK
++    return CODIGO_FALHA if relatorio.houve_falha else CODIGO_OK
+ 
+ 
+ _NOME_DO_CANAL = {"whatsapp": "WhatsApp", "email": "e-mail"}

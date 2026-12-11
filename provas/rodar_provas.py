@@ -1178,6 +1178,16 @@ MUTANTES: dict[str, Mutante] = {
         # a ligação no cli usa a constante, qualquer que seja o valor
         verdes_com_mutante=(f"{AGENDAR}::test_agendar_sem_planejar_injetado_usa_o_filho_com_o_tempo_maximo",),
     ),
+    # ---- Produção, parte 2a: falha parcial com 3, sem nova tentativa (VÃO 15) -------------------
+    "prod-planejar-parcial-com-1": Mutante(
+        "o planejar concluído com falhas parciais sai com 1: o agendador lhe dá nova tentativa",
+        (
+            f"{CLI}::test_status_desconhecido_sai_com_3",
+            f"{CLI}::test_falha_do_asaas_na_checagem_sai_com_3_e_registra_motivo[timeout]",
+            f"{CLI}::test_registro_sujo_nao_derruba_a_execucao_nem_vaza_contato",
+        ),
+        ("assert 1 == 3",),
+    ),
 }
 
 
