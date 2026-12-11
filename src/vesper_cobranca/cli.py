@@ -15,9 +15,16 @@
   por dia, com a reserva do dia no banco (`agendador.py`). SIGTERM pede para parar entre as voltas.
 
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
-banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado; no
-`enviar`, também erro num canal ou a janela fechada entre os canais); 2 = uso ou configuração
-errados, cliente inexistente, ou `enviar` fora da janela de envio no começo.
+banco, enviador, dado ruim de cliente autorizado; no `enviar`, também registro rejeitado, status
+desconhecido, erro num canal ou a janela fechada entre os canais); 2 = uso ou configuração
+errados, cliente inexistente, ou `enviar` fora da janela de envio no começo; 3 = o `planejar`
+chegou ao fim com falhas parciais (reconsulta de uma cobrança, registro rejeitado, status
+desconhecido).
+
+No `planejar`, o 1 é a falha geral: a sincronização ou o plano não chegou ao fim (o plano é uma
+transação só), e o agendador tenta de novo no mesmo dia. O 3 não tem nova tentativa: a cobrança
+cuja reconsulta falhou já teve os lembretes de hoje cancelados (terminal, ADR-0001), e uma nova
+rodada só reconsultaria as outras. Um erro inesperado depois de gravado o plano ainda sai com 1.
 
 Saída única: tudo o que vai ao terminal passa por `_escrever`, que troca cada caractere de
 controle, de formatação, surrogate, de uso privado ou não atribuído por `?`. Texto vindo do Asaas
@@ -109,6 +116,7 @@ from vesper_cobranca.sincronizacao import FalhaSincronizacao
 CODIGO_OK = 0
 CODIGO_FALHA = 1
 CODIGO_USO = 2
+CODIGO_FALHA_PARCIAL = 3
 
 PERGUNTA_CELULAR = "Celular que o cliente autorizou (não aparece na tela): "
 SEM_TERMINAL = (
@@ -537,7 +545,7 @@ def main(
         engine.dispose()
 
     _imprimir(relatorio, escrita)
-    return CODIGO_FALHA if relatorio.houve_falha else CODIGO_OK
+    return CODIGO_FALHA_PARCIAL if relatorio.houve_falha else CODIGO_OK
 
 
 _NOME_DO_CANAL = {"whatsapp": "WhatsApp", "email": "e-mail"}

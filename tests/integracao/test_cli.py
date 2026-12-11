@@ -17,7 +17,7 @@ from tests.ids_externos import CASOS, MARCADOR, fora_do_formato
 from tests.integracao.id_no_banco import consultas_de_cobranca
 from tests.textos_externos import LEGITIMOS, MALICIOSOS, linhas_com_barrado
 from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
-from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
+from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_FALHA_PARCIAL, CODIGO_OK, CODIGO_USO, main
 
 HOJE = date(2026, 3, 10)
 AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
@@ -148,14 +148,14 @@ def test_fronteira_do_fuso_de_ponta_a_ponta(banco, url_banco, instante, planeja_
 
 
 @pytest.mark.parametrize("tipo", ["timeout", "http_500", "json_malformado", "http_401", "http_429"])
-def test_falha_do_asaas_na_checagem_sai_com_1_e_registra_motivo(banco, url_banco, caplog, tipo):
+def test_falha_do_asaas_na_checagem_sai_com_3_e_registra_motivo(banco, url_banco, caplog, tipo):
     caplog.set_level(logging.INFO)
     fake = _fake(("pay_1", HOJE), ("pay_2", HOJE))
     fake.falhar("cobranca", tipo, cobranca_id="pay_2")
 
     codigo, saida = _rodar(url_banco, fake)
 
-    assert codigo == CODIGO_FALHA
+    assert codigo == CODIGO_FALHA_PARCIAL
     assert f"pay_2 | falha_na_consulta | {tipo}" in saida.splitlines()
     assert f"cobranca=pay_2 motivo=falha_na_consulta detalhe={tipo}" in caplog.text
     assert [l[0] for l in _lembretes(banco)] == ["pay_1", "pay_1"]
@@ -179,13 +179,13 @@ def test_paginacao_parando_na_segunda_pagina_sai_com_1_e_nao_planeja_nada(
         assert conexao.execute(sa.text("SELECT count(*) FROM cobrancas")).scalar_one() == 0
 
 
-def test_status_desconhecido_sai_com_1(banco, url_banco):
+def test_status_desconhecido_sai_com_3(banco, url_banco):
     fake = _fake(("pay_ok", HOJE))
     fake.adicionar_cobranca("pay_x", "cus_1", HOJE, status="STATUS_NOVO")
 
     codigo, saida = _rodar(url_banco, fake)
 
-    assert codigo == CODIGO_FALHA
+    assert codigo == CODIGO_FALHA_PARCIAL
     assert "pay_x | status_desconhecido | STATUS_NOVO" in saida.splitlines()
     assert [l[0] for l in _lembretes(banco)] == ["pay_ok", "pay_ok"]
 
@@ -321,7 +321,7 @@ def test_registro_sujo_nao_derruba_a_execucao_nem_vaza_contato(banco, url_banco,
 
     codigo, saida = _rodar(url_banco, fake)
 
-    assert codigo == CODIGO_FALHA
+    assert codigo == CODIGO_FALHA_PARCIAL
     assert [l[0] for l in _lembretes(banco)] == ["pay_1", "pay_1"]
     linhas = saida.splitlines()
     assert "cus_2 | registro_rejeitado | name contém caractere nulo" in linhas
@@ -408,7 +408,7 @@ def test_id_fora_do_formato_do_asaas_nao_chega_ao_terminal(banco, url_banco, cru
 
     codigo, saida = _rodar(url_banco, fake)
 
-    assert codigo == CODIGO_FALHA
+    assert codigo == CODIGO_FALHA_PARCIAL
     assert "- | registro_rejeitado | id fora do formato" in saida.split("\n")
     assert "pay_" not in saida
     assert linhas_com_barrado(saida) == []
@@ -433,7 +433,7 @@ def test_id_com_marcador_nao_aparece_no_planejar(banco, url_banco, campo, caso):
 
     codigo, saida = _rodar(url_banco, fake)
 
-    assert codigo == CODIGO_FALHA
+    assert codigo == CODIGO_FALHA_PARCIAL
     assert linha in saida.split("\n")
     assert MARCADOR not in saida
     assert consultas_de_cobranca(fake) == [b"/v3/payments/pay_1"]
@@ -464,7 +464,7 @@ def test_segunda_barreira_no_planejar_sai_sem_o_id(banco, url_banco, monkeypatch
         interno = conexao.execute(
             sa.text("SELECT id FROM cobrancas WHERE asaas_id = :a"), {"a": id_ruim}
         ).scalar_one()
-    assert codigo == CODIGO_FALHA
+    assert codigo == CODIGO_FALHA_PARCIAL
     assert f"- | id_fora_do_formato | cobranca_interna={interno}" in saida.split("\n")
     assert MARCADOR not in saida
     assert consultas_de_cobranca(fake) == [b"/v3/payments/pay_1"]

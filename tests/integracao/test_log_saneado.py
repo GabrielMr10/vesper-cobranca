@@ -26,7 +26,7 @@ from tests.integracao.id_no_banco import (
 )
 from tests.textos_externos import IDS_FORA_DO_ASCII, LEGITIMOS, MALICIOSOS, linhas_com_barrado
 from tests.fakes.ambiente import ambiente_de_teste
-from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, configurar_log, main
+from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_FALHA_PARCIAL, CODIGO_OK, configurar_log, main
 from vesper_cobranca.saneamento import FormatoDeLogSaneado, escape
 
 HOJE = date(2026, 3, 10)
@@ -140,7 +140,8 @@ def test_id_fora_do_formato_do_asaas_nao_chega_ao_log(banco, url_banco, log_real
     fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
     fake.adicionar_cobranca("pay_" + cru, "cus_1", HOJE)
 
-    assert _rodar(url_banco, fake, "planejar") == CODIGO_FALHA
+    codigo = _rodar(url_banco, fake, "planejar")  # fora do assert: a URL leva a senha
+    assert codigo == CODIGO_FALHA_PARCIAL
 
     [linha] = _com_evento(fluxo, "registro_rejeitado")
     assert _mensagem(linha) == "registro_rejeitado asaas_id=None motivo=id fora do formato"
@@ -158,7 +159,8 @@ def test_id_com_marcador_do_asaas_nao_chega_ao_log(banco, url_banco, log_real, c
     fake.adicionar_cobranca(fora_do_formato("pay_")[caso], "cus_1", HOJE)
     motivo = "id contém caractere nulo" if caso == "nulo" else "id fora do formato"
 
-    assert _rodar(url_banco, fake, "planejar") == CODIGO_FALHA
+    codigo = _rodar(url_banco, fake, "planejar")  # fora do assert: a URL leva a senha
+    assert codigo == CODIGO_FALHA_PARCIAL
 
     [linha] = _com_evento(fluxo, "registro_rejeitado")
     assert _mensagem(linha) == f"registro_rejeitado asaas_id=None motivo={motivo}"
@@ -202,7 +204,8 @@ def test_status_desconhecido_sai_escapado_uma_vez_so(banco, url_banco, log_real)
     fake.adicionar_cliente("cus_1", nome="Ana", telefone="11911112222", email="ana@example.com")
     fake.adicionar_cobranca("pay_1", "cus_1", HOJE, status="PEND\u202eING")
 
-    assert _rodar(url_banco, fake, "planejar") == CODIGO_FALHA
+    codigo = _rodar(url_banco, fake, "planejar")  # fora do assert: a URL leva a senha
+    assert codigo == CODIGO_FALHA_PARCIAL
 
     # O U+202E de verdade sai com uma barra só (N2); duas barras seriam o texto literal.
     linhas = _com_evento(fluxo, "status_desconhecido")
