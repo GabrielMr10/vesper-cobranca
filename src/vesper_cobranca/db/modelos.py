@@ -188,7 +188,8 @@ class Envio(Base):
 
 
 class ExecucaoAgendada(Base):
-    """A linha de cada dia do agendador (migração 0005): reservada no começo, terminada no fim."""
+    """A linha de cada dia do agendador (migrações 0005 e 0006): reservada no começo, terminada
+    no fim. A nova tentativa reescreve a mesma linha e soma 1 em `tentativa`."""
 
     __tablename__ = "execucoes_agendadas"
     __table_args__ = (
@@ -197,6 +198,7 @@ class ExecucaoAgendada(Base):
         sa.CheckConstraint(
             "(terminada_em IS NULL) = (codigo IS NULL)", name="ck_execucoes_agendadas_termino"
         ),
+        sa.CheckConstraint("tentativa BETWEEN 1 AND 4", name="ck_execucoes_agendadas_tentativa"),
     )
 
     id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
@@ -208,3 +210,4 @@ class ExecucaoAgendada(Base):
     iniciada_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
     terminada_em: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     codigo: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    tentativa: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False, server_default=sa.text("1"))
