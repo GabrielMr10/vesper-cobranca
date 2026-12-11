@@ -1,0 +1,16 @@
+MUTANTE prod-agenda-sem-linha-unica DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_migracao_0005.py::test_linha_unica_recusa_o_segundo_do_mesmo_dia
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.44s
+
+$ pytest tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.65s
+
+$ pytest tests/integracao/test_agendar.py::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.57s
+

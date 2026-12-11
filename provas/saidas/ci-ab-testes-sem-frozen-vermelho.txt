@@ -7,22 +7,22 @@ falhas de asserção com o sintoma esperado ['os comandos dos jobs mudaram: conf
 F                                                                        [100%]
 ================================== FAILURES ===================================
 __________________ test_os_jobs_rodam_os_comandos_combinados __________________
-tests\guarda\test_workflows.py:81: in test_os_jobs_rodam_os_comandos_combinados
+tests\guarda\test_workflows.py:86: in test_os_jobs_rodam_os_comandos_combinados
     assert lidos == COMANDOS, "os comandos dos jobs mudaram: confira se alguma trava foi desligada"
 E   AssertionError: os comandos dos jobs mudaram: confira se alguma trava foi desligada
 E   assert {'testes': ['...s/gitleaks"']} == {'testes': ['...s/gitleaks"']}
 E     
-E     Omitting 2 identical items, use -vv to show
+E     Omitting 3 identical items, use -vv to show
 E     Differing items:
-E     {'testes': ['if [ -n "${ASAAS_API_KEY:-}" ]; then\n  echo "ASAAS_API_KEY definida no CI: proibido (o CI n�o fala com o...um teste coletado (antes de existirem testes de sandbox)\nif [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi']} != {'testes': ['if [ -n "${ASAAS_API_KEY:-}" ]; then\n  echo "ASAAS_API_KEY definida no CI: proibido (o CI n�o fala com o...um teste coletado (antes de existirem testes de sandbox)\nif [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi']}
+E     {'testes': ['if [ -n "${ASAAS_API_KEY:-}" ]; then\n  echo "ASAAS_API_KEY definida no CI: proibido (o CI não fala com o...um teste coletado (antes de existirem testes de sandbox)\nif [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi']} != {'testes': ['if [ -n "${ASAAS_API_KEY:-}" ]; then\n  echo "ASAAS_API_KEY definida no CI: proibido (o CI não fala com o...um teste coletado (antes de existirem testes de sandbox)\nif [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi']}
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_os_jobs_rodam_os_comandos_combinados
-1 failed in 0.15s
+1 failed in 0.12s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[run_sem_expressao]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.09s
+1 passed in 0.07s
 

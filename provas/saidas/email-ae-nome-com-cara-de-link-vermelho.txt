@@ -8,13 +8,13 @@ F                                                                        [100%]
 ================================== FAILURES ===================================
 _______________ test_nome_que_parece_link_vira_generico[https] ________________
 tests\unit\test_modelos_email.py:166: in test_nome_que_parece_link_vira_generico
-    assert virou_generico is True, f"nome com cara de link na sauda��o, caso {caso}"  # sem o valor
+    assert virou_generico is True, f"nome com cara de link na saudação, caso {caso}"  # sem o valor
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: nome com cara de link na sauda��o, caso https
+E   AssertionError: nome com cara de link na saudação, caso https
 E   assert False is True
 =========================== short test summary info ===========================
 FAILED tests/unit/test_modelos_email.py::test_nome_que_parece_link_vira_generico[https]
-1 failed in 0.13s
+1 failed in 0.11s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_modelos_email.py::test_limite_do_nome

@@ -1,0 +1,6 @@
+MUTANTE prod-log-texto-em-producao DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_log_json.py::test_planejar_em_json_sem_dado_pessoal
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.74s
+

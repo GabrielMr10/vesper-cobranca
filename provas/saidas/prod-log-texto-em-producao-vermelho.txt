@@ -1,0 +1,30 @@
+MUTANTE prod-log-texto-em-producao: em JSON o log vai ao stdout, mas com o formatador de texto
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_log_json.py::test_planejar_em_json_sem_dado_pessoal
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['JSON no stdout']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________________ test_planejar_em_json_sem_dado_pessoal ____________________
+tests\integracao\test_log_json.py:116: in test_planejar_em_json_sem_dado_pessoal
+    eventos = _conferir(capsys)
+              ^^^^^^^^^^^^^^^^^
+tests\integracao\test_log_json.py:109: in _conferir
+    return _linhas_json(capturado.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integracao\test_log_json.py:82: in _linhas_json
+    assert nao_json == [], "linha que não é JSON no stdout"
+E   AssertionError: linha que não é JSON no stdout
+E   assert [0] == []
+E     
+E     Left contains one more item: 0
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=2 cancelados=0 nao_planejadas=0 falha=False
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_log_json.py::test_planejar_em_json_sem_dado_pessoal
+1 failed in 1.07s
+

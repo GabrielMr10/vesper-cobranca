@@ -1,0 +1,19 @@
+MUTANTE prod-compose-url-do-dono-no-sistema: o sistema recebe a URL do dono
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_compose_de_producao[segredos_por_servico]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["compose.producao.yml: sistema: variáveis diferentes das esperadas (a mais: []; a menos: []; outro valor: ['VESPER_DATABASE_URL'])"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_compose_de_producao[segredos_por_servico] ________________
+tests\guarda\test_producao.py:107: in test_compose_de_producao
+    assert problemas == []
+E   assert ["compose.pro...0 serviços: '] == []
+E     
+E     Left contains 3 more items, first extra item: "compose.producao.yml: sistema: variáveis diferentes das esperadas (a mais: []; a menos: []; outro valor: ['VESPER_DATABASE_URL'])"
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_compose_de_producao[segredos_por_servico]
+1 failed in 0.68s
+

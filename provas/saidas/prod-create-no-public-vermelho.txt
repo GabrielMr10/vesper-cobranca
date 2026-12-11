@@ -1,0 +1,39 @@
+MUTANTE prod-create-no-public: o papeis.psql dá CREATE no esquema public ao sistema
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[create-table]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'InsufficientPrivilege'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_o_sistema_nao_consegue[create-table] __________________
+tests\integracao\test_papeis.py:73: in test_o_sistema_nao_consegue
+    assert _como_sistema(papeis, CASOS[caso]) == NEGADO
+E   AssertionError: assert 'nenhum erro' == 'InsufficientPrivilege'
+E     
+E     - InsufficientPrivilege
+E     + nenhum erro
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[create-table]
+1 failed in 0.77s
+
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[create-function]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'InsufficientPrivilege'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_o_sistema_nao_consegue[create-function] _________________
+tests\integracao\test_papeis.py:73: in test_o_sistema_nao_consegue
+    assert _como_sistema(papeis, CASOS[caso]) == NEGADO
+E   AssertionError: assert 'nenhum erro' == 'InsufficientPrivilege'
+E     
+E     - InsufficientPrivilege
+E     + nenhum erro
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[create-function]
+1 failed in 0.91s
+

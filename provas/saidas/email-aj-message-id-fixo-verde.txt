@@ -2,10 +2,10 @@ MUTANTE email-aj-message-id-fixo DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/unit/test_mensagem_email.py::test_dois_envios_tem_message_id_diferentes
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.13s
+1 passed in 0.11s
 
 $ pytest tests/unit/test_mensagem_email.py::test_message_id_no_formato
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.12s
+1 passed in 0.08s
 

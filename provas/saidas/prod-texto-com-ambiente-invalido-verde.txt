@@ -1,0 +1,26 @@
+MUTANTE prod-texto-com-ambiente-invalido DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[ausente]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[espaco-antes]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.04s
+
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[maiusculas]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[producao]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+
+$ pytest tests/unit/test_modo_de_saida.py::test_texto_com_sandbox_exato
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.03s
+

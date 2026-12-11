@@ -1,0 +1,35 @@
+MUTANTE prod-agenda-reserva-consulta-depois-insere: a reserva consulta e depois insere (com a linha única mantida)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['tipo=IntegrityError']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______ test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit] _______
+tests\integracao\test_agendar.py:190: in test_reserva_presa_por_outro_agendar_espera_e_nao_chama
+    assert erros == []
+E   AssertionError: assert ['erro_inespe...nco.reservar'] == []
+E     
+E     Left contains one more item: 'erro_inesperado tipo=IntegrityError arquivo=vesper_cobranca/db/agendamento.py linha=38 funcao=DiarioNoBanco.reservar'
+E     Use -v to get more diff
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     vesper_cobranca.agendador:agendador.py:64 agendador_iniciado horario=08:05 fuso=America/Sao_Paulo
+ERROR    vesper_cobranca.cli:cli.py:610 erro_inesperado tipo=IntegrityError arquivo=vesper_cobranca/db/agendamento.py linha=38 funcao=DiarioNoBanco.reservar
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]
+1 failed in 0.85s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_agendar.py::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.73s
+
+$ pytest tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[rollback]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.80s
+

@@ -1,0 +1,30 @@
+MUTANTE prod-agenda-retoma-sem-termino: a reserva retoma a rodada sem término (ON CONFLICT DO UPDATE ... WHERE terminada_em IS NULL)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_agendar.py::test_reinicio_depois_de_rodada_sem_termino_nao_chama
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['assert 1 == 0']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________ test_reinicio_depois_de_rodada_sem_termino_nao_chama _____________
+tests\integracao\test_agendar.py:202: in test_reinicio_depois_de_rodada_sem_termino_nao_chama
+    assert planejar.chamadas == 0
+E   assert 1 == 0
+E    +  where 1 = <tests.integracao.test_agendar.Planejar object at 0x0000023E788C56A0>.chamadas
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     vesper_cobranca.agendador:agendador.py:64 agendador_iniciado horario=08:05 fuso=America/Sao_Paulo
+INFO     vesper_cobranca.agendador:agendador.py:84 planejar_agendado_iniciado dia=2026-03-10
+INFO     vesper_cobranca.agendador:agendador.py:87 planejar_agendado_terminado dia=2026-03-10 codigo=0
+INFO     vesper_cobranca.agendador:agendador.py:74 agendador_parado
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_agendar.py::test_reinicio_depois_de_rodada_sem_termino_nao_chama
+1 failed in 0.69s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_agendar.py::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.69s
+

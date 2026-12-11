@@ -19,7 +19,7 @@ E    +  where datetime.date(2026, 3, 11) = hoje_em_sao_paulo(datetime.datetime(2
 =========================== short test summary info ===========================
 FAILED tests/unit/test_relogio.py::test_hoje_em_sao_paulo_na_fronteira_do_fuso[21h00-SP-meia-noite-UTC]
 FAILED tests/unit/test_relogio.py::test_hoje_em_sao_paulo_na_fronteira_do_fuso[23h59-SP]
-2 failed, 2 passed in 0.10s
+2 failed, 2 passed in 0.13s
 
 $ pytest tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta
 (código de saída 1)
@@ -27,14 +27,14 @@ falhas de asserção com o sintoma esperado ['datetime.date(2026, 3, 11) = hoje_
 .FF.                                                                     [100%]
 ================================== FAILURES ===================================
 ___________ test_fronteira_do_fuso_de_ponta_a_ponta[instante1-True] ___________
-tests\integracao\test_cli.py:138: in test_fronteira_do_fuso_de_ponta_a_ponta
+tests\integracao\test_cli.py:140: in test_fronteira_do_fuso_de_ponta_a_ponta
     assert _lembretes(banco) == [
 E   AssertionError: assert [] == [('pay_1', 'D... 'planejado')]
 E     
 E     Right contains 2 more items, first extra item: ('pay_1', 'D0', 'email', datetime.date(2026, 3, 10), 'planejado')
 E     Use -v to get more diff
 ___________ test_fronteira_do_fuso_de_ponta_a_ponta[instante2-True] ___________
-tests\integracao\test_cli.py:138: in test_fronteira_do_fuso_de_ponta_a_ponta
+tests\integracao\test_cli.py:140: in test_fronteira_do_fuso_de_ponta_a_ponta
     assert _lembretes(banco) == [
 E   AssertionError: assert [] == [('pay_1', 'D... 'planejado')]
 E     
@@ -43,5 +43,5 @@ E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta[instante1-True]
 FAILED tests/integracao/test_cli.py::test_fronteira_do_fuso_de_ponta_a_ponta[instante2-True]
-2 failed, 2 passed in 1.31s
+2 failed, 2 passed in 1.08s
 

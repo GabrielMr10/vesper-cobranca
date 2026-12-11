@@ -7,5 +7,5 @@ $ pytest tests/unit/test_endereco.py::test_endereco_recusado[punycode]
 $ pytest tests/unit/test_endereco.py::test_endereco_aceito[rotulo_63]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.04s
 

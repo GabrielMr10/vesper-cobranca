@@ -7,5 +7,5 @@ $ pytest tests/ci/test_excecoes.py::test_excecao_sem_justificativa_e_recusada
 $ pytest tests/ci/test_excecoes.py::test_excecao_vencida_reprova
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.03s
+1 passed in 0.02s
 

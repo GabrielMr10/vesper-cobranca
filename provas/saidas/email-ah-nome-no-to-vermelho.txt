@@ -15,7 +15,7 @@ E     At index 0 diff: 'Cliente' != ''
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_to_e_o_endereco_sem_nome - Ass...
-1 failed in 0.24s
+1 failed in 0.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_date_vem_do_relogio

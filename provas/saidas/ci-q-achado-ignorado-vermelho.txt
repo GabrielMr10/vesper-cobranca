@@ -9,17 +9,17 @@ F                                                                        [100%]
 __________________ test_vulnerabilidade_sem_excecao_reprova ___________________
 tests\ci\test_auditar.py:54: in test_vulnerabilidade_sem_excecao_reprova
     assert executar(pedidos(LIMPO, FLASK, SEM_CORRECAO), "", HOJE, lambda _: relatorio(LIMPO, FLASK, SEM_CORRECAO)) == (
-E   AssertionError: assert (0, ['auditor...��es em uso']) == (1, ['vulnera...a reprovada'])
+E   AssertionError: assert (0, ['auditor...ções em uso']) == (1, ['vulnera...a reprovada'])
 E     
 E     At index 0 diff: 0 != 1
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/ci/test_auditar.py::test_vulnerabilidade_sem_excecao_reprova - A...
-1 failed in 0.14s
+1 failed in 0.10s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_auditar.py::test_lock_limpo_aprova
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.04s
 

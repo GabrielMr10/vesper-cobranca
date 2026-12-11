@@ -8,17 +8,17 @@ F                                                                        [100%]
 ================================== FAILURES ===================================
 _________________ test_regra_pega_a_chave[sandbox_sem_cifrao] _________________
 tests\guarda\test_regra_do_asaas.py:57: in test_regra_pega_a_chave
-    assert _pega(forma), f"a regra n�o pegou a chave de {forma}"
-E   AssertionError: a regra n�o pegou a chave de sandbox_sem_cifrao
+    assert _pega(forma), f"a regra não pegou a chave de {forma}"
+E   AssertionError: a regra não pegou a chave de sandbox_sem_cifrao
 E   assert False
 E    +  where False = _pega('sandbox_sem_cifrao')
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox_sem_cifrao]
-1 failed in 0.16s
+1 failed in 0.11s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_regra_do_asaas.py::test_regra_pega_a_chave[sandbox]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.06s
+1 passed in 0.05s
 

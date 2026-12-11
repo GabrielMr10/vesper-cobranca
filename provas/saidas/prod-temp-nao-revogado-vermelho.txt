@@ -1,0 +1,21 @@
+MUTANTE prod-temp-nao-revogado: o papeis.psql não tira do PUBLIC o CONNECT e o TEMPORARY do banco
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[create-temp-table]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'InsufficientPrivilege'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_o_sistema_nao_consegue[create-temp-table] ________________
+tests\integracao\test_papeis.py:73: in test_o_sistema_nao_consegue
+    assert _como_sistema(papeis, CASOS[caso]) == NEGADO
+E   AssertionError: assert 'nenhum erro' == 'InsufficientPrivilege'
+E     
+E     - InsufficientPrivilege
+E     + nenhum erro
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[create-temp-table]
+1 failed in 0.84s
+

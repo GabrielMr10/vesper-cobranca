@@ -1,0 +1,19 @@
+MUTANTE prod-imagem-arg-segredo: a etapa final declara ARG ASAAS_API_KEY, sem valor
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_dockerfile_de_producao[segredo]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['Dockerfile: ARG com nome de segredo: ASAAS_API_KEY']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________________ test_dockerfile_de_producao[segredo] _____________________
+tests\guarda\test_producao.py:80: in test_dockerfile_de_producao
+    assert problemas == []
+E   AssertionError: assert ['Dockerfile:...SAAS_API_KEY'] == []
+E     
+E     Left contains one more item: 'Dockerfile: ARG com nome de segredo: ASAAS_API_KEY'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_dockerfile_de_producao[segredo] - ...
+1 failed in 0.83s
+

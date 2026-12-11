@@ -1,0 +1,19 @@
+MUTANTE prod-imagem-expose: a imagem declara EXPOSE 8000
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_dockerfile_de_producao[expose]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['Dockerfile: EXPOSE não é permitido (8000)']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________________ test_dockerfile_de_producao[expose] _____________________
+tests\guarda\test_producao.py:80: in test_dockerfile_de_producao
+    assert problemas == []
+E   AssertionError: assert ['Dockerfile:...itido (8000)'] == []
+E     
+E     Left contains one more item: 'Dockerfile: EXPOSE não é permitido (8000)'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_dockerfile_de_producao[expose] - A...
+1 failed in 0.76s
+

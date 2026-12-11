@@ -8,18 +8,18 @@ F                                                                        [100%]
 ================================== FAILURES ===================================
 __ test_chave_com_cifrao_impressa_sem_ele_reprova[sandbox-saida-sem_cifrao] ___
 tests\ci\test_gitleaks.py:210: in test_chave_com_cifrao_impressa_sem_ele_reprova
-    assert (codigo, linhas) == (1, ["a sa�da ou o relat�rio traz uma chave em claro"])
-E   AssertionError: assert (0, ['regra a...da redigida']) == (1, ['a sa�da...ve em claro'])
+    assert (codigo, linhas) == (1, ["a saída ou o relatório traz uma chave em claro"])
+E   AssertionError: assert (0, ['regra a...da redigida']) == (1, ['a saída...ve em claro'])
 E     
 E     At index 0 diff: 0 != 1
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/ci/test_gitleaks.py::test_chave_com_cifrao_impressa_sem_ele_reprova[sandbox-saida-sem_cifrao]
-1 failed in 0.16s
+1 failed in 0.17s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_gitleaks.py::test_chave_em_claro_reprova
 (código de saída 0)
 ..                                                                       [100%]
-2 passed in 0.08s
+2 passed in 0.14s
 

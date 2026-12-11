@@ -1,0 +1,27 @@
+MUTANTE prod-privilegio-padrao-amplo: o papeis.psql dá ao sistema USAGE e SELECT padrão em tudo o que o dono criar
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[esquema-outro]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'InsufficientPrivilege'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________ test_o_sistema_nao_consegue[esquema-outro] __________________
+tests\integracao\test_papeis.py:73: in test_o_sistema_nao_consegue
+    assert _como_sistema(papeis, CASOS[caso]) == NEGADO
+E   AssertionError: assert 'nenhum erro' == 'InsufficientPrivilege'
+E     
+E     - InsufficientPrivilege
+E     + nenhum erro
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[esquema-outro]
+1 failed in 0.81s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[alembic-version]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.78s
+

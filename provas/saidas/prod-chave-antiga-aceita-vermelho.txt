@@ -1,0 +1,37 @@
+MUTANTE prod-chave-antiga-aceita: a chave no formato antigo (sem prod_ nem hmlg_) é aceita
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_config.py::test_chave_no_formato_antigo_e_recusada[sandbox]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE ConfiguracaoInvalida']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________ test_chave_no_formato_antigo_e_recusada[sandbox] _______________
+tests\unit\test_config.py:124: in test_chave_no_formato_antigo_e_recusada
+    erro = _recusa(_ambiente(VESPER_AMBIENTE=ambiente, ASAAS_API_KEY=chave_falsa("formato_antigo")))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\test_config.py:25: in _recusa
+    with pytest.raises(ConfiguracaoInvalida) as erro:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ConfiguracaoInvalida
+=========================== short test summary info ===========================
+FAILED tests/unit/test_config.py::test_chave_no_formato_antigo_e_recusada[sandbox]
+1 failed in 0.13s
+
+$ pytest tests/unit/test_config.py::test_chave_no_formato_antigo_e_recusada[producao]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE ConfiguracaoInvalida']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________ test_chave_no_formato_antigo_e_recusada[producao] ______________
+tests\unit\test_config.py:124: in test_chave_no_formato_antigo_e_recusada
+    erro = _recusa(_ambiente(VESPER_AMBIENTE=ambiente, ASAAS_API_KEY=chave_falsa("formato_antigo")))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\test_config.py:25: in _recusa
+    with pytest.raises(ConfiguracaoInvalida) as erro:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ConfiguracaoInvalida
+=========================== short test summary info ===========================
+FAILED tests/unit/test_config.py::test_chave_no_formato_antigo_e_recusada[producao]
+1 failed in 0.09s
+

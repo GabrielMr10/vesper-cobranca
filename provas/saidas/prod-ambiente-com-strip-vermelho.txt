@@ -1,0 +1,33 @@
+MUTANTE prod-ambiente-com-strip: VESPER_AMBIENTE com strip e lower: conserta espaço e maiúsculas em vez de recusar
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_config.py::test_ambiente_torto_falha[inicial-maiuscula]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE ConfiguracaoInvalida', "assert 'VESPER_AMBIENTE inv"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_ambiente_torto_falha[inicial-maiuscula] _________________
+tests\unit\test_config.py:51: in test_ambiente_torto_falha
+    mensagem = str(_recusa(_ambiente(VESPER_AMBIENTE=valor)))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\test_config.py:25: in _recusa
+    with pytest.raises(ConfiguracaoInvalida) as erro:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ConfiguracaoInvalida
+=========================== short test summary info ===========================
+FAILED tests/unit/test_config.py::test_ambiente_torto_falha[inicial-maiuscula]
+1 failed in 0.12s
+
+$ pytest tests/unit/test_config.py::test_ambiente_torto_falha[espaco-antes]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE ConfiguracaoInvalida', "assert 'VESPER_AMBIENTE inv"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________________ test_ambiente_torto_falha[espaco-antes] ___________________
+tests\unit\test_config.py:52: in test_ambiente_torto_falha
+    assert "VESPER_AMBIENTE inválida" in mensagem
+E   AssertionError: assert 'VESPER_AMBIENTE inválida' in 'ASAAS_API_KEY é de sandbox, e VESPER_AMBIENTE é producao'
+=========================== short test summary info ===========================
+FAILED tests/unit/test_config.py::test_ambiente_torto_falha[espaco-antes] - A...
+1 failed in 0.16s
+

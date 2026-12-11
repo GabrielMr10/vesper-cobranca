@@ -7,5 +7,5 @@ $ pytest tests/ci/test_auditar.py::test_vulnerabilidade_sem_excecao_reprova
 $ pytest tests/ci/test_auditar.py::test_lock_limpo_aprova
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.06s
 

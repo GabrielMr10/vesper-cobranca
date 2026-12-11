@@ -2,10 +2,10 @@ MUTANTE email-ah-nome-no-to DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/unit/test_mensagem_email.py::test_to_e_o_endereco_sem_nome
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.13s
+1 passed in 0.09s
 
 $ pytest tests/unit/test_mensagem_email.py::test_date_vem_do_relogio
 (código de saída 0)
 ..                                                                       [100%]
-2 passed in 0.13s
+2 passed in 0.09s
 

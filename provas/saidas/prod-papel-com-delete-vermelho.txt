@@ -1,0 +1,70 @@
+MUTANTE prod-papel-com-delete: a lista do sistema ganha DELETE e TRUNCATE em envios
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[delete]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'InsufficientPrivilege'", 'assert not True']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________________ test_o_sistema_nao_consegue[delete] _____________________
+tests\integracao\test_papeis.py:73: in test_o_sistema_nao_consegue
+    assert _como_sistema(papeis, CASOS[caso]) == NEGADO
+E   AssertionError: assert 'nenhum erro' == 'InsufficientPrivilege'
+E     
+E     - InsufficientPrivilege
+E     + nenhum erro
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[delete]
+1 failed in 1.01s
+
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[truncate]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'InsufficientPrivilege'", 'assert not True']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________________ test_o_sistema_nao_consegue[truncate] ____________________
+tests\integracao\test_papeis.py:73: in test_o_sistema_nao_consegue
+    assert _como_sistema(papeis, CASOS[caso]) == NEGADO
+E   AssertionError: assert 'nenhum erro' == 'InsufficientPrivilege'
+E     
+E     - InsufficientPrivilege
+E     + nenhum erro
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_papeis.py::test_o_sistema_nao_consegue[truncate]
+1 failed in 0.82s
+
+$ pytest tests/integracao/test_migrar.py::test_migrar_aplica_e_concede
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'InsufficientPrivilege'", 'assert not True']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________________ test_migrar_aplica_e_concede _________________________
+tests\integracao\test_migrar.py:81: in test_migrar_aplica_e_concede
+    assert not _pode(preparado, "envios", "DELETE")
+E   AssertionError: assert not True
+E    +  where True = _pode(BancoComPapeis(banco='vesper_migrar_teste', dono='vesper_dono_migrar_teste', sistema='vesper_sistema_migrar_teste'), 'envios', 'DELETE')
+------------------------------ Captured log call ------------------------------
+INFO     alembic.runtime.migration:migration.py:205 Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:migration.py:208 Will assume transactional DDL.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade  -> 0001, Esquema inicial: empresas (seed Vesper), clientes, cobrancas, lembretes_planejados.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0001 -> 0002, Envio por WhatsApp: autorização em clientes e a tabela envios ("no máximo uma vez").
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0002 -> 0003, Autorização de WhatsApp presa ao número: clientes.autorizado_whatsapp_telefone e os CHECKs.
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0003 -> 0004, Autorização de e-mail presa ao endereço: três colunas em clientes e dois CHECKs.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0004 -> 0005, A linha de cada dia do agendador: `execucoes_agendadas`.
+INFO     vesper_cobranca.cli:cli.py:655 migracao_concluida revisao=0005
+INFO     vesper_cobranca.cli:cli.py:657 permissoes_aplicadas papel=vesper_sistema_migrar_teste tabelas=6
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_migrar.py::test_migrar_aplica_e_concede - Assert...
+1 failed in 0.87s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_tem_exatamente_a_lista
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.81s
+

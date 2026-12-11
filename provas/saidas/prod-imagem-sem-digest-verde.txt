@@ -1,0 +1,6 @@
+MUTANTE prod-imagem-sem-digest DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/guarda/test_producao.py::test_dockerfile_de_producao[digest]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.69s
+

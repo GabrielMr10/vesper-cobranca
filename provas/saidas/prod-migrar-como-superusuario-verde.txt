@@ -1,0 +1,6 @@
+MUTANTE prod-migrar-como-superusuario DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_migrar.py::test_migrar_recusa_superusuario
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.69s
+

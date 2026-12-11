@@ -19,11 +19,11 @@ WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_000
 WARNING  vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envio_email_nao_realizado lembrete=1 cobranca=pay_1 motivo=remetente_nao_configurado detalhe=None
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio_email.py::test_sem_remetente_nada_reserva_e_depois_envia
-1 failed in 0.99s
+1 failed in 0.80s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_portoes_email.py::test_portao_remetente_nao_configurado
 (código de saída 0)
 ..                                                                       [100%]
-2 passed in 0.10s
+2 passed in 0.07s
 

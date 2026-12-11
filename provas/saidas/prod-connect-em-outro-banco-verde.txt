@@ -1,0 +1,6 @@
+MUTANTE prod-connect-em-outro-banco DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_conecta_ao_banco_postgres
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.97s
+

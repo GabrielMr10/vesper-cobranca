@@ -1,0 +1,21 @@
+MUTANTE prod-connect-em-outro-banco: o papeis.psql não tira do PUBLIC o CONNECT em postgres e template1
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_papeis.py::test_o_sistema_nao_conecta_ao_banco_postgres
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'nenhum erro' == 'OperationalError'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_o_sistema_nao_conecta_ao_banco_postgres _________________
+tests\integracao\test_papeis.py:81: in test_o_sistema_nao_conecta_ao_banco_postgres
+    assert _tipo_do_erro(lambda: papeis.conectar("sistema", banco="postgres").close()) == SEM_CONEXAO
+E   AssertionError: assert 'nenhum erro' == 'OperationalError'
+E     
+E     - OperationalError
+E     + nenhum erro
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_papeis.py::test_o_sistema_nao_conecta_ao_banco_postgres
+1 failed in 0.74s
+

@@ -1,0 +1,19 @@
+MUTANTE prod-compose-porta: o postgres publica a porta 5432
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_compose_de_producao[proibidas]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['compose.producao.yml: postgres: chave proibida: ports']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________________ test_compose_de_producao[proibidas] _____________________
+tests\guarda\test_producao.py:107: in test_compose_de_producao
+    assert problemas == []
+E   AssertionError: assert ['compose.pro...ibida: ports'] == []
+E     
+E     Left contains one more item: 'compose.producao.yml: postgres: chave proibida: ports'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_compose_de_producao[proibidas] - A...
+1 failed in 0.69s
+

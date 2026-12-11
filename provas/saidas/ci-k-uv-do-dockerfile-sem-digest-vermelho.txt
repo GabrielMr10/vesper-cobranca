@@ -7,17 +7,17 @@ falhas de asserção com o sintoma esperado ['provas/mutmut/Dockerfile: imagem s
 F                                                                        [100%]
 ================================== FAILURES ===================================
 __________________ test_dockerfile_so_tem_imagem_por_digest ___________________
-tests\guarda\test_imagens_fixadas.py:26: in test_dockerfile_so_tem_imagem_por_digest
+tests\guarda\test_imagens_fixadas.py:30: in test_dockerfile_so_tem_imagem_por_digest
     assert not ruins, "provas/mutmut/Dockerfile: imagem sem tag e digest: " + ", ".join(ruins)
 E   AssertionError: provas/mutmut/Dockerfile: imagem sem tag e digest: ghcr.io/astral-sh/uv:0.13.13
 E   assert not ['ghcr.io/astral-sh/uv:0.13.13']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_imagens_fixadas.py::test_dockerfile_so_tem_imagem_por_digest
-1 failed in 0.13s
+1 failed in 0.11s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_imagens_fixadas.py::test_uv_do_ci_e_do_dockerfile_sao_a_mesma_versao
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.09s
+1 passed in 0.12s
 

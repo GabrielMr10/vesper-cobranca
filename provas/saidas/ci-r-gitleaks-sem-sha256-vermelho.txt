@@ -10,14 +10,14 @@ __________________ test_arquivo_com_outro_sha256_e_recusado ___________________
 tests\ci\test_gitleaks.py:70: in test_arquivo_com_outro_sha256_e_recusado
     assert motivo(lambda: conferir_sha256(b"abc", "0" * 64)) == "HashDiferente: SHA-256 diferente do versionado"
 E   AssertionError: assert None == 'HashDiferente: SHA-256 diferente do versionado'
-E    +  where None = motivo(<function test_arquivo_com_outro_sha256_e_recusado.<locals>.<lambda> at 0x000001A22CEB8C20>)
+E    +  where None = motivo(<function test_arquivo_com_outro_sha256_e_recusado.<locals>.<lambda> at 0x0000024FE93C8900>)
 =========================== short test summary info ===========================
 FAILED tests/ci/test_gitleaks.py::test_arquivo_com_outro_sha256_e_recusado - ...
-1 failed in 0.16s
+1 failed in 0.18s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_gitleaks.py::test_sha256_certo_passa
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.12s
 

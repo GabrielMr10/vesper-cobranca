@@ -1,0 +1,6 @@
+MUTANTE prod-migrar-sem-apontar-o-init DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_migrar.py::test_migrar_com_login_recusado_aponta_o_init_do_postgres
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.52s
+

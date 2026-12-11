@@ -9,15 +9,15 @@ F                                                                        [100%]
 __________________ test_workflows_do_repositorio[uv_fixado] ___________________
 tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
     assert not achados, "\n".join(achados)
-E   AssertionError: ci.yml: setup-uv sem vers�o exata do uv (job testes, passo 2)
-E   assert not ['ci.yml: setup-uv sem vers�o exata do uv (job testes, passo 2)']
+E   AssertionError: ci.yml: setup-uv sem versão exata do uv (job testes, passo 2)
+E   assert not ['ci.yml: setup-uv sem versão exata do uv (job testes, passo 2)']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[uv_fixado]
-1 failed in 0.14s
+1 failed in 0.12s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[uses_por_sha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.10s
+1 passed in 0.07s
 

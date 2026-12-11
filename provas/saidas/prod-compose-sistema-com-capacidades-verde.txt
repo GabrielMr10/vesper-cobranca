@@ -1,0 +1,6 @@
+MUTANTE prod-compose-sistema-com-capacidades DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/guarda/test_producao.py::test_compose_de_producao[endurecimento]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.72s
+

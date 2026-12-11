@@ -16,7 +16,7 @@ E     Right contains one more item: 'r'
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/ci/test_gitleaks.py::test_comando_da_varredura - AssertionError:...
-1 failed in 0.17s
+1 failed in 0.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_gitleaks.py::test_endereco_e_o_release_oficial

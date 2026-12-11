@@ -11,14 +11,14 @@ tests\ci\test_regras_de_workflow.py:128: in test_workflow_ruim_e_apontado
     assert any(trecho in achado for achado in achados), achados
 E   AssertionError: []
 E   assert False
-E    +  where False = any(<generator object test_workflow_ruim_e_apontado.<locals>.<genexpr> at 0x000001DC45C38520>)
+E    +  where False = any(<generator object test_workflow_ruim_e_apontado.<locals>.<genexpr> at 0x0000012A94B0CD40>)
 =========================== short test summary info ===========================
 FAILED tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado[uses_por_sha-escondido_com_isca_no_env]
-1 failed in 0.20s
+1 failed in 0.14s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_regras_de_workflow.py::test_workflow_ruim_e_apontado[uses_por_sha-em_linha]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.09s
+1 passed in 0.08s
 

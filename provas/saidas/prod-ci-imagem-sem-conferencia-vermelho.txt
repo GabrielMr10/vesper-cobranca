@@ -1,0 +1,22 @@
+MUTANTE prod-ci-imagem-sem-conferencia: o job imagem constrói e não confere a imagem
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_workflows.py::test_os_jobs_rodam_os_comandos_combinados
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['os comandos dos jobs mudaram: confira se alguma trava foi desligada']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_os_jobs_rodam_os_comandos_combinados __________________
+tests\guarda\test_workflows.py:86: in test_os_jobs_rodam_os_comandos_combinados
+    assert lidos == COMANDOS, "os comandos dos jobs mudaram: confira se alguma trava foi desligada"
+E   AssertionError: os comandos dos jobs mudaram: confira se alguma trava foi desligada
+E   assert {'testes': ['...s/gitleaks"']} == {'testes': ['...s/gitleaks"']}
+E     
+E     Omitting 3 identical items, use -vv to show
+E     Differing items:
+E     {'imagem': ['uv run --frozen pytest tests/guarda/test_producao.py -q -p no:cacheprovider', 'docker build --file docker/producao/Dockerfile --tag vesper-cobranca:ci .']} != {'imagem': ['uv run --frozen pytest tests/guarda/test_producao.py -q -p no:cacheprovider', 'docker build --file docker/producao/Dockerfile --tag vesper-cobranca:ci .', 'uv run --frozen python -m ci.imagem conferir vesper-cobranca:ci']}
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_workflows.py::test_os_jobs_rodam_os_comandos_combinados
+1 failed in 0.11s
+

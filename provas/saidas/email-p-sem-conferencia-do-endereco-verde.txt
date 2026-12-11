@@ -2,10 +2,10 @@ MUTANTE email-p-sem-conferencia-do-endereco DESFEITO: os mesmos testes TÊM de P
 $ pytest tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.95s
+1 passed in 0.72s
 
 $ pytest tests/unit/test_portoes_email.py::test_portao_endereco_autorizado
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.07s
+1 passed in 0.06s
 
