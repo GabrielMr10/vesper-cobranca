@@ -1,8 +1,9 @@
 """`vesper-cobranca migrar`: o passo à parte das migrações em produção (seção 4 da spec).
 
 Roda como o dono: recusa o superusuário e o papel do sistema, falha se o papel do sistema não
-existe, aplica as migrações, concede a lista medida e emite `migracao_concluida` e
-`permissoes_aplicadas` no log JSON. Cada teste tem o próprio banco, criado pelo `papeis.psql`.
+existe, aplica as migrações, concede a lista medida, grava os limites do banco (parte 2a) e emite
+`migracao_concluida`, `permissoes_aplicadas` e `limites_aplicados` no log JSON. Cada teste tem o
+próprio banco, criado pelo `papeis.psql`.
 """
 
 import io
@@ -72,9 +73,14 @@ def test_migrar_aplica_e_concede(preparado, log_json):
     eventos = _eventos(log_json)
     assert "migracao_concluida" in eventos
     assert eventos.index("migracao_concluida") < eventos.index("permissoes_aplicadas")
+    assert "limites_aplicados" in eventos
+    assert eventos.index("permissoes_aplicadas") < eventos.index("limites_aplicados")
     revisao = _migrado(preparado)
     assert revisao is not None
-    assert mensagens == [f"Migrações aplicadas até {revisao}; permissões do papel {preparado.sistema} concedidas"]
+    assert mensagens == [
+        f"Migrações aplicadas até {revisao}; permissões do papel {preparado.sistema} concedidas; "
+        "limites do banco aplicados"
+    ]
     assert _pode(preparado, "empresas", "SELECT")
     assert not _pode(preparado, "empresas", "INSERT")
     assert _pode(preparado, "envios", "UPDATE")

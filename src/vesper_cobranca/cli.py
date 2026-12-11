@@ -91,6 +91,7 @@ from vesper_cobranca.config import (
 )
 from vesper_cobranca.db.agendamento import DiarioNoBanco, encerrar_sessoes
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
+from vesper_cobranca.db.limites import LIMITES, aplicar_limites
 from vesper_cobranca.db.permissoes import PAPEL_DO_SISTEMA, PERMISSOES, aplicar_permissoes
 from vesper_cobranca.db.scram import SegredosDoBanco, linhas_para_o_painel, sortear_segredos
 from vesper_cobranca.db.sessao import criar_engine
@@ -672,8 +673,13 @@ def _migrar(ambiente: Mapping[str, str], escrita: _Saida, papel_do_sistema: str)
             revisao = conexao.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one()
             log.info("migracao_concluida revisao=%s", revisao)
             aplicar_permissoes(conexao, papel_do_sistema)
+            aplicar_limites(conexao)
         log.info("permissoes_aplicadas papel=%s tabelas=%d", papel_do_sistema, len(PERMISSOES))
-        escrita.linha(f"Migrações aplicadas até {revisao}; permissões do papel {papel_do_sistema} concedidas")
+        log.info("limites_aplicados %s", " ".join(f"{nome}={valor}" for nome, valor in LIMITES.items()))
+        escrita.linha(
+            f"Migrações aplicadas até {revisao}; permissões do papel {papel_do_sistema} concedidas; "
+            "limites do banco aplicados"
+        )
         return CODIGO_OK
     except OperationalError as erro:
         log.error("banco_indisponivel erro=%s", type(erro.orig or erro).__name__)

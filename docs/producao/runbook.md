@@ -389,7 +389,7 @@ vazada fora da VPS ([whitelist de IPs][asaas-ip]); invalidar a antiga é o giro 
 Isso vale só para o primeiro deploy: depois que o `planejar` rodou, apagar o volume apaga o banco.
 
 **Confira no log do painel** (cada linha é um JSON; o nome está no campo `evento`):
-- `migracoes`: `migracao_concluida` e `permissoes_aplicadas`;
+- `migracoes`: `migracao_concluida`, `permissoes_aplicadas` e `limites_aplicados`;
 - `sistema`: `agendador_iniciado`, com a `mensagem` `agendador_iniciado horario=08:05
   fuso=America/Sao_Paulo`. Se já passou das 08:05 de São Paulo, logo depois vêm
   `planejar_agendado_iniciado` e `planejar_agendado_terminado`.

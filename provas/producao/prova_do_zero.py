@@ -168,8 +168,8 @@ def rodar(prova: Prova) -> None:
     _, logs = prova.compose("logs", "--no-color", "--no-log-prefix", "migracoes")
     eventos, tortas = _eventos(logs)
     prova.conferir(
-        {"migracao_concluida", "permissoes_aplicadas"} <= set(eventos) and not tortas,
-        "log das migrações só em JSON, com migracao_concluida e permissoes_aplicadas",
+        {"migracao_concluida", "permissoes_aplicadas", "limites_aplicados"} <= set(eventos) and not tortas,
+        "log das migrações só em JSON, com migracao_concluida, permissoes_aplicadas e limites_aplicados",
         logs,
     )
 
