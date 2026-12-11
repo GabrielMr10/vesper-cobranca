@@ -73,7 +73,9 @@ Pode ser revista quando o giro dos segredos for desenhado (parte 2).
   runbook nunca usa `docker inspect`, `docker compose config` nem `env`, e confere o
   endurecimento de dentro dos contêineres.
 - **O superusuário só serve na primeira inicialização.** Depois, nenhum serviço além do Postgres
-  tem a senha dele. Que ele ainda entra pela rede interna com senha é o VÃO 12.
+  tem a senha dele. Que ele ainda entra pela rede interna com senha é o VÃO 12. **(2026-12-11,
+  produção parte 2a)** VÃO 12 fechado: o `02-rede.sh` põe `host all vesper_super all reject` no
+  `pg_hba` no primeiro init; pela rede, ele é recusado (a prova do zero confere).
 - **Giro dos segredos** (como trocar cada senha e a chave do Asaas): VÃO 13, para a parte 2.
 
 ## Itens de ação

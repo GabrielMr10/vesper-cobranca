@@ -1,7 +1,7 @@
 # Runbook da produção, parte 1
 
-**A chave de produção do Asaas só entra (passos 7 em diante) depois que a parte 2 estiver no
-`main`.** Os passos 1 a 6 não usam segredo e podem ser feitos antes.
+**A chave de produção do Asaas só entra (passos 7 em diante) depois que as partes 2a, 2b e 2c
+estiverem no `main`.** Os passos 1 a 6 não usam segredo e podem ser feitos antes.
 
 Para o Gabriel executar. Esta parte põe no ar o agendador: às 08:05 de São Paulo ele roda o
 `planejar` uma vez por dia, com a reserva do dia no banco. **Nada é enviado:** o `enviar` em
@@ -442,8 +442,8 @@ não mexe na linha do dia do agendador.
 - a saída é só JSON: `lembrete_do_dia`, `nao_planejada` e `resumo_do_planejar`;
 - os ids do Asaas (`pay_`, `cus_`) podem aparecer, mas **nunca** nome, telefone, e-mail ou valor;
 - no dia seguinte, depois das 08:05 de São Paulo (11:05 em UTC, o fuso do campo `momento`),
-  `sudo docker logs --since 24h "$sistema"` mostra `planejar_agendado_iniciado dia=...` e
-  `planejar_agendado_terminado dia=... codigo=0`.
+  `sudo docker logs --since 24h "$sistema"` mostra `planejar_agendado_iniciado dia=... tentativa=1`
+  e `planejar_agendado_terminado dia=... tentativa=1 codigo=0`.
 
 Se a saída for `Sincronização falhou (motivo=http_403): nada foi planejado` (código 1), o Asaas
 recusou o IP: confira a lista do passo 7. Nada é planejado com a consulta falha (falha fechada).
@@ -459,8 +459,17 @@ o deploy de novo. O giro das senhas do banco é o VÃO 13.
 
 **Pare e registre o que viu** se aparecer:
 - `variable is not set` no log do deploy: a chave vazou (passo 9);
-- `planejar_agendado_sem_termino`: a rodada do dia começou e não terminou. Ela não é repetida
-  sozinha (VÃO 15);
+- `planejar_agendado_sem_termino`: a rodada do dia começou e não terminou (o contêiner caiu no
+  meio). Ela não é repetida sozinha;
+- `planejar_agendado_terminado` com `codigo` diferente de 0, em WARNING:
+  - código 1 (falha geral: a sincronização ou o planejamento não chegou ao fim): o agendador tenta
+    de novo até 3 vezes no mesmo dia, 30 minutos depois do fim da anterior
+    (`planejar_agendado_nova_tentativa`). Anote se a última também falhou
+    (`planejar_agendado_sem_nova_tentativa`);
+  - código 3 (concluído com falhas parciais): não há nova tentativa. Veja os `nao_planejada` da
+    rodada: cada um diz a cobrança e o motivo;
+  - código 124 (`planejar_agendado_tempo_esgotado`): o `planejar` passou do tempo máximo e foi
+    encerrado. Não é repetido (VÃO 23);
 - `erro_inesperado` em qualquer serviço;
 - `Read-only file system` no log: algo pediu escrita (VÃO 17);
 - nome, telefone, e-mail ou valor em qualquer linha de log;
@@ -470,7 +479,8 @@ o deploy de novo. O giro das senhas do banco é o VÃO 13.
 
 A numeração é a da spec (`docs/superpowers/specs/2026-12-10-producao-parte-1.md`). Os VÃOS 10
 (permissão na sequência, já medida) e 11 (Dependabot) não são da operação. Os VÃOS 18 a 20 vieram
-em 2026-12-11, com a VPS criada sem o painel, e não estão na spec.
+em 2026-12-11, com a VPS criada sem o painel, e não estão na spec. Os VÃOS 21 a 25 vieram da parte
+2a (`docs/superpowers/specs/2026-12-11-producao-parte-2a.md`).
 
 - **VÃO 1:** `profiles` e `depends_on` com condição não estão na documentação do Easypanel.
   Como o deploy é `docker compose up --build -d`, vale a do Compose; a prova do zero confere.
@@ -492,13 +502,18 @@ em 2026-12-11, com a VPS criada sem o painel, e não estão na spec.
   segurança" aparece só como título de link ([whitelist de IPs][asaas-ip]). O formato antigo da
   chave não está descrito.
 - **VÃO 9:** se o painel responde em `127.0.0.1:3000` dentro da VPS (passo 5).
-- **VÃO 12:** o superusuário ainda entra pela rede interna com senha; a linha `reject` no
-  `pg_hba` fica para a parte 2.
+- **VÃO 12 (fechado em 2026-12-11, parte 2a):** o `02-rede.sh` põe `host all vesper_super all
+  reject` no `pg_hba` no primeiro init, e a prova do zero confere que o superusuário é recusado
+  pela rede interna. Ficou: dentro do contêiner do Postgres, o socket local e o loopback seguem em
+  `trust` (o padrão do `initdb` da imagem, medido), para o `psql` do operador e o healthcheck. O
+  init só roda com o volume vazio.
 - **VÃO 13:** giro dos segredos (parte 2).
 - **VÃO 14:** a documentação do Easypanel não fala de `read_only`, `cap_drop`, `security_opt`
   nem `tmpfs`. O passo 9 confere de dentro dos contêineres.
-- **VÃO 15:** nova tentativa do `planejar` agendado, só para código 1, antes de agendar o
-  `enviar` (parte 3). Rodada sem término nunca é repetida sozinha.
+- **VÃO 15 (fechado em 2026-12-11, parte 2a):** nova tentativa do `planejar` agendado só para o
+  código 1 (falha geral): até 4 tentativas no dia, cada uma 30 minutos depois do fim da anterior,
+  e só se esse instante ainda cair no mesmo dia de São Paulo. Rodada sem término, código 3 e
+  código 124 nunca são repetidos sozinhos.
 - **VÃO 16:** o backend de build (`hatchling`) não tem versão travada; a imagem o baixa do PyPI
   ao construir.
 - **VÃO 17:** a necessidade de escrita do `agendar` e do `planejar` não foi medida com
@@ -514,6 +529,20 @@ em 2026-12-11, com a VPS criada sem o painel, e não estão na spec.
 - **VÃO 20 (Hostinger):** se reinstalar a VPS mantém o IP e o grupo do firewall ativo. A página
   só diz que a reinstalação apaga tudo ([sistema operacional da VPS][ho-so]). O passo 5 manda
   conferir os dois.
+- **VÃO 21:** o `planejar` morto no tempo máximo não leva junto processos que ele tenha aberto.
+  Hoje ele não abre nenhum. Se um dia abrir, matar o grupo (`start_new_session` e `killpg`), o que
+  só se testa no Linux.
+- **VÃO 22:** o `pg_dump` da parte 2b e os limites do banco. Medir na 2b que o `pg_dump` zera os
+  três na sessão dele.
+- **VÃO 23:** um dia com o Asaas lento a ponto de estourar os 79 minutos fica sem `planejar` até o
+  dia seguinte, porque o 124 não é repetido. O alerta é da parte 2c.
+- **VÃO 24:** o tempo máximo é uma conta, não uma medida contra o Asaas de produção. A primeira
+  semana mostra o tempo real, pelo `momento` de `planejar_agendado_iniciado` e de
+  `planejar_agendado_terminado`.
+- **VÃO 25:** um erro inesperado depois que o plano do dia foi gravado sai com 1 e tem nova
+  tentativa. Se for um bug que se repete, são até 3 rodadas a mais (156 requisições), e cada uma
+  pode cancelar os lembretes de hoje de uma cobrança cuja reconsulta falhe. Ele sai em ERROR
+  (`erro_inesperado`), e o término, em WARNING.
 
 [asaas-auth]: https://docs.asaas.com/docs/autentica%C3%A7%C3%A3o-1
 [asaas-ip]: https://docs.asaas.com/docs/whitelist-de-ips

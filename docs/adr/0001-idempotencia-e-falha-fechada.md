@@ -112,6 +112,15 @@ o código de saída 1 garante que alguém fique sabendo.
   terceira execução bem-sucedida não os replaneja (`cancelado` é terminal e a restrição impede uma
   nova linha). Isso é aceito: é falha fechada, e o código 1 avisa. Na execução seguinte, o
   lembrete aparece em "Não planejadas" com motivo `cancelado_hoje`; não some em silêncio.
+- **(2026-12-11, produção parte 2a) Falha geral sai com 1; falha parcial, com 3.** O código 1
+  fica para a falha geral: a sincronização ou o planejamento não chegou ao fim (falha da
+  sincronização, banco indisponível, erro inesperado). O `planejar` concluído com falhas parciais
+  (reconsulta que falhou, id divergente ou fora do formato, status desconhecido, registro
+  rejeitado na sincronização) sai com 3 (`CODIGO_FALHA_PARCIAL`). O agendador tenta de novo só o
+  1, até 4 vezes no dia: a cobrança cuja reconsulta falhou já teve os lembretes de hoje
+  cancelados, e `cancelado` é terminal, então uma nova rodada não a recupera e, num dia de Asaas
+  instável, cancelaria mais. Os trechos deste ADR que dizem "código 1" para a falha parcial ficam
+  como registro do incremento 1; a regra vigente é esta.
 - **PENDÊNCIA OBRIGATÓRIA antes de vender o sistema para outra empresa: o vencimento remarcado não
   replaneja uma etapa já usada.** Como a unicidade é (cobrança, etapa, canal) sem data, se uma
   cobrança teve D0 planejado e depois foi remarcada para outro dia, o novo D0 não é planejado, pois

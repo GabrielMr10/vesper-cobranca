@@ -250,7 +250,8 @@ O formato é conferido em dois lugares. Em nenhum dos dois o valor recusado é r
 ou no log:
 
 - **sincronização:** o `id` do cliente e o `id` e o `customer` da cobrança. Fora do formato, o
-  registro não entra no banco e o `planejar` sai com código 1. A linha em "Não planejadas" é
+  registro não entra no banco e o `planejar` sai com código 3 (concluído com falhas parciais). A
+  linha em "Não planejadas" é
   `- | registro_rejeitado | id fora do formato`. Quando o problema é o `customer`, ela traz o id
   da cobrança: `pay_2 | registro_rejeitado | customer fora do formato`;
 - **reconsulta:** antes de qualquer requisição ao Asaas. No `enviar`, é o portão 5: uma cobrança
@@ -272,15 +273,15 @@ vier no id de um **cliente**, todas as cobranças desse cliente são rejeitadas 
 formato`). Cada etapa (3 dias antes, no dia e 3 dias depois do vencimento) só é planejada no dia
 exato dela: as etapas cujo dia passar nesse intervalo não são planejadas depois.
 
-A falha aparece na saída, no log (`registro_rejeitado`) e no código 1, mas só para quem olhar: em
+A falha aparece na saída, no log (`registro_rejeitado`) e no código 3, mas só para quem olhar: em
 produção, `registro_rejeitado` precisa virar alerta. Dois limites do que aparece:
 
 - a linha não diz qual é o registro, nem se é cliente ou cobrança, porque o valor recusado não é
   repetido;
-- um cliente rejeitado deixa o `planejar` com código 1 em toda execução, porque a listagem de
+- um cliente rejeitado deixa o `planejar` com código 3 em toda execução, porque a listagem de
   clientes não tem janela de datas. Uma cobrança rejeitada faz o mesmo enquanto o vencimento
-  estiver na janela de 7 dias. Esse 1 constante pode esconder outra falha de quem acompanha só o
-  código de saída.
+  estiver na janela de 7 dias. Esse 3 constante pode esconder outra falha parcial de quem
+  acompanha só o código de saída (a falha geral sai com 1).
 
 ## Segurança do CI e das dependências
 
