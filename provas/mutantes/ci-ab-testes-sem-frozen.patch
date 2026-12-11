@@ -1,9 +1,9 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index 44acb69..c7f7fa3 100644
+index 45184d6..d8a7bb8 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
 @@ -55,7 +55,7 @@ jobs:
-         run: uv sync --frozen
+         run: uv sync --locked
  
        - name: Testes (sem os marcados sandbox)
 -        run: uv run --frozen pytest

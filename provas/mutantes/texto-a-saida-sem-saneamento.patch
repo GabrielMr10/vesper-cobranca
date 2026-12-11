@@ -1,8 +1,8 @@
 diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
-index 604206a..b0b7303 100644
+index 1c104de..791418f 100644
 --- a/src/vesper_cobranca/cli.py
 +++ b/src/vesper_cobranca/cli.py
-@@ -340,7 +340,7 @@ def _ler_celular_do_terminal() -> str:
+@@ -709,7 +709,7 @@ def _ler_email_do_terminal() -> str:
  
  def _texto(valor: str | None) -> str:
      """Camada do valor: espaços juntos e cada caractere barrado como `?`; `-` se ausente ou vazio."""
@@ -11,7 +11,7 @@ index 604206a..b0b7303 100644
  
  
  def _escrever(destino: TextIO, linha: str) -> None:
-@@ -348,7 +348,7 @@ def _escrever(destino: TextIO, linha: str) -> None:
+@@ -717,7 +717,7 @@ def _escrever(destino: TextIO, linha: str) -> None:
  
      Um teste lê este módulo pela AST e falha com qualquer `print` ou `.write` fora daqui.
      """
@@ -19,4 +19,4 @@ index 604206a..b0b7303 100644
 +    destino.write(linha + "\n")
  
  
- def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
+ def _imprimir(relatorio: RelatorioDoDia, saida: _Saida) -> None:

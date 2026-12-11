@@ -1,5 +1,5 @@
 diff --git a/src/vesper_cobranca/db/permissoes.py b/src/vesper_cobranca/db/permissoes.py
-index 99e4910..1f46e9f 100644
+index 783f35d..51c9346 100644
 --- a/src/vesper_cobranca/db/permissoes.py
 +++ b/src/vesper_cobranca/db/permissoes.py
 @@ -23,7 +23,7 @@ PERMISSOES: Mapping[str, tuple[str, ...]] = MappingProxyType(
@@ -8,6 +8,6 @@ index 99e4910..1f46e9f 100644
          "lembretes_planejados": _LER_E_GRAVAR,
 -        "envios": _LER_E_GRAVAR,
 +        "envios": ("SELECT", "INSERT"),
+         # O agendador: reserva a linha do dia (INSERT), grava o fim (UPDATE) e consulta (SELECT).
+         "execucoes_agendadas": _LER_E_GRAVAR,
      }
- )
- 
