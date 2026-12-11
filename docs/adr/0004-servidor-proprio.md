@@ -19,8 +19,16 @@ As forças:
 
 ## Decisão
 
-1. **Uma VPS só para a cobrança,** separada da do n8n: Hostinger KVM 1, com o modelo Ubuntu
-   24.04 que já traz o Easypanel ([modelo do Easypanel][ho-easypanel]).
+1. **Uma VPS só para a cobrança,** separada da do n8n: Hostinger KVM 1, com o Ubuntu 24.04 sem
+   painel (aba Plain OS; [sistema operacional da VPS][ho-so]). O Easypanel é instalado depois,
+   pelo instalador oficial ([instalação do Easypanel][ep-instalar]), com o firewall e o SSH já
+   travados (runbook, passos 1 a 5).
+
+   **Nota (2026-12-11):** a primeira versão desta decisão usava o modelo Ubuntu 24.04 que já traz
+   o Easypanel ([modelo do Easypanel][ho-easypanel]). Esse modelo liga a VPS com o painel no ar, e
+   quem abre `http://IP:3000` primeiro cria o administrador. Entre ligar a VPS e ativar o
+   firewall, a tela de criação de conta ficaria exposta à internet. Por isso a VPS passou a ser
+   criada sem o painel.
 2. **O IP público dela é o único liberado** na lista de IPs do Asaas de produção.
 3. **Nenhuma conexão de entrada além do SSH.** O firewall gerenciado da Hostinger
    ([firewall][ho-firewall]) deixa só a porta do SSH, com login só por chave. A porta 3000 do
@@ -74,5 +82,7 @@ As forças:
 3. [ ] Backup e alertas (parte 2).
 
 [asaas-ip]: https://docs.asaas.com/docs/whitelist-de-ips
+[ep-instalar]: https://easypanel.io/docs
 [ho-easypanel]: https://www.hostinger.com/support/8703798-how-to-use-the-easypanel-vps-template
 [ho-firewall]: https://www.hostinger.com/support/8172641-how-to-use-a-managed-vps-firewall-at-hostinger/
+[ho-so]: https://www.hostinger.com/support/4965922-how-to-change-the-operating-system-of-your-vps-at-hostinger/
