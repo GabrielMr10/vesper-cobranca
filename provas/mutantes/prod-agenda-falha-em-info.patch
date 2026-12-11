@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/agendador.py b/src/vesper_cobranca/agendador.py
+index dd9ae1a..3958f8e 100644
+--- a/src/vesper_cobranca/agendador.py
++++ b/src/vesper_cobranca/agendador.py
+@@ -178,7 +178,7 @@ def _rodar_tentativa(
+     fim = relogio.agora()
+     diario.terminar(dia, fim, codigo)
+     log.log(
+-        logging.INFO if codigo == 0 else logging.WARNING,
++        logging.INFO,
+         "planejar_agendado_terminado dia=%s tentativa=%d codigo=%d",
+         dia.isoformat(),
+         tentativa,

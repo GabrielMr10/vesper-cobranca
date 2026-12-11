@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/agendador.py b/src/vesper_cobranca/agendador.py
+index dd9ae1a..4d2f429 100644
+--- a/src/vesper_cobranca/agendador.py
++++ b/src/vesper_cobranca/agendador.py
+@@ -68,8 +68,6 @@ def nova_tentativa_em(dia: date, situacao: Situacao) -> datetime | None:
+     geral terminada, abaixo da tentativa 4, e 30 minutos reais depois do fim, no mesmo dia."""
+     if situacao.codigo != CODIGO_QUE_REPETE or situacao.terminada_em is None:
+         return None
+-    if situacao.tentativa >= MAXIMO_DE_TENTATIVAS:
+-        return None
+     em = situacao.terminada_em.astimezone(timezone.utc) + ESPACO_ENTRE_TENTATIVAS
+     if hoje_em_sao_paulo(em) != dia:
+         return None

@@ -102,6 +102,7 @@ NAO_NEGOU = "assert 'nenhum erro' == 'InsufficientPrivilege'"  # o Postgres deix
 AGENDADOR = "tests/unit/test_agendador.py"
 AGENDAR = "tests/integracao/test_agendar.py"
 PROCESSO = "tests/integracao/test_processo.py"
+DIARIO = "tests/integracao/test_diario.py"
 FILHO_PRESO = f"{PROCESSO}::test_filho_preso_e_morto_no_limite_com_124_e_a_sessao_dele_cai"
 GUARDA_DE_PRODUCAO = "tests/guarda/test_producao.py"
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
@@ -1032,7 +1033,8 @@ MUTANTES: dict[str, Mutante] = {
             f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]",
         ),
         # sem a linha única, o agendar não espera a reserva do outro e roda junto com ele
-        ("DID NOT RAISE", "o agendar não chegou a esperar a linha do dia"),
+        # parte 2a: a espera virou tests/integracao/travas.py, com a mensagem nova
+        ("DID NOT RAISE", "ninguém chegou a esperar a trava da linha do dia"),
         verdes_com_mutante=(f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",),
     ),
     "prod-agenda-retoma-sem-termino": Mutante(
@@ -1187,6 +1189,69 @@ MUTANTES: dict[str, Mutante] = {
             f"{CLI}::test_registro_sujo_nao_derruba_a_execucao_nem_vaza_contato",
         ),
         ("assert 1 == 3",),
+    ),
+    "prod-agenda-repete-124": Mutante(
+        "nova_tentativa_em aceita também o 124: o tempo esgotado é repetido",
+        (
+            f"{AGENDADOR}::test_nova_tentativa_em_so_para_codigo_1[124]",
+            f"{AGENDADOR}::test_codigo_diferente_de_1_nao_repete[124]",
+        ),
+        ("tzinfo=datetime.timezone.utc) == None", "('retomar', datetime.date(2026, 3, 10)) not in"),
+    ),
+    "prod-agenda-repete-parcial": Mutante(
+        "nova_tentativa_em aceita também o 3: a falha parcial é repetida",
+        (
+            f"{AGENDADOR}::test_nova_tentativa_em_so_para_codigo_1[3]",
+            f"{AGENDADOR}::test_codigo_diferente_de_1_nao_repete[3]",
+        ),
+        ("tzinfo=datetime.timezone.utc) == None", "('retomar', datetime.date(2026, 3, 10)) not in"),
+    ),
+    "prod-agenda-repete-sem-espaco": Mutante(
+        "nova_tentativa_em não soma os 30 minutos: a nova tentativa sai na hora",
+        (
+            f"{AGENDADOR}::test_nova_tentativa_em_so_para_codigo_1[1]",
+            f"{AGENDADOR}::test_falha_1_tenta_de_novo_30_minutos_depois_do_fim",
+        ),
+        (
+            "datetime.datetime(2026, 3, 10, 11, 10, tzinfo=datetime.timezone.utc) == ",
+            "Right contains one more item: datetime.datetime(2026, 3, 10, 8, 35",
+        ),
+    ),
+    "prod-agenda-repete-sem-limite": Mutante(
+        "nova_tentativa_em ignora o máximo de 4 tentativas",
+        (
+            f"{AGENDADOR}::test_nova_tentativa_em_para_na_tentativa_4",
+            f"{AGENDADOR}::test_quatro_falhas_param_na_quarta",
+        ),
+        ("tzinfo=datetime.timezone.utc) is None", "motivo=limite') in ["),
+        # o banco recusa a tentativa 5: o laço não roda uma quinta, mas anuncia uma que não vem
+    ),
+    "prod-agenda-retoma-sem-condicao": Mutante(
+        "o retomar toma a linha sem conferir código, tentativa e espaço: dois agendadores repetem",
+        (
+            f"{DIARIO}::test_retomar_recusa[sem-termino]",
+            f"{DIARIO}::test_retomar_recusa[codigo-0]",
+            f"{DIARIO}::test_retomar_recusa[tentativa-4]",
+            f"{DIARIO}::test_retomar_recusa[fim-ha-29min59s]",
+            f"{DIARIO}::test_dois_retomar_ao_mesmo_tempo_so_um_toma",
+        ),
+        ("assert 2 is None", "== [2, None]"),
+    ),
+    "prod-agenda-repete-outro-dia": Mutante(
+        "nova_tentativa_em sem a conferência do dia: a nova tentativa cai no dia seguinte",
+        (
+            f"{AGENDADOR}::test_nova_tentativa_em_nao_passa_do_dia",
+            f"{AGENDADOR}::test_falha_as_2340_nao_tenta_no_dia_seguinte",
+        ),
+        ("datetime.datetime(2026, 3, 11, 3, 0, tzinfo=datetime.timezone.utc) is None", "motivo=fim_do_dia') in ["),
+    ),
+    "prod-agenda-falha-em-info": Mutante(
+        "o término sai sempre em INFO, com qualquer código",
+        tuple(
+            f"{AGENDADOR}::test_termino_diferente_de_0_sai_em_warning[{codigo}]" for codigo in (1, 3, 124, -9)
+        ),
+        ("(30, 'planejar_agendado_terminado dia=2026-03-10 tentativa=1 codigo=",),
+        verdes_com_mutante=(f"{AGENDADOR}::test_termino_0_sai_em_info",),
     ),
 }
 

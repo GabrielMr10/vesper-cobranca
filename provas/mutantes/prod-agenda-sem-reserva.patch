@@ -1,12 +1,15 @@
 diff --git a/src/vesper_cobranca/agendador.py b/src/vesper_cobranca/agendador.py
-index 460c44e..d4f51da 100644
+index dd9ae1a..0194714 100644
 --- a/src/vesper_cobranca/agendador.py
 +++ b/src/vesper_cobranca/agendador.py
-@@ -80,7 +80,6 @@ def _tratar(dia: date, agora: datetime, relogio: Relogio, diario: Diario, execut
-             log.info("planejar_agendado_ja_rodou dia=%s", dia.isoformat())
-         else:
-             log.warning("planejar_agendado_sem_termino dia=%s", dia.isoformat())
--        return
-     log.info("planejar_agendado_iniciado dia=%s", dia.isoformat())
-     codigo = executar()
-     diario.terminar(dia, relogio.agora(), codigo)
+@@ -126,8 +126,8 @@ def _tratar(
+ ) -> datetime | None:
+     """O dia chegou: roda a primeira tentativa, ou lê a linha que já existe (reinício, outro
+     agendador). Devolve a hora da próxima tentativa, se houver."""
+-    if diario.reservar(dia, agora):
+-        return _rodar_tentativa(dia, 1, relogio, diario, executar)
++    diario.reservar(dia, agora)
++    return _rodar_tentativa(dia, 1, relogio, diario, executar)
+     situacao = diario.situacao(dia)
+     if situacao.terminada_em is None:
+         log.warning("planejar_agendado_sem_termino dia=%s tentativa=%d", dia.isoformat(), situacao.tentativa)

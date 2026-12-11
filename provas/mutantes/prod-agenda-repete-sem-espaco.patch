@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/agendador.py b/src/vesper_cobranca/agendador.py
+index dd9ae1a..c4a8c8c 100644
+--- a/src/vesper_cobranca/agendador.py
++++ b/src/vesper_cobranca/agendador.py
+@@ -70,7 +70,7 @@ def nova_tentativa_em(dia: date, situacao: Situacao) -> datetime | None:
+         return None
+     if situacao.tentativa >= MAXIMO_DE_TENTATIVAS:
+         return None
+-    em = situacao.terminada_em.astimezone(timezone.utc) + ESPACO_ENTRE_TENTATIVAS
++    em = situacao.terminada_em.astimezone(timezone.utc)
+     if hoje_em_sao_paulo(em) != dia:
+         return None
+     return em

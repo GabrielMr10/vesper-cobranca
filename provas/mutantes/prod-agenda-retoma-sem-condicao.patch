@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/db/agendamento.py b/src/vesper_cobranca/db/agendamento.py
+index c0723da..58b8e77 100644
+--- a/src/vesper_cobranca/db/agendamento.py
++++ b/src/vesper_cobranca/db/agendamento.py
+@@ -89,7 +89,7 @@ class DiarioNoBanco:
+                     "UPDATE execucoes_agendadas SET tentativa = tentativa + 1, iniciada_em = :agora, "
+                     "terminada_em = NULL, codigo = NULL "
+                     "WHERE empresa_id = :empresa_id AND tarefa = :tarefa AND dia = :dia "
+-                    "AND codigo = :codigo_que_repete AND tentativa < :maximo AND terminada_em <= :fim_ate "
++                    ""
+                     "RETURNING tentativa"
+                 ),
+                 {
