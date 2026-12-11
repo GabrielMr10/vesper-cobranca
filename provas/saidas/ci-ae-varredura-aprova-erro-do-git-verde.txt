@@ -7,5 +7,5 @@ $ pytest tests/ci/test_gitleaks.py::test_varrer_reprova_quando_o_git_recusa_a_op
 $ pytest tests/ci/test_gitleaks.py::test_achado_sai_mesmo_com_erro_na_saida
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.06s
 

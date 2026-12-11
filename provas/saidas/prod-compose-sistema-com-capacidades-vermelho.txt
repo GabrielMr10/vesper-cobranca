@@ -1,0 +1,19 @@
+MUTANTE prod-compose-sistema-com-capacidades: o sistema perde o cap_drop
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_compose_de_producao[endurecimento]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['compose.producao.yml: sistema: cap_drop não é [ALL]']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________________ test_compose_de_producao[endurecimento] ___________________
+tests\guarda\test_producao.py:107: in test_compose_de_producao
+    assert problemas == []
+E   AssertionError: assert ['compose.pro... não é [ALL]'] == []
+E     
+E     Left contains one more item: 'compose.producao.yml: sistema: cap_drop não é [ALL]'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_compose_de_producao[endurecimento]
+1 failed in 0.76s
+

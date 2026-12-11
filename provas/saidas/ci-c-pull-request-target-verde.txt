@@ -7,5 +7,5 @@ $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[gatilhos]
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[permissions]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.12s
+1 passed in 0.08s
 

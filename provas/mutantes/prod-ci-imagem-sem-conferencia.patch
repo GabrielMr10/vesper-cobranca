@@ -1,0 +1,14 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 45184d6..831aaca 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -104,9 +104,6 @@ jobs:
+       - name: Construir a imagem de produção
+         run: docker build --file docker/producao/Dockerfile --tag vesper-cobranca:ci .
+ 
+-      - name: Conferir a imagem construída (usuário, .env e o enviar recusado em JSON)
+-        run: uv run --frozen python -m ci.imagem conferir vesper-cobranca:ci
+-
+   segredos:
+     runs-on: ubuntu-latest
+     timeout-minutes: 10

@@ -7,5 +7,5 @@ $ pytest tests/unit/test_endereco.py::test_endereco_recusado[local_com_acento]
 $ pytest tests/unit/test_endereco.py::test_endereco_aceito[sublinhado_hifen_digito]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.04s
+1 passed in 0.03s
 

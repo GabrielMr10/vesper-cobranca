@@ -1,0 +1,12 @@
+diff --git a/docker/producao/postgres-init/papeis.psql b/docker/producao/postgres-init/papeis.psql
+index 0f93bf1..40b2044 100644
+--- a/docker/producao/postgres-init/papeis.psql
++++ b/docker/producao/postgres-init/papeis.psql
+@@ -27,7 +27,6 @@ CREATE ROLE :"sistema" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICAT
+ ALTER DATABASE :"banco" OWNER TO :"dono";
+ 
+ -- O PUBLIC tem CONNECT e TEMPORARY no banco por padrão: sai tudo, e o sistema ganha só o CONNECT.
+-REVOKE ALL ON DATABASE :"banco" FROM PUBLIC;
+ GRANT CONNECT ON DATABASE :"banco" TO :"sistema";
+ 
+ -- No esquema public, o sistema só usa: não cria tabela, função nem tipo.

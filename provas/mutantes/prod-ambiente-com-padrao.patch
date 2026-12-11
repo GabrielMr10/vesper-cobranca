@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/config.py b/src/vesper_cobranca/config.py
+index 1d1bac4..08a3963 100644
+--- a/src/vesper_cobranca/config.py
++++ b/src/vesper_cobranca/config.py
+@@ -77,7 +77,7 @@ class ConfiguracaoDoBanco:
+ 
+ def ler_ambiente(ambiente: Mapping[str, str]) -> Ambiente:
+     """Exatamente `sandbox` ou `producao`: sem valor padrão, sem strip, sem trocar maiúsculas."""
+-    valor = ambiente.get("VESPER_AMBIENTE")
++    valor = ambiente.get("VESPER_AMBIENTE", Ambiente.SANDBOX.value)  # MUTANTE: ausente vira sandbox
+     if valor is None:
+         raise ConfiguracaoInvalida("VESPER_AMBIENTE não definida: use sandbox ou producao")
+     if valor not in _VALORES_DO_AMBIENTE:

@@ -1,0 +1,13 @@
+diff --git a/docker/producao/postgres-init/papeis.psql b/docker/producao/postgres-init/papeis.psql
+index 0f93bf1..4816b01 100644
+--- a/docker/producao/postgres-init/papeis.psql
++++ b/docker/producao/postgres-init/papeis.psql
+@@ -33,6 +33,8 @@ GRANT CONNECT ON DATABASE :"banco" TO :"sistema";
+ -- No esquema public, o sistema só usa: não cria tabela, função nem tipo.
+ REVOKE ALL ON SCHEMA public FROM PUBLIC;
+ GRANT USAGE ON SCHEMA public TO :"sistema";
++ALTER DEFAULT PRIVILEGES FOR ROLE :"dono" GRANT USAGE ON SCHEMAS TO :"sistema";
++ALTER DEFAULT PRIVILEGES FOR ROLE :"dono" GRANT SELECT ON TABLES TO :"sistema";
+ 
+ -- Nenhum papel sem superusuário entra nos bancos de manutenção.
+ REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;

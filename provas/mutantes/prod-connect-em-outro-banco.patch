@@ -1,0 +1,9 @@
+diff --git a/docker/producao/postgres-init/papeis.psql b/docker/producao/postgres-init/papeis.psql
+index 0f93bf1..3ad3377 100644
+--- a/docker/producao/postgres-init/papeis.psql
++++ b/docker/producao/postgres-init/papeis.psql
+@@ -35,4 +35,3 @@ REVOKE ALL ON SCHEMA public FROM PUBLIC;
+ GRANT USAGE ON SCHEMA public TO :"sistema";
+ 
+ -- Nenhum papel sem superusuário entra nos bancos de manutenção.
+-REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;

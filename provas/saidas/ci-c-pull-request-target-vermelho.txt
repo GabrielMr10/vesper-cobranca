@@ -9,12 +9,12 @@ F                                                                        [100%]
 ___________________ test_workflows_do_repositorio[gatilhos] ___________________
 tests\guarda\test_workflows.py:33: in test_workflows_do_repositorio
     assert not achados, "\n".join(achados)
-E   AssertionError: ci.yml: gatilho n�o permitido: pull_request_target
+E   AssertionError: ci.yml: gatilho não permitido: pull_request_target
 E     ci.yml: o texto pull_request_target aparece no arquivo
-E   assert not ['ci.yml: gatilho n�o permitido: pull_request_target', 'ci.yml: o texto pull_request_target aparece no arquivo']
+E   assert not ['ci.yml: gatilho não permitido: pull_request_target', 'ci.yml: o texto pull_request_target aparece no arquivo']
 =========================== short test summary info ===========================
 FAILED tests/guarda/test_workflows.py::test_workflows_do_repositorio[gatilhos]
-1 failed in 0.14s
+1 failed in 0.15s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[permissions]

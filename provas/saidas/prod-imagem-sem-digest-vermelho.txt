@@ -1,0 +1,19 @@
+MUTANTE prod-imagem-sem-digest: a etapa final usa o Python só pela tag
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_dockerfile_de_producao[digest]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['Dockerfile: imagem sem tag e digest: python:3.13.18-slim']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________________ test_dockerfile_de_producao[digest] _____________________
+tests\guarda\test_producao.py:80: in test_dockerfile_de_producao
+    assert problemas == []
+E   AssertionError: assert ['Dockerfile:...3.13.18-slim'] == []
+E     
+E     Left contains one more item: 'Dockerfile: imagem sem tag e digest: python:3.13.18-slim'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_dockerfile_de_producao[digest] - A...
+1 failed in 0.80s
+

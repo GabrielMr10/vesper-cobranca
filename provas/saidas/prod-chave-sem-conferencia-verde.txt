@@ -1,0 +1,11 @@
+MUTANTE prod-chave-sem-conferencia DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/unit/test_config.py::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.06s
+
+$ pytest tests/integracao/test_cli.py::test_configuracao_invalida_nao_abre_rede_nem_banco[chave-de-sandbox-em-producao]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.55s
+

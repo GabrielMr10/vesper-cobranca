@@ -1,0 +1,50 @@
+MUTANTE prod-agenda-sem-linha-unica: a linha do dia perde a restrição única (migração e modelo), e a reserva consulta e insere
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_migracao_0005.py::test_linha_unica_recusa_o_segundo_do_mesmo_dia
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE', 'o agendar não chegou a esperar a linha do dia']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_linha_unica_recusa_o_segundo_do_mesmo_dia ________________
+tests\integracao\test_migracao_0005.py:44: in test_linha_unica_recusa_o_segundo_do_mesmo_dia
+    assert _recusado_por(banco, UQ) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integracao\test_migracao_0005.py:36: in _recusado_por
+    with pytest.raises(IntegrityError) as erro, banco.begin() as conexao:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE IntegrityError
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_migracao_0005.py::test_linha_unica_recusa_o_segundo_do_mesmo_dia
+1 failed in 0.58s
+
+$ pytest tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE', 'o agendar não chegou a esperar a linha do dia']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______ test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit] _______
+tests\integracao\test_agendar.py:183: in test_reserva_presa_por_outro_agendar_espera_e_nao_chama
+    _esperar_alguem_bloqueado(banco)
+tests\integracao\test_agendar.py:168: in _esperar_alguem_bloqueado
+    pytest.fail("o agendar não chegou a esperar a linha do dia")
+E   Failed: o agendar não chegou a esperar a linha do dia
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     vesper_cobranca.agendador:agendador.py:64 agendador_iniciado horario=08:05 fuso=America/Sao_Paulo
+INFO     vesper_cobranca.agendador:agendador.py:84 planejar_agendado_iniciado dia=2026-03-10
+INFO     vesper_cobranca.agendador:agendador.py:87 planejar_agendado_terminado dia=2026-03-10 codigo=0
+INFO     vesper_cobranca.agendador:agendador.py:74 agendador_parado
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]
+1 failed in 15.80s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/integracao/test_agendar.py::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.53s
+

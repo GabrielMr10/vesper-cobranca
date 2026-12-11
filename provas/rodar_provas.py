@@ -87,6 +87,22 @@ MENSAGEM_EMAIL = "tests/unit/test_mensagem_email.py"
 EMAIL_ENVIADO = "Left contains one more item: MensagemEmail()"  # o enviador falso foi chamado
 # PR do bytecode velho.
 RODAR_PROVAS = "tests/unit/test_rodar_provas.py"
+# Produção, parte 1.
+CONFIG = "tests/unit/test_config.py"
+LOG_JSON = "tests/integracao/test_log_json.py"
+PLANEJAR_EM_JSON = f"{LOG_JSON}::test_planejar_em_json_sem_dado_pessoal"
+SANEAMENTO = "tests/unit/test_saneamento.py"
+MODO = "tests/unit/test_modo_de_saida.py"
+ENVIAR_EM_PRODUCAO = f"{CLI_ENVIO}::test_enviar_em_producao_recusa_sem_reservar"
+ENVIAR_EM_JSON = f"{LOG_JSON}::test_enviar_recusado_em_json"
+PAPEIS = "tests/integracao/test_papeis.py"
+NAO_CONSEGUE = f"{PAPEIS}::test_o_sistema_nao_consegue"
+MIGRAR = "tests/integracao/test_migrar.py"
+NAO_NEGOU = "assert 'nenhum erro' == 'InsufficientPrivilege'"  # o Postgres deixou o sistema fazer
+AGENDADOR = "tests/unit/test_agendador.py"
+AGENDAR = "tests/integracao/test_agendar.py"
+GUARDA_DE_PRODUCAO = "tests/guarda/test_producao.py"
+NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
 
 
 
@@ -831,6 +847,311 @@ MUTANTES: dict[str, Mutante] = {
         "a P1 roda os testes com o cache de bytecode de sempre (sem prefixo novo e gravando .pyc)",
         (f"{RODAR_PROVAS}::test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora",),
         ("assert 254 == 255",),  # o pytest de dentro rodou o .pyc do código velho
+    ),
+    # ---- Produção, parte 1: o ambiente explícito ----------------------------------------------
+    "prod-ambiente-com-padrao": Mutante(
+        "VESPER_AMBIENTE ausente vira sandbox (valor padrão)",
+        (f"{CONFIG}::test_ambiente_ausente_falha", f"{CLI}::test_ambiente_ausente_sai_com_2"),
+        # aceitou sem ambiente; no cli, seguiu até o banco que não existe e saiu com 1
+        (NAO_LEVANTOU, "assert 1 == 2"),
+    ),
+    "prod-ambiente-com-strip": Mutante(
+        "VESPER_AMBIENTE com strip e lower: conserta espaço e maiúsculas em vez de recusar",
+        (
+            f"{CONFIG}::test_ambiente_torto_falha[inicial-maiuscula]",
+            f"{CONFIG}::test_ambiente_torto_falha[espaco-antes]",
+        ),
+        # 'Sandbox' virou sandbox e foi aceito; ' producao' virou producao e caiu na chave errada
+        (NAO_LEVANTOU, "assert 'VESPER_AMBIENTE inv"),
+    ),
+    "prod-url-sobrescrevivel": Mutante(
+        "ASAAS_BASE_URL igual à URL do ambiente é aceita (a variável continua valendo)",
+        (
+            f"{CONFIG}::test_asaas_base_url_definida_e_recusada[sandbox]",
+            f"{CONFIG}::test_asaas_base_url_e_recusada_tambem_em_producao",
+        ),
+        (NAO_LEVANTOU,),
+        # Uma URL diferente da do ambiente continua recusada: só o teste da igual pega o bug.
+        verdes_com_mutante=(f"{CONFIG}::test_asaas_base_url_definida_e_recusada[producao]",),
+    ),
+    "prod-chave-sem-conferencia": Mutante(
+        "a chave não é conferida contra o prefixo do ambiente",
+        (
+            f"{CONFIG}::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]",
+            f"{CLI}::test_configuracao_invalida_nao_abre_rede_nem_banco[chave-de-sandbox-em-producao]",
+        ),
+        # a chave de sandbox passou em produção; no cli, seguiu até o banco que não existe
+        (NAO_LEVANTOU, "assert 1 == 2"),
+    ),
+    "prod-chave-antiga-aceita": Mutante(
+        "a chave no formato antigo (sem prod_ nem hmlg_) é aceita",
+        (
+            f"{CONFIG}::test_chave_no_formato_antigo_e_recusada[sandbox]",
+            f"{CONFIG}::test_chave_no_formato_antigo_e_recusada[producao]",
+        ),
+        (NAO_LEVANTOU,),
+    ),
+    "prod-chave-ecoada": Mutante(
+        "a recusa da chave do outro ambiente mostra os 8 últimos caracteres da chave",
+        (f"{CONFIG}::test_nenhuma_recusa_traz_a_chave[outro-ambiente-p]",),
+        ("a chave apareceu na mensagem",),
+        # A recusa continua certa: só o teste do eco pega o vazamento.
+        verdes_com_mutante=(f"{CONFIG}::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]",),
+    ),
+    # ---- Produção, parte 1: saída e log em JSON -----------------------------------------------
+    "prod-log-texto-em-producao": Mutante(
+        "em JSON o log vai ao stdout, mas com o formatador de texto",
+        (PLANEJAR_EM_JSON,),
+        ("JSON no stdout",),  # 'linha que não é JSON no stdout'
+    ),
+    "prod-log-no-stderr-em-producao": Mutante(
+        "configurar_log ignora o modo: o log de produção sai em texto no stderr",
+        (PLANEJAR_EM_JSON,),
+        ("o log saiu no stderr",),
+    ),
+    "prod-relatorio-com-nome": Mutante(
+        "o evento lembrete_do_dia leva o nome do cliente",
+        (PLANEJAR_EM_JSON,),
+        ("dado pessoal no stdout",),
+    ),
+    "prod-json-com-traceback": Mutante(
+        "o formatador JSON leva o traceback quando o registro tem exc_info",
+        (f"{SANEAMENTO}::test_log_json_sem_traceback",),
+        ("Extra items in the left set",),  # a chave 'traceback' a mais
+        verdes_com_mutante=(f"{SANEAMENTO}::test_log_json_uma_linha_por_registro",),
+    ),
+    "prod-texto-com-ambiente-invalido": Mutante(
+        "modo_de_saida só dá JSON com producao: ausente e torto saem em texto",
+        (
+            f"{MODO}::test_json_em_qualquer_outro_caso[ausente]",
+            f"{MODO}::test_json_em_qualquer_outro_caso[espaco-antes]",
+            f"{MODO}::test_json_em_qualquer_outro_caso[maiusculas]",
+        ),
+        ("assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>",),
+        # producao continua JSON e sandbox continua texto: só os casos tortos pegam o bug.
+        verdes_com_mutante=(
+            f"{MODO}::test_json_em_qualquer_outro_caso[producao]",
+            f"{MODO}::test_texto_com_sandbox_exato",
+        ),
+    ),
+    # ---- Produção, parte 1: o enviar travado ---------------------------------------------------
+    "prod-enviar-roda": Mutante(
+        "sem a trava: o enviar roda em produção com os enviadores falsos",
+        (ENVIAR_EM_PRODUCAO, ENVIAR_EM_JSON),
+        # com a tabela de hosts completada, o WhatsApp reserva e envia; sem ela, o KeyError dá 1
+        ("linhas em envios", "assert 1 == 2"),
+    ),
+    "prod-enviar-recusa-tarde": Mutante(
+        "a trava fica depois do canal WhatsApp, quando a reserva e o envio já aconteceram",
+        (ENVIAR_EM_PRODUCAO, ENVIAR_EM_JSON),
+        ("linhas em envios", "assert 1 == 2"),
+    ),
+    # ---- Produção, parte 1: os papéis do banco e o migrar --------------------------------------
+    "prod-papel-com-delete": Mutante(
+        "a lista do sistema ganha DELETE e TRUNCATE em envios",
+        (f"{NAO_CONSEGUE}[delete]", f"{NAO_CONSEGUE}[truncate]", f"{MIGRAR}::test_migrar_aplica_e_concede"),
+        (NAO_NEGOU, "assert not True"),
+        # A lista exata compara com PERMISSOES, que o mutante mudou junto: ela não pega este bug.
+        verdes_com_mutante=(f"{PAPEIS}::test_o_sistema_tem_exatamente_a_lista",),
+    ),
+    "prod-papel-sem-update-envios": Mutante(
+        "a lista do sistema perde o UPDATE em envios",
+        (
+            f"{CLI_ENVIO}::test_saida_lista_enviados_e_nao_enviados_sem_telefone",
+            f"{MIGRAR}::test_migrar_aplica_e_concede",
+        ),
+        # o enviar do cli, como o papel de teste, cai no ProgrammingError ao concluir o envio
+        ("assert 1 == 0", "_pode("),
+    ),
+    "prod-temp-nao-revogado": Mutante(
+        "o papeis.psql não tira do PUBLIC o CONNECT e o TEMPORARY do banco",
+        (f"{NAO_CONSEGUE}[create-temp-table]",),
+        (NAO_NEGOU,),
+    ),
+    "prod-create-no-public": Mutante(
+        "o papeis.psql dá CREATE no esquema public ao sistema",
+        (f"{NAO_CONSEGUE}[create-table]", f"{NAO_CONSEGUE}[create-function]"),
+        (NAO_NEGOU,),
+    ),
+    "prod-privilegio-padrao-amplo": Mutante(
+        "o papeis.psql dá ao sistema USAGE e SELECT padrão em tudo o que o dono criar",
+        (f"{NAO_CONSEGUE}[esquema-outro]",),
+        (NAO_NEGOU,),
+        # O REVOKE ALL do aplicar_permissoes tira o SELECT padrão em alembic_version: só o
+        # esquema criado pelo dono fora do public mostra o bug.
+        verdes_com_mutante=(f"{NAO_CONSEGUE}[alembic-version]",),
+    ),
+    "prod-connect-em-outro-banco": Mutante(
+        "o papeis.psql não tira do PUBLIC o CONNECT em postgres e template1",
+        (f"{PAPEIS}::test_o_sistema_nao_conecta_ao_banco_postgres",),
+        ("assert 'nenhum erro' == 'OperationalError'",),
+    ),
+    "prod-migrar-como-superusuario": Mutante(
+        "o migrar aceita rodar como superusuário",
+        (f"{MIGRAR}::test_migrar_recusa_superusuario",),
+        ("assert 0 == 2",),
+    ),
+    "prod-migrar-sem-apontar-o-init": Mutante(
+        "o migrar com o login recusado diz só que o banco está indisponível, sem apontar o init "
+        "do Postgres (achado da revisão final)",
+        (f"{MIGRAR}::test_migrar_com_login_recusado_aponta_o_init_do_postgres",),
+        ("assert 'login recusado' in",),
+    ),
+    # ---- Produção, parte 1: o agendador --------------------------------------------------------
+    "prod-agenda-fora-da-hora": Mutante(
+        "o agendador roda antes das 08:05 (o >= vira <)",
+        (f"{AGENDADOR}::test_sobe_antes_das_0805_espera",),
+        ("assert [('reservar'",),
+    ),
+    "prod-agenda-sem-reserva": Mutante(
+        "o agendador chama o planejar mesmo quando a reserva do dia não deu",
+        (
+            f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",
+            f"{AGENDADOR}::test_dia_ja_terminado_nao_chama_e_emite_ja_rodou",
+        ),
+        # no cli, o segundo agendar roda o planejar e cai no término que não acha a linha aberta
+        ("assert 1 == 0", "assert [('reservar'"),
+    ),
+    "prod-agenda-reserva-consulta-depois-insere": Mutante(
+        "a reserva consulta e depois insere (com a linha única mantida)",
+        (f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]",),
+        # a consulta não vê a linha ainda não confirmada; o INSERT espera e cai na linha única
+        # (o SQLAlchemy embrulha o UniqueViolation do psycopg em IntegrityError)
+        ("tipo=IntegrityError",),
+        verdes_com_mutante=(
+            f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",
+            f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[rollback]",
+        ),
+    ),
+    "prod-agenda-sem-linha-unica": Mutante(
+        "a linha do dia perde a restrição única (migração e modelo), e a reserva consulta e insere",
+        (
+            "tests/integracao/test_migracao_0005.py::test_linha_unica_recusa_o_segundo_do_mesmo_dia",
+            f"{AGENDAR}::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]",
+        ),
+        # sem a linha única, o agendar não espera a reserva do outro e roda junto com ele
+        ("DID NOT RAISE", "o agendar não chegou a esperar a linha do dia"),
+        verdes_com_mutante=(f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",),
+    ),
+    "prod-agenda-retoma-sem-termino": Mutante(
+        "a reserva retoma a rodada sem término (ON CONFLICT DO UPDATE ... WHERE terminada_em IS NULL)",
+        (f"{AGENDAR}::test_reinicio_depois_de_rodada_sem_termino_nao_chama",),
+        ("assert 1 == 0",),
+        # a rodada terminada continua sem retomar: só a sem término mostra o bug
+        verdes_com_mutante=(f"{AGENDAR}::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar",),
+    ),
+    # ---- Produção, parte 1: a imagem do sistema --------------------------------------------
+    "prod-imagem-sem-digest": Mutante(
+        "a etapa final usa o Python só pela tag",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[digest]",),
+        ("Dockerfile: imagem sem tag e digest: python:3.13.18-slim",),
+    ),
+    "prod-imagem-root": Mutante(
+        "a última etapa roda como root",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[usuario]",),
+        ("Dockerfile: a última etapa roda como root (USER root)",),
+    ),
+    "prod-imagem-add-url": Mutante(
+        "a construção baixa um arquivo por ADD de URL",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[add_de_url]",),
+        ("Dockerfile: ADD de URL (https://)",),
+    ),
+    "prod-imagem-arg-segredo": Mutante(
+        "a etapa final declara ARG ASAAS_API_KEY, sem valor",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[segredo]",),
+        ("Dockerfile: ARG com nome de segredo: ASAAS_API_KEY",),
+    ),
+    "prod-imagem-expose": Mutante(
+        "a imagem declara EXPOSE 8000",
+        (f"{GUARDA_DE_PRODUCAO}::test_dockerfile_de_producao[expose]",),
+        ("Dockerfile: EXPOSE não é permitido (8000)",),
+    ),
+    "prod-ignore-aberto": Mutante(
+        "o ignore perde o * do começo e deixa entrar o contexto inteiro",
+        (f"{GUARDA_DE_PRODUCAO}::test_ignore_de_producao",),
+        ("Dockerfile.dockerignore: a primeira regra não é *",),
+    ),
+    # ---- Produção, parte 1: o compose ---------------------------------------------------------
+    "prod-compose-porta": Mutante(
+        "o postgres publica a porta 5432",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[proibidas]",),
+        ("compose.producao.yml: postgres: chave proibida: ports",),
+    ),
+    "prod-compose-postgres-na-saida": Mutante(
+        "o postgres entra na rede de saída",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[redes]",),
+        ("compose.producao.yml: postgres: redes diferentes de interna",),
+    ),
+    "prod-compose-rede-aberta": Mutante(
+        "a rede interna perde o internal: true",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[redes]",),
+        ("compose.producao.yml: a rede interna não é internal: true",),
+    ),
+    "prod-compose-chave-nas-migracoes": Mutante(
+        "as migrações recebem a chave do Asaas",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[segredos_por_servico]",),
+        ("compose.producao.yml: migracoes: variáveis diferentes das esperadas (a mais: ['ASAAS_API_KEY']",),
+    ),
+    "prod-compose-url-do-dono-no-sistema": Mutante(
+        "o sistema recebe a URL do dono",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[segredos_por_servico]",),
+        ("compose.producao.yml: sistema: variáveis diferentes das esperadas (a mais: []; a menos: []; outro valor: ['VESPER_DATABASE_URL'])",),
+    ),
+    "prod-compose-env-file": Mutante(
+        "o sistema lê um env_file",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[proibidas]",),
+        ("compose.producao.yml: sistema: chave proibida: env_file",),
+    ),
+    "prod-compose-sem-digest": Mutante(
+        "o postgres só pela tag",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[digest]",),
+        ("compose.producao.yml: postgres: imagem sem tag e digest: postgres:17.12",),
+    ),
+    "prod-compose-sem-esperar-migracoes": Mutante(
+        "o sistema sobe sem esperar as migrações terminarem",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[dependencias]",),
+        ("compose.producao.yml: sistema: depends_on diferente de",),
+    ),
+    "prod-compose-sistema-gravavel": Mutante(
+        "o sistema perde o read_only",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: sistema: read_only não é true",),
+    ),
+    "prod-compose-migracoes-gravavel": Mutante(
+        "as migrações com read_only: false",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: migracoes: read_only não é true",),
+    ),
+    "prod-compose-sistema-com-capacidades": Mutante(
+        "o sistema perde o cap_drop",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: sistema: cap_drop não é [ALL]",),
+    ),
+    "prod-compose-migracoes-cap-parcial": Mutante(
+        "as migrações com cap_drop [NET_RAW] no lugar de [ALL]",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: migracoes: cap_drop não é [ALL]",),
+    ),
+    "prod-compose-sistema-sem-nnp": Mutante(
+        "o sistema perde o no-new-privileges",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: sistema: security_opt não é [no-new-privileges:true]",),
+    ),
+    "prod-compose-postgres-sem-nnp": Mutante(
+        "o postgres perde o no-new-privileges",
+        (f"{GUARDA_DE_PRODUCAO}::test_compose_de_producao[endurecimento]",),
+        ("compose.producao.yml: postgres: security_opt não é [no-new-privileges:true]",),
+    ),
+    # ---- Produção, parte 1: o CI --------------------------------------------------------------
+    "prod-ci-frozen": Mutante(
+        "o job testes volta a uv sync --frozen: um uv.lock fora do pyproject.toml passa",
+        (COMANDOS_DOS_JOBS,),
+        ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
+    ),
+    "prod-ci-imagem-sem-conferencia": Mutante(
+        "o job imagem constrói e não confere a imagem",
+        (COMANDOS_DOS_JOBS,),
+        ("os comandos dos jobs mudaram: confira se alguma trava foi desligada",),
     ),
 }
 

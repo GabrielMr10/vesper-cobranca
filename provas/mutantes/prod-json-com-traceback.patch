@@ -1,0 +1,11 @@
+diff --git a/src/vesper_cobranca/saneamento.py b/src/vesper_cobranca/saneamento.py
+index f72c492..528e48c 100644
+--- a/src/vesper_cobranca/saneamento.py
++++ b/src/vesper_cobranca/saneamento.py
+@@ -125,5 +125,6 @@ class FormatoDeLogJson(logging.Formatter):
+                 "origem": record.name,
+                 "evento": mensagem.split(" ", 1)[0],
+                 "mensagem": mensagem,
++                **({"traceback": self.formatException(record.exc_info)} if record.exc_info else {}),
+             }
+         )

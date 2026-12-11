@@ -1,24 +1,24 @@
 diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
-index 078ba58..2cf24ea 100644
+index 1c104de..283e915 100644
 --- a/src/vesper_cobranca/cli.py
 +++ b/src/vesper_cobranca/cli.py
-@@ -348,9 +348,6 @@ def main(
+@@ -467,9 +467,6 @@ def main(
                      f"agora são {fora.agora_sp:%H:%M}. Nada foi enviado.",
                  )
                  return CODIGO_USO
 -            except Exception as erro:  # noqa: BLE001 — a barreira do canal: o e-mail roda igual
--                _erro_no_canal("whatsapp", erro, destino)
+-                _erro_no_canal("whatsapp", erro, escrita)
 -                falhou_whatsapp = True
              else:
-                 _imprimir_envio(envio, destino)
+                 _imprimir_envio(envio, escrita)
                  falhou_whatsapp = envio.houve_falha
-@@ -368,9 +365,6 @@ def main(
+@@ -486,9 +483,6 @@ def main(
                      f"agora são {fora.agora_sp:%H:%M}. Nenhum e-mail foi enviado.",
                  )
                  falhou_email = True
 -            except Exception as erro:  # noqa: BLE001 — a barreira do canal
--                _erro_no_canal("email", erro, destino)
+-                _erro_no_canal("email", erro, escrita)
 -                falhou_email = True
              else:
-                 _imprimir_envio_email(envio_email, destino)
+                 _imprimir_envio_email(envio_email, escrita)
                  falhou_email = envio_email.houve_falha

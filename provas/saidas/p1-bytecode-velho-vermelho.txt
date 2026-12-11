@@ -8,12 +8,12 @@ F                                                                        [100%]
 ================================== FAILURES ===================================
 _ test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora _
 tests\unit\test_rodar_provas.py:238: in test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora
-    assert codigo == 0, f"o pytest de dentro saiu com {codigo} (254 = rodou o .pyc do c�digo velho):\n{resumo}"
-E   AssertionError: o pytest de dentro saiu com 1 (254 = rodou o .pyc do c�digo velho):
+    assert codigo == 0, f"o pytest de dentro saiu com {codigo} (254 = rodou o .pyc do código velho):\n{resumo}"
+E   AssertionError: o pytest de dentro saiu com 1 (254 = rodou o .pyc do código velho):
 E     test_prova_do_bytecode.py::test_valor (call, AssertionError): AssertionError: assert 254 == 255
 E      +  where 254 = modulo.VALOR
 E   assert 1 == 0
 =========================== short test summary info ===========================
 FAILED tests/unit/test_rodar_provas.py::test_cada_execucao_roda_o_codigo_novo_mesmo_com_pyc_de_mesmo_tamanho_e_hora
-1 failed in 0.95s
+1 failed in 0.80s
 

@@ -24,11 +24,11 @@ tests\unit\test_mensagem_email.py:146: in chamada
 E   AssertionError: a montagem chamou socket.getfqdn
 =========================== short test summary info ===========================
 FAILED tests/unit/test_mensagem_email.py::test_montagem_nao_consulta_nome_de_maquina
-1 failed in 0.19s
+1 failed in 0.16s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_mensagem_email.py::test_corpo_e_texto_puro
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.15s
+1 passed in 0.10s
 

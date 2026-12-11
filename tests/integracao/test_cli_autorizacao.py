@@ -17,6 +17,7 @@ import sqlalchemy as sa
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
 from tests.textos_externos import MALICIOSOS
+from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
 from vesper_cobranca import cli
 from vesper_cobranca.cli import CODIGO_OK, CODIGO_USO, PERGUNTA_CELULAR, main
 
@@ -97,7 +98,7 @@ def _rodar(url_banco, *argv, leitor=None, instante=AGORA):
     saida = io.StringIO()
     codigo = main(
         list(argv),
-        ambiente={"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": "chave-de-teste"},
+        ambiente=ambiente_de_teste(url_banco),
         relogio=RelogioFixo(instante),
         transporte=FakeAsaas().transporte(),
         saida=saida,
@@ -242,7 +243,7 @@ def _executar_sem_dotenv(monkeypatch) -> None:
     """O .env real nunca é lido nos testes; o logging fica com o pytest."""
     monkeypatch.setattr(cli, "find_dotenv", lambda **_: "")
     monkeypatch.setattr(cli, "load_dotenv", lambda *_, **__: False)
-    monkeypatch.setattr(cli, "configurar_log", lambda: None)
+    monkeypatch.setattr(cli, "configurar_log", lambda **_: None)
 
 
 def test_executar_chama_main_sem_leitor(monkeypatch):
@@ -261,7 +262,8 @@ def test_executar_le_o_celular_pelo_terminal(banco, vesper_id, url_banco, monkey
     _cliente(banco, vesper_id)
     _executar_sem_dotenv(monkeypatch)
     monkeypatch.setenv("VESPER_DATABASE_URL", url_banco)
-    monkeypatch.setenv("ASAAS_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("VESPER_AMBIENTE", "sandbox")
+    monkeypatch.setenv("ASAAS_API_KEY", chave_falsa("sandbox"))
     monkeypatch.delenv("ASAAS_BASE_URL", raising=False)
     # Nenhuma variável troca o leitor: estas são ignoradas.
     monkeypatch.setenv("VESPER_CELULAR", TELEFONE)

@@ -1,0 +1,11 @@
+# Contexto do build de produção: tudo fora, menos o que a imagem usa.
+# O .env que o Easypanel grava na pasta do build fica fora pela primeira regra.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!README.md
+!src/
+!alembic.ini
+!migrations/
+**/__pycache__

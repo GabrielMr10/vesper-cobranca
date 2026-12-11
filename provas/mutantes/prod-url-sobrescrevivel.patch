@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/config.py b/src/vesper_cobranca/config.py
+index 1d1bac4..e8b9d0b 100644
+--- a/src/vesper_cobranca/config.py
++++ b/src/vesper_cobranca/config.py
+@@ -112,7 +112,8 @@ def _conferir_prefixo(chave: str, ambiente: Ambiente) -> None:
+ 
+ def ler_configuracao(ambiente: Mapping[str, str]) -> Configuracao:
+     ambiente_lido = ler_ambiente(ambiente)
+-    if "ASAAS_BASE_URL" in ambiente:
++    # MUTANTE: aceita a ASAAS_BASE_URL quando ela é igual à URL do ambiente
++    if "ASAAS_BASE_URL" in ambiente and ambiente["ASAAS_BASE_URL"].rstrip("/") != URL_DO_ASAAS[ambiente_lido]:
+         raise ConfiguracaoInvalida("ASAAS_BASE_URL não é aceita: a URL do Asaas vem de VESPER_AMBIENTE; tire a variável")
+     url_banco = _ler_url_banco(ambiente)
+     chave = (ambiente.get("ASAAS_API_KEY") or "").strip()

@@ -9,17 +9,17 @@ F                                                                        [100%]
 ______________________ test_relatorio_incompleto_reprova ______________________
 tests\ci\test_auditar.py:135: in test_relatorio_incompleto_reprova
     assert executar(pedidos(LIMPO, FLASK), "", HOJE, lambda _: relatorio(LIMPO)) == (
-E   AssertionError: assert (0, ['auditor...��es em uso']) == (1, ['auditor...traz: flask'])
+E   AssertionError: assert (0, ['auditor...ções em uso']) == (1, ['auditor...traz: flask'])
 E     
 E     At index 0 diff: 0 != 1
 E     Use -v to get more diff
 =========================== short test summary info ===========================
 FAILED tests/ci/test_auditar.py::test_relatorio_incompleto_reprova - Assertio...
-1 failed in 0.13s
+1 failed in 0.12s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/ci/test_auditar.py::test_pacote_pulado_reprova
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.05s
+1 passed in 0.04s
 

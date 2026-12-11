@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
+index 27f4abd..0433e40 100644
+--- a/src/vesper_cobranca/cli.py
++++ b/src/vesper_cobranca/cli.py
+@@ -582,7 +582,7 @@ def _migrar(ambiente: Mapping[str, str], escrita: _Saida, papel_do_sistema: str)
+             sistema_existe = conexao.execute(
+                 sa.text("SELECT count(*) FROM pg_roles WHERE rolname = :papel"), {"papel": papel_do_sistema}
+             ).scalar_one()
+-        if superusuario or papel == papel_do_sistema:
++        if papel == papel_do_sistema:
+             quem = "superusuário" if superusuario else "o papel do sistema"
+             log.warning("migrar_recusado papel=%s", "superusuario" if superusuario else "sistema")
+             escrita.linha(f"migrar recusado: rode como o dono (VESPER_DONO_URL), não como {quem}. Nada foi migrado")

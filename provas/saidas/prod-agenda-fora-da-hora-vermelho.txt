@@ -1,0 +1,19 @@
+MUTANTE prod-agenda-fora-da-hora: o agendador roda antes das 08:05 (o >= vira <)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_agendador.py::test_sobe_antes_das_0805_espera
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert [('reservar'"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________________ test_sobe_antes_das_0805_espera _______________________
+tests\unit\test_agendador.py:141: in test_sobe_antes_das_0805_espera
+    assert mundo.chamadas == []
+E   AssertionError: assert [('reservar',...6, 3, 10), 0)] == []
+E     
+E     Left contains 3 more items, first extra item: ('reservar', datetime.date(2026, 3, 10))
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/unit/test_agendador.py::test_sobe_antes_das_0805_espera - Assert...
+1 failed in 0.13s
+

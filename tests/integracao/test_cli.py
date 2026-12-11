@@ -1,6 +1,7 @@
 """Comando `vesper-cobranca planejar` de ponta a ponta: saída, códigos de saída, CA3, CA5, CA7."""
 
 import io
+import json
 import logging
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -15,6 +16,7 @@ from tests.fakes.relogio import RelogioFixo
 from tests.ids_externos import CASOS, MARCADOR, fora_do_formato
 from tests.integracao.id_no_banco import consultas_de_cobranca
 from tests.textos_externos import LEGITIMOS, MALICIOSOS, linhas_com_barrado
+from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 
 HOJE = date(2026, 3, 10)
@@ -22,7 +24,7 @@ AGORA = datetime(2026, 3, 10, 15, 0, tzinfo=timezone.utc)  # 12:00 em São Paulo
 
 
 def _ambiente(url_banco: str, **extras: str) -> dict[str, str]:
-    return {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": "chave-de-teste", **extras}
+    return ambiente_de_teste(url_banco, **extras)
 
 
 def _rodar(url_banco: str, fake: FakeAsaas, argv=("planejar",), instante=AGORA, **ambiente):
@@ -188,15 +190,65 @@ def test_status_desconhecido_sai_com_1(banco, url_banco):
     assert [l[0] for l in _lembretes(banco)] == ["pay_ok", "pay_ok"]
 
 
+# Um banco que não existe: se o engine fosse criado e usado, o código seria 1, não 2.
+BANCO_INEXISTENTE = "postgresql+psycopg://x:y@127.0.0.1:9/x"
+
+
+def _evento_json(linha: str) -> dict | None:
+    try:
+        evento = json.loads(linha)
+    except ValueError:
+        return None
+    return evento if isinstance(evento, dict) else None
+
+
+def _mensagens_em_json(saida: str) -> list[str] | None:
+    """Fora do sandbox a saída é JSON: as mensagens decodificadas, ou None se alguma linha não é."""
+    eventos = [_evento_json(linha) for linha in saida.splitlines()]
+    if not eventos or None in eventos:
+        return None
+    return [evento["mensagem"] for evento in eventos if evento["evento"] == "saida"]
+
+
 @pytest.mark.parametrize(
-    "url", ["https://api.asaas.com/v3", "https://www.asaas.com/api/v3", "http://api-sandbox.asaas.com/v3"]
+    "extras, mensagem",
+    [
+        ({"VESPER_AMBIENTE": "PRODUCAO"}, "VESPER_AMBIENTE inválida"),
+        ({"VESPER_AMBIENTE": ""}, "VESPER_AMBIENTE inválida"),
+        ({"ASAAS_BASE_URL": "https://api-sandbox.asaas.com/v3"}, "ASAAS_BASE_URL não é aceita"),
+        ({"ASAAS_BASE_URL": "https://api.asaas.com/v3"}, "ASAAS_BASE_URL não é aceita"),
+        ({"VESPER_AMBIENTE": "producao"}, "ASAAS_API_KEY é de sandbox"),
+        ({"ASAAS_API_KEY": chave_falsa("producao")}, "ASAAS_API_KEY é de producao"),
+        ({"ASAAS_API_KEY": chave_falsa("formato_antigo")}, "formato antigo"),
+    ],
+    ids=["maiusculas", "vazio", "url-sandbox", "url-producao", "chave-de-sandbox-em-producao",
+         "chave-de-producao-em-sandbox", "formato-antigo"],
 )
-def test_url_de_producao_sai_com_2(banco, url_banco, url):
+def test_configuracao_invalida_nao_abre_rede_nem_banco(extras, mensagem):
     fake = _fake(("pay_1", HOJE))
-    codigo, saida = _rodar(url_banco, fake, ASAAS_BASE_URL=url)
+    codigo, saida = _rodar(BANCO_INEXISTENTE, fake, **extras)
     assert codigo == CODIGO_USO
-    assert "ASAAS_BASE_URL" in saida
-    assert fake.requisicoes == []
+    if extras.get("VESPER_AMBIENTE", "sandbox") == "sandbox":
+        assert mensagem in saida
+    else:
+        # Ambiente que não é o sandbox exato: a recusa também sai em JSON (falha fechada no formato).
+        mensagens = _mensagens_em_json(saida)
+        assert mensagens is not None, "a recusa fora do sandbox não saiu em JSON"
+        assert any(mensagem in linha for linha in mensagens)
+    assert fake.recebidas == []
+
+
+def test_ambiente_ausente_sai_com_2():
+    fake = _fake(("pay_1", HOJE))
+    ambiente = _ambiente(BANCO_INEXISTENTE)
+    del ambiente["VESPER_AMBIENTE"]
+    saida = io.StringIO()
+    codigo = main(["planejar"], ambiente=ambiente, transporte=fake.transporte(), saida=saida)
+    assert codigo == CODIGO_USO
+    mensagens = _mensagens_em_json(saida.getvalue())
+    assert mensagens is not None, "a recusa sem ambiente não saiu em JSON"
+    assert any("VESPER_AMBIENTE não definida" in linha for linha in mensagens)
+    assert fake.recebidas == []
 
 
 @pytest.mark.parametrize("variavel", ["VESPER_DATABASE_URL", "ASAAS_API_KEY"])

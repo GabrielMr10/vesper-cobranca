@@ -1,0 +1,14 @@
+diff --git a/src/vesper_cobranca/db/agendamento.py b/src/vesper_cobranca/db/agendamento.py
+index 575bb07..44a4e09 100644
+--- a/src/vesper_cobranca/db/agendamento.py
++++ b/src/vesper_cobranca/db/agendamento.py
+@@ -30,7 +30,8 @@ class DiarioNoBanco:
+                 sa.text(
+                     "INSERT INTO execucoes_agendadas (empresa_id, tarefa, dia, iniciada_em) "
+                     "VALUES (:empresa_id, :tarefa, :dia, :agora) "
+-                    "ON CONFLICT (empresa_id, tarefa, dia) DO NOTHING RETURNING id"
++                    "ON CONFLICT (empresa_id, tarefa, dia) DO UPDATE SET iniciada_em = EXCLUDED.iniciada_em "
++                    "WHERE execucoes_agendadas.terminada_em IS NULL RETURNING id"
+                 ),
+                 {**self._chave(dia), "agora": agora},
+             ).scalar_one_or_none()

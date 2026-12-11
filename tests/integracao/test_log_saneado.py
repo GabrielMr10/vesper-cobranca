@@ -25,6 +25,7 @@ from tests.integracao.id_no_banco import (
     trocar_id_da_cobranca,
 )
 from tests.textos_externos import IDS_FORA_DO_ASCII, LEGITIMOS, MALICIOSOS, linhas_com_barrado
+from tests.fakes.ambiente import ambiente_de_teste
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, configurar_log, main
 from vesper_cobranca.saneamento import FormatoDeLogSaneado, escape
 
@@ -50,7 +51,7 @@ def log_real():
 
 
 def _rodar(url_banco: str, fake: FakeAsaas, *argv: str, remetente: str | None = None) -> int:
-    ambiente = {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": "chave-de-teste"}
+    ambiente = ambiente_de_teste(url_banco)
     if remetente is not None:
         ambiente["VESPER_EMAIL_REMETENTE"] = remetente
     return main(

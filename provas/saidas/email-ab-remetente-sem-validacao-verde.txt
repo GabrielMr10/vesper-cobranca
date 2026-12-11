@@ -2,10 +2,10 @@ MUTANTE email-ab-remetente-sem-validacao DESFEITO: os mesmos testes TÊM de PASS
 $ pytest tests/integracao/test_envio_email.py::test_remetente_invalido_nao_envia[lista_virgula]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.87s
+1 passed in 0.74s
 
 $ pytest tests/integracao/test_envio_email.py::test_sem_remetente_nada_reserva_e_depois_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.89s
+1 passed in 1.00s
 

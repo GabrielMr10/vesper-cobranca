@@ -1,0 +1,26 @@
+MUTANTE prod-json-com-traceback: o formatador JSON leva o traceback quando o registro tem exc_info
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_saneamento.py::test_log_json_sem_traceback
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['Extra items in the left set']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________________ test_log_json_sem_traceback _________________________
+tests\unit\test_saneamento.py:258: in test_log_json_sem_traceback
+    assert set(campos) == CHAVES_DO_LOG_JSON
+E   AssertionError: assert {'evento', 'm..., 'traceback'} == {'evento', 'm...el', 'origem'}
+E     
+E     Extra items in the left set:
+E     'traceback'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/unit/test_saneamento.py::test_log_json_sem_traceback - Assertion...
+1 failed in 0.09s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_saneamento.py::test_log_json_uma_linha_por_registro
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.08s
+

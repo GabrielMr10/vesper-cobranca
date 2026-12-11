@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 45184d6..b0b1e41 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -52,7 +52,7 @@ jobs:
+           fi
+ 
+       - name: Instalar dependências (o uv.lock tem de bater com o pyproject.toml)
+-        run: uv sync --locked
++        run: uv sync --frozen
+ 
+       - name: Testes (sem os marcados sandbox)
+         run: uv run --frozen pytest

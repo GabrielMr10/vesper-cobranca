@@ -17,21 +17,21 @@ E     Use -v to get more diff
 WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
 =========================== short test summary info ===========================
 FAILED tests/integracao/test_envio_email.py::test_email_muda_durante_a_execucao_nao_envia
-1 failed in 1.09s
+1 failed in 0.80s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_portoes_email.py::test_portao_endereco_autorizado
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.06s
 
 $ pytest tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 1.01s
+1 passed in 0.81s
 
 $ pytest tests/integracao/test_envio_email.py::test_reautorizado_com_outro_endereco_durante_a_execucao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 1.04s
+1 passed in 0.82s
 

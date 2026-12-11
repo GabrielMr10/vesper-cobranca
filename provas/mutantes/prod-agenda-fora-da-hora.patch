@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/agendador.py b/src/vesper_cobranca/agendador.py
+index 460c44e..462265a 100644
+--- a/src/vesper_cobranca/agendador.py
++++ b/src/vesper_cobranca/agendador.py
+@@ -66,7 +66,7 @@ def rodar(
+     while not deve_parar():
+         agora = relogio.agora()
+         dia = hoje_em_sao_paulo(agora)
+-        if dia != tratado and agora.astimezone(FUSO_SP) >= datetime.combine(dia, HORARIO, tzinfo=FUSO_SP):
++        if dia != tratado and agora.astimezone(FUSO_SP) < datetime.combine(dia, HORARIO, tzinfo=FUSO_SP):
+             _tratar(dia, agora, relogio, diario, executar)
+             tratado = dia
+             continue

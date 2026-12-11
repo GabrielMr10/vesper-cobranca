@@ -598,3 +598,119 @@ o status.
 
 Os 10 sobreviventes são equivalentes justificados: os 6 de antes e os 4 desta seção. O mutante do
 fuso da máquina (`janela.x_dentro_da_janela__mutmut_9`) continua `killed`.
+
+# Produção, parte 1 (`feat/producao-parte-1`)
+
+Módulos novos no `only_mutate`: `config.py`, `db/scram.py` e `agendador.py`. Também mudaram, e
+são mutados desde antes, `saneamento.py` (`linha_json` e `FormatoDeLogJson`) e `asaas/api.py` (a
+URL só das duas constantes).
+
+## As rodadas que não testaram nada
+
+Desde `2c97a20`, os testes montam as chaves falsas com `ci/gitleaks.py` (`tests/fakes/ambiente.py`),
+e a pasta `ci` não ia para `mutants/`. A coleta falhava (`ModuleNotFoundError: No module named
+'ci'`), os 1657 mutantes ficavam `not checked`, e o roteiro saía com 0. A pasta `ci` entrou no
+`also_copy`, e `dentro_do_container.sh`, `rodar.ps1` e `rodar.sh` passaram a falhar com o código
+do `mutmut run` (uma rodada com sobreviventes sai com 0, medido na `main`).
+
+A rodada seguinte falhou fechada, já com a correção: a rodada limpa reprovou em
+`test_local_do_erro.py::test_erro_levantado_no_proprio_projeto`, que confere a linha do `raise`
+da chave vazia e o nome `ler_configuracao`. Com `config.py` mutado, o trecho aparece em cada
+cópia do mutmut e o nome muda. O teste saiu só da rodada do mutmut, como o de `ApiAsaas._get`;
+na suíte e no CI ele continua igual.
+
+## Rodadas
+
+| rodada | total | mortos | sobreviventes | timeout | sem teste | suspeitos |
+|---|---|---|---|---|---|---|
+| 1ª (testes da branch) | 1657 | 1614 | 38 | 5 | 0 | 0 |
+| **final** (com os testes novos) | **1657** | **1636** | **21** | **0** | 0 | 0 |
+
+## Os sobreviventes e os timeouts que ganharam teste: 22
+
+| mutantes | o que mudavam | teste que mata |
+|---|---|---|
+| `config.ler_ambiente` 7 e 12, `_ler_url_banco` 9, `_conferir_prefixo` 20 e 24, `ler_configuracao` 7 e 20 | o texto de cada recusa (`XX...XX`) | `test_config.py::test_mensagem_exata_de_cada_recusa`, `test_mensagem_exata_da_chave_no_formato_antigo` |
+| `config.ler_configuracao` 17 | a chave ausente vira `"XXXX"` e recebe a recusa de texto que não é chave | `test_mensagem_exata_de_cada_recusa[sem-chave]` |
+| `config._conferir_prefixo` 9 | `>` vira `>=`: o prefixo sozinho do outro ambiente passava por chave dele | `test_so_o_prefixo_do_outro_ambiente_nao_e_chave_do_outro_ambiente` |
+| `config.Segredo.__repr__` 1, 2 e 3 | o texto do `repr` | `test_repr_do_segredo_e_exato` |
+| `db.scram.SegredosDoBanco.__post_init__` 4 | o texto da recusa da senha | `test_scram.py::test_mensagem_exata_da_senha_fora_do_formato` |
+| `saneamento.FormatoDeLogJson.format` 21 | `split(" ", 1)` vira `split(None, 1)`: a mensagem vazia quebrava o formatador | `test_saneamento.py::test_log_json_com_mensagem_vazia_sai_mesmo_assim` |
+| `agendador.rodar` 28, `_tratar` 3 e 27 | o `agora` da reserva e do término vira `None` (o `iniciada_em` é NOT NULL no banco) ou o término grava o instante de antes do `planejar` | `test_agendador.py::test_reserva_grava_o_instante_de_agora_e_o_termino_o_de_depois_do_planejar` |
+| `agendador._segundos_ate` 5 e 9, `rodar` 13, 17 e 37 (timeouts) | o sono vira 0 ou negativo, o laço não para, ou o dia tratado é esquecido e o laço gira sem dormir | o mundo falso de `test_agendador.py` falha com sono menor que 1 s ou mais de 10.000 voltas (`LIMITE_DE_VOLTAS`) |
+
+## Os sobreviventes equivalentes (justificados): 11 novos
+
+### `vesper_cobranca.db.scram.x__b64__mutmut_4`, `x_verificador_scram__mutmut_11` e `__mutmut_14`
+
+`decode("ascii")` vira `decode("ASCII")`, `pbkdf2_hmac("sha256", ...)` vira `"SHA256"`, e
+`encode("utf-8")` vira `"UTF-8"`. O Python normaliza o nome do codec, e o `hashlib` aceita o
+nome do digest sem diferença de caixa. Medido no Windows e no container: o resultado é o mesmo, e
+`test_verificador_reproduz_o_exemplo_da_rfc_7677` passa com os três.
+
+### `vesper_cobranca.saneamento.x_linha_json__mutmut_5`
+
+Tira o `ensure_ascii=True` do `json.dumps`, e o padrão do `json.dumps` já é `True`. O argumento
+explícito fica: ele registra a decisão (a linha JSON é só ASCII) no lugar em que ela vale.
+
+### `vesper_cobranca.saneamento.xǁFormatoDeLogJsonǁformat__mutmut_24` e `__mutmut_27`
+
+`mensagem.split(" ", 1)[0]` vira `split(" ")[0]` e `split(" ", 2)[0]`. O limite de divisões não
+muda o primeiro pedaço.
+
+### `vesper_cobranca.agendador.x_proxima_execucao__mutmut_11` e `x_rodar__mutmut_19`
+
+`agora.astimezone(FUSO_SP)` vira `agora.astimezone(None)`, o fuso da máquina, numa **comparação**
+com um instante de São Paulo. Entre dois instantes com fuso, o Python compara o instante em UTC,
+e `astimezone` não muda o instante. O mutante do fuso da máquina que tem de morrer é o que usa o
+fuso para tirar a data (`janela.x_dentro_da_janela__mutmut_9`, `killed`), e as datas do agendador
+vêm de `hoje_em_sao_paulo`.
+
+### `vesper_cobranca.agendador.x__segundos_ate__mutmut_3` e `__mutmut_4`
+
+Um dos lados da subtração passa ao fuso da máquina. Com fusos diferentes nos dois lados, o Python
+subtrai os instantes em UTC; só com o **mesmo** `tzinfo` ele subtrairia o relógio de parede, que
+é o erro que o comentário da função evita. O fuso da máquina sai de `astimezone(None)` como
+deslocamento fixo, então nem no caso de os dois lados terem o mesmo deslocamento a conta muda.
+
+### `vesper_cobranca.agendador.x_rodar__mutmut_12`
+
+`tratado: date | None = None` vira `""`. Nenhuma data é igual a `None` nem a `""`: o primeiro dia
+é tratado nos dois casos.
+
+### Os 10 de antes
+
+Continuam equivalentes, pelos motivos já dados acima. São estes:
+- `status.x_mapear_status__mutmut_8`;
+- `janela.x_dentro_da_janela__mutmut_18`;
+- `endereco.x_dominio_do_endereco__mutmut_2`;
+- `mensagem_email.x_montar_mensagem__mutmut_53`, `54` e `59`;
+- os 4 de `asaas/api.py`.
+
+Em `asaas/api.py`, o `__init__` mudou nesta branch (a URL só das duas constantes), e os dois
+mutantes do `follow_redirects` mudaram de número: o antigo 20 (`None`) é o 24, e o antigo 25 (sem
+o argumento) é o 29. A mutação de cada um é a mesma, conferida no diff de `mutmut.txt`.
+
+## O que o mutmut não muta
+
+As constantes dos módulos novos: `HORARIO`, `MAXIMO_DE_SONO`, `URL_DO_ASAAS`, `PREFIXO_DA_CHAVE`,
+`ITERACOES` e o padrão das senhas (`_SENHA`). Quem as prova são os testes que as usam pelo valor
+(`test_horario_e_0805`, `test_nunca_dorme_mais_de_60_segundos`, os da URL e do prefixo em
+`test_config.py`, `test_verificador_reproduz_o_exemplo_da_rfc_7677`) e a P1 (`prod-agenda-*`,
+`prod-chave-*`, `prod-ambiente-*`). O `cli.py` e o `db/agendamento.py` ficam com a P1 e a
+integração, como a orquestração do envio.
+
+## Resultado
+
+Zero sobreviventes sem justificativa, zero "sem teste", zero timeouts e zero suspeitos. São 355
+mutantes a mais que na `main` (1657, eram 1302).
+
+| módulo | mutantes | mortos | equivalentes |
+|---|---|---|---|
+| `config.py` | 109 | 109 | 0 |
+| `db/scram.py` | 79 | 76 | 3 |
+| `agendador.py` | 123 | 118 | 5 |
+| `saneamento.py` (eram 53: entram `linha_json` com 9, `FormatoDeLogJson.format` com 30 e `_copia_com_espacos_juntos` com 7, e `FormatoDeLogSaneado.format`, que passou a usá-la, cai de 9 para 3) | 93 | 90 | 3 |
+| `asaas/api.py` (4 novos) | 190 | 186 | 4 |
+
+Os 21 sobreviventes são equivalentes justificados: os 10 de antes e os 11 desta seção.

@@ -1,0 +1,14 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..b6eb65d 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -72,8 +72,7 @@ services:
+ 
+ networks:
+   # Sem saída para fora: o Postgres e as migrações só falam entre si e com o sistema.
+-  interna:
+-    internal: true
++  interna: {}
+   # Só o sistema está nela, para falar com o Asaas.
+   saida: {}
+ 

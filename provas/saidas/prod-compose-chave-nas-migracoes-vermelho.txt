@@ -1,0 +1,19 @@
+MUTANTE prod-compose-chave-nas-migracoes: as migrações recebem a chave do Asaas
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_compose_de_producao[segredos_por_servico]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["compose.producao.yml: migracoes: variáveis diferentes das esperadas (a mais: ['ASAAS_API_KEY']"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_compose_de_producao[segredos_por_servico] ________________
+tests\guarda\test_producao.py:107: in test_compose_de_producao
+    assert problemas == []
+E   assert ['compose.pro...oes, sistema'] == []
+E     
+E     Left contains 2 more items, first extra item: "compose.producao.yml: migracoes: variáveis diferentes das esperadas (a mais: ['ASAAS_API_KEY']; a menos: []; outro valor: [])"
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_compose_de_producao[segredos_por_servico]
+1 failed in 0.84s
+

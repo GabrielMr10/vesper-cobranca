@@ -2,10 +2,17 @@
 
 - `planejar`: mostra e grava o que cobrar hoje (não envia nada);
 - `enviar`: envia os lembretes de WhatsApp e depois os de e-mail de hoje, pelos enviadores FALSOS
-  (nada chama a Meta nem servidor de e-mail); cada canal roda com a própria proteção;
+  (nada chama a Meta nem servidor de e-mail); cada canal roda com a própria proteção. Em produção,
+  recusa com código 2 antes de abrir o banco e o Asaas;
 - `autorizar-whatsapp <id>` e `revogar-whatsapp <id>`: autorização de WhatsApp do cliente;
 - `autorizar-email <id>` e `revogar-email <id>`: autorização de e-mail do cliente, presa ao
-  endereço.
+  endereço;
+- `segredos-do-banco`: sorteia as senhas do banco de produção e imprime as linhas para o painel.
+  Roda na máquina do operador, só com `VESPER_AMBIENTE=sandbox`, e não lê mais nada;
+- `migrar`: em produção, o passo à parte das migrações, como o papel dono. Aplica o Alembic e
+  concede ao papel do sistema só a lista medida. Lê só `VESPER_AMBIENTE` e `VESPER_DATABASE_URL`;
+- `agendar`: o processo do serviço agendador. Roda o `planejar` às 08:05 de São Paulo, uma vez
+  por dia, com a reserva do dia no banco (`agendador.py`). SIGTERM pede para parar entre as voltas.
 
 Códigos de saída: 0 = tudo certo (inclui bloqueios legítimos do envio); 1 = alguma falha (Asaas,
 banco, registro rejeitado, status desconhecido, enviador, dado ruim de cliente autorizado; no
@@ -16,6 +23,10 @@ Saída única: tudo o que vai ao terminal passa por `_escrever`, que troca cada 
 controle, de formatação, surrogate, de uso privado ou não atribuído por `?`. Texto vindo do Asaas
 ou do banco passa antes por `_texto` (espaços juntos e a mesma marcação). Só o `-h` do argparse
 escreve direto, e ele só tem texto do código.
+
+Formato: texto só com `VESPER_AMBIENTE` exatamente `sandbox`; em qualquer outro caso (produção,
+ausente, torto), a saída e o log saem em JSON, uma linha por evento, no stdout, sem nome,
+telefone, e-mail nem valor (`_Saida`). O relatório do `enviar` não tem forma JSON nesta parte.
 """
 
 import argparse
@@ -23,16 +34,26 @@ import getpass
 import logging
 import os
 import re
+import signal
+import subprocess
 import sys
+import threading
 import traceback
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import timezone
 from pathlib import Path
 from typing import NoReturn, TextIO
 
 import httpx
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
 from dotenv import find_dotenv, load_dotenv
+from sqlalchemy import Engine
 from sqlalchemy.exc import ArgumentError, OperationalError
 
+from vesper_cobranca.agendador import rodar as rodar_o_agendador
 from vesper_cobranca.asaas.api import ApiAsaas
 from vesper_cobranca.autorizacao import (
     CelularRecusado,
@@ -51,8 +72,18 @@ from vesper_cobranca.autorizacao_email import (
     conferir_cliente_para_autorizar_email,
     revogar_email,
 )
-from vesper_cobranca.config import ConfiguracaoInvalida, ler_configuracao
+from vesper_cobranca.config import (
+    Ambiente,
+    ConfiguracaoInvalida,
+    Modo,
+    ler_configuracao,
+    ler_configuracao_do_banco,
+    modo_de_saida,
+)
+from vesper_cobranca.db.agendamento import DiarioNoBanco
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
+from vesper_cobranca.db.permissoes import PAPEL_DO_SISTEMA, PERMISSOES, aplicar_permissoes
+from vesper_cobranca.db.scram import SegredosDoBanco, linhas_para_o_painel, sortear_segredos
 from vesper_cobranca.db.sessao import criar_engine
 from vesper_cobranca.dinheiro import formatar_reais
 from vesper_cobranca.envio.enviador import EnviadorFalso, EnviadorWhatsApp
@@ -63,7 +94,15 @@ from vesper_cobranca.envio.orquestracao import ForaDaJanela, RelatorioDeEnvio, e
 from vesper_cobranca.envio.orquestracao_email import RelatorioDeEnvioEmail, enviar_lembretes_email
 from vesper_cobranca.planejamento import RelatorioDoDia, planejar
 from vesper_cobranca.relogio import FUSO_SP, Relogio, RelogioDoSistema
-from vesper_cobranca.saneamento import FormatoDeLogSaneado, marcar_para_terminal, para_terminal
+from vesper_cobranca.saneamento import (
+    FormatoDeLogJson,
+    FormatoDeLogSaneado,
+    escapar_para_log,
+    juntar_espacos,
+    linha_json,
+    marcar_para_terminal,
+    para_terminal,
+)
 from vesper_cobranca.sincronizacao import FalhaSincronizacao
 
 CODIGO_OK = 0
@@ -114,6 +153,13 @@ _RECUSA_EMAIL = {
 }
 
 CABECALHO_ENVIO_FALSO = "ENVIO FALSO — nenhuma mensagem saiu"
+ENVIAR_RECUSADO_EM_PRODUCAO = (
+    "enviar recusado em producao: os enviadores deste incremento são falsos. Nada foi reservado"
+)
+SEGREDOS_FORA_DO_SANDBOX = (
+    "segredos-do-banco recusado fora do sandbox: as senhas iriam ao log de produção. Rode na sua "
+    "máquina, com VESPER_AMBIENTE=sandbox. Nada foi sorteado"
+)
 
 log = logging.getLogger(__name__)
 
@@ -197,7 +243,59 @@ def _analisador() -> _Argumentos:
     ):
         subcomando = comandos.add_parser(nome, help=ajuda, description=ajuda[0].upper() + ajuda[1:] + ".")
         subcomando.add_argument("asaas_id", help="id do cliente no Asaas (ex.: cus_000005219613)")
+    comandos.add_parser(
+        "agendar",
+        help="roda o planejar às 08:05 de America/Sao_Paulo, uma vez por dia (o serviço agendador)",
+        description="Processo de longa duração: às 08:05 de America/Sao_Paulo reserva o dia no banco "
+        "e roda o planejar num processo filho; um reinício no mesmo dia não roda de novo. Não envia "
+        "nada.",
+    )
+    comandos.add_parser(
+        "migrar",
+        help="aplica as migrações como o papel dono e concede ao papel do sistema só o medido",
+        description="Passo à parte das migrações em produção: roda o Alembic com o alembic.ini da "
+        "pasta atual, como o papel dono (recusa o superusuário e o papel do sistema), e concede ao "
+        "papel do sistema só a lista medida de permissões.",
+    )
+    comandos.add_parser(
+        "segredos-do-banco",
+        help="sorteia as senhas do banco de produção e imprime as linhas para o painel",
+        description="Sorteia as três senhas do banco de produção (256 bits cada) e imprime as linhas "
+        "para o ambiente do serviço no painel: a senha do superusuário, os verificadores SCRAM do "
+        "dono e do sistema e as duas URLs. Roda na sua máquina, só com VESPER_AMBIENTE=sandbox.",
+    )
     return analisador
+
+
+def _campo_json(valor: object) -> object:
+    """O saneamento do log num campo de texto do JSON: espaços juntos e barrados como escape."""
+    return escapar_para_log(juntar_espacos(valor)) if isinstance(valor, str) else valor
+
+
+@dataclass(frozen=True)
+class _Saida:
+    """A saída do comando no formato do ambiente.
+
+    Em `TEXTO`, `linha` escreve a linha de hoje. Em `JSON`, cada linha vira um evento `saida` com a
+    `mensagem`, e `evento` escreve um evento próprio. Os textos levam o saneamento do log, e o
+    `momento` é do relógio injetado, em UTC. Tudo passa por `_escrever`: a linha JSON é só ASCII e
+    sai intacta da marcação.
+    """
+
+    destino: TextIO
+    modo: Modo
+    relogio: Relogio
+
+    def linha(self, texto: str) -> None:
+        if self.modo is Modo.TEXTO:
+            _escrever(self.destino, texto)
+        else:
+            self.evento("saida", mensagem=texto)
+
+    def evento(self, nome: str, **campos: object) -> None:
+        momento = self.relogio.agora().astimezone(timezone.utc).isoformat(timespec="milliseconds")
+        cabecalho: dict[str, object] = {"momento": momento, "nivel": "INFO", "origem": __name__, "evento": nome}
+        _escrever(self.destino, linha_json(cabecalho | {chave: _campo_json(valor) for chave, valor in campos.items()}))
 
 
 def main(
@@ -211,60 +309,87 @@ def main(
     enviador_email: EnviadorEmail | None = None,
     ler_celular: Callable[[], str] | None = None,
     ler_email: Callable[[], str] | None = None,
+    sortear: Callable[[], SegredosDoBanco] | None = None,
+    papel_do_sistema: str = PAPEL_DO_SISTEMA,
+    executar_planejar: Callable[[], int] | None = None,
+    dormir: Callable[[int], None] | None = None,
+    deve_parar: Callable[[], bool] | None = None,
 ) -> int:
-    """`ler_celular` e `ler_email` existem só para os testes injetarem o que o operador digitaria.
-    O ponto de entrada real (`executar`) nunca os passa: celular e e-mail são sempre lidos do
-    terminal, sem eco."""
-    destino: TextIO = sys.stdout if saida is None else saida
+    """`ler_celular` e `ler_email` existem só para os testes injetarem o que o operador digitaria;
+    `sortear`, o sorteio dos segredos do banco; `papel_do_sistema`, o papel de teste do `migrar`;
+    `executar_planejar`, `dormir` e `deve_parar`, o mundo do `agendar`. O ponto de entrada real
+    (`executar`) nunca os passa: celular e e-mail são sempre lidos do terminal, sem eco."""
+    lido: Mapping[str, str] = os.environ if ambiente is None else ambiente
+    relogio_em_uso: Relogio = RelogioDoSistema() if relogio is None else relogio
+    # O formato vem antes de tudo, até do erro de uso: em produção nada sai em texto.
+    escrita = _Saida(sys.stdout if saida is None else saida, modo_de_saida(lido), relogio_em_uso)
     analisador = _analisador()
     try:
         argumentos = analisador.parse_args(argv)
     except _UsoInvalido as erro:
-        return _uso_invalido(erro.tipo, analisador, destino)
+        return _uso_invalido(erro.tipo, analisador, escrita)
     except SystemExit as encerramento:  # --help
         return int(encerramento.code or 0)
     comando: str = argumentos.comando
     if comando in _COMANDOS_DE_AUTORIZACAO and not _ID_DO_CLIENTE.fullmatch(
         argumentos.asaas_id
     ):
-        return _uso_invalido("id do cliente fora do formato do Asaas (cus_...)", analisador, destino)
+        return _uso_invalido("id do cliente fora do formato do Asaas (cus_...)", analisador, escrita)
+    if comando == "segredos-do-banco":
+        # Antes de qualquer configuração: o comando lê só VESPER_AMBIENTE (pelo modo).
+        return _segredos_do_banco(escrita, sortear_segredos if sortear is None else sortear)
+    if comando == "migrar":
+        # Antes da configuração completa: o migrar não lê a chave do Asaas.
+        return _migrar(lido, escrita, papel_do_sistema)
 
     if comando == "enviar":
-        _escrever(destino, CABECALHO_ENVIO_FALSO)
+        escrita.linha(CABECALHO_ENVIO_FALSO)
         if enviador is None:
             enviador = EnviadorFalso()
         if enviador_email is None:
             enviador_email = EnviadorEmailFalso()
         # Nem subclasse: nada real neste incremento, em nenhum dos dois canais.
         if type(enviador) is not EnviadorFalso or type(enviador_email) is not EnviadorEmailFalso:
-            _escrever(destino, "Só o enviador falso é aceito neste incremento")
+            escrita.linha("Só o enviador falso é aceito neste incremento")
             return CODIGO_USO
 
     try:
-        configuracao = ler_configuracao(os.environ if ambiente is None else ambiente)
-        engine = criar_engine(configuracao.url_banco)
+        configuracao = ler_configuracao(lido)
     except ConfiguracaoInvalida as erro:
-        _escrever(destino, f"Configuração inválida: {erro}")
+        escrita.linha(f"Configuração inválida: {erro}")
         return CODIGO_USO
+    # Antes do banco e do Asaas: em produção o enviar não reserva nada enquanto um dos enviadores
+    # for o falso. A parte 3 troca só a aceitação do enviador real; esta condição fica.
+    if (
+        comando == "enviar"
+        and configuracao.ambiente is Ambiente.PRODUCAO
+        and (type(enviador) is EnviadorFalso or type(enviador_email) is EnviadorEmailFalso)
+    ):
+        escrita.linha(ENVIAR_RECUSADO_EM_PRODUCAO)
+        return CODIGO_USO
+    try:
+        engine = criar_engine(configuracao.url_banco)
     except ArgumentError:
-        _escrever(destino, "Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida")
+        escrita.linha("Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida")
         return CODIGO_USO
 
-    relogio_em_uso: Relogio = RelogioDoSistema() if relogio is None else relogio
     api: ApiAsaas | None = None
     try:
         with engine.connect() as conexao:
             empresa_id = obter_empresa_id(conexao)
+        if comando == "agendar":
+            _agendar(engine, empresa_id, relogio_em_uso, dormir, deve_parar, executar_planejar)
+            return CODIGO_OK
         if comando == "autorizar-whatsapp":
             # Antes de perguntar: ninguém digita o número de um cliente inexistente ou sem celular.
             conferir_cliente_para_autorizar(engine, empresa_id, argumentos.asaas_id)
             try:
                 celular = (_ler_celular_do_terminal if ler_celular is None else ler_celular)()
             except _SemTerminal:
-                _escrever(destino, SEM_TERMINAL)
+                escrita.linha(SEM_TERMINAL)
                 return CODIGO_USO
             except (EOFError, KeyboardInterrupt):
-                _escrever(destino, AUTORIZACAO_CANCELADA)
+                escrita.linha(AUTORIZACAO_CANCELADA)
                 return CODIGO_USO
             autorizado = autorizar_whatsapp(
                 engine, empresa_id, argumentos.asaas_id, celular, relogio_em_uso.agora()
@@ -272,25 +397,23 @@ def main(
             cliente = _texto(autorizado.asaas_id)
             quando = f"{autorizado.autorizado_em.astimezone(FUSO_SP):%Y-%m-%d %H:%M} ({FUSO_SP.key})"
             if autorizado.situacao is Situacao.MESMO_NUMERO:
-                _escrever(
-                    destino,
+                escrita.linha(
                     f"Cliente {cliente} já estava autorizado com este número desde {quando}; nada mudou",
                 )
             elif autorizado.situacao is Situacao.OUTRO_NUMERO:
-                _escrever(
-                    destino,
+                escrita.linha(
                     f"Cliente {cliente} autorizado para WhatsApp em {quando}. Atenção: a autorização "
                     "anterior era de outro número e foi substituída",
                 )
             else:
-                _escrever(destino, f"Cliente {cliente} autorizado para WhatsApp em {quando}")
+                escrita.linha(f"Cliente {cliente} autorizado para WhatsApp em {quando}")
             return CODIGO_OK
         if comando == "revogar-whatsapp":
             revogado = revogar_whatsapp(engine, empresa_id, argumentos.asaas_id)
             if revogado.mudou:
-                _escrever(destino, f"Autorização de WhatsApp do cliente {_texto(revogado.asaas_id)} revogada")
+                escrita.linha(f"Autorização de WhatsApp do cliente {_texto(revogado.asaas_id)} revogada")
             else:
-                _escrever(destino, f"Cliente {_texto(revogado.asaas_id)} não estava autorizado; nada mudou")
+                escrita.linha(f"Cliente {_texto(revogado.asaas_id)} não estava autorizado; nada mudou")
             return CODIGO_OK
 
         if comando == "autorizar-email":
@@ -299,10 +422,10 @@ def main(
             try:
                 email = (_ler_email_do_terminal if ler_email is None else ler_email)()
             except _SemTerminal:
-                _escrever(destino, SEM_TERMINAL_EMAIL)
+                escrita.linha(SEM_TERMINAL_EMAIL)
                 return CODIGO_USO
             except (EOFError, KeyboardInterrupt):
-                _escrever(destino, AUTORIZACAO_CANCELADA)
+                escrita.linha(AUTORIZACAO_CANCELADA)
                 return CODIGO_USO
             autorizado_email = autorizar_email(
                 engine, empresa_id, argumentos.asaas_id, email, relogio_em_uso.agora()
@@ -310,26 +433,23 @@ def main(
             cliente = _texto(autorizado_email.asaas_id)
             quando = f"{autorizado_email.autorizado_em.astimezone(FUSO_SP):%Y-%m-%d %H:%M} ({FUSO_SP.key})"
             if autorizado_email.situacao is SituacaoEmail.MESMO_ENDERECO:
-                _escrever(
-                    destino,
+                escrita.linha(
                     f"Cliente {cliente} já estava autorizado com este e-mail desde {quando}; nada mudou",
                 )
             elif autorizado_email.situacao is SituacaoEmail.OUTRO_ENDERECO:
-                _escrever(
-                    destino,
+                escrita.linha(
                     f"Cliente {cliente} autorizado para e-mail em {quando}. Atenção: a autorização "
                     "anterior era de outro e-mail e foi substituída",
                 )
             else:
-                _escrever(destino, f"Cliente {cliente} autorizado para e-mail em {quando}")
+                escrita.linha(f"Cliente {cliente} autorizado para e-mail em {quando}")
             return CODIGO_OK
         if comando == "revogar-email":
             revogado_email = revogar_email(engine, empresa_id, argumentos.asaas_id)
             if revogado_email.mudou:
-                _escrever(destino, f"Autorização de e-mail do cliente {_texto(revogado_email.asaas_id)} revogada")
+                escrita.linha(f"Autorização de e-mail do cliente {_texto(revogado_email.asaas_id)} revogada")
             else:
-                _escrever(
-                    destino,
+                escrita.linha(
                     f"Cliente {_texto(revogado_email.asaas_id)} não estava autorizado para e-mail; nada mudou",
                 )
             return CODIGO_OK
@@ -342,84 +462,71 @@ def main(
             try:
                 envio = enviar_lembretes(engine, api, enviador, relogio_em_uso, empresa_id, hosts)
             except ForaDaJanela as fora:
-                _escrever(
-                    destino,
+                escrita.linha(
                     f"Fora da janela de envio ({INICIO:%H:%M}–{FIM:%H:%M}, {FUSO_SP.key}): "
                     f"agora são {fora.agora_sp:%H:%M}. Nada foi enviado.",
                 )
                 return CODIGO_USO
             except Exception as erro:  # noqa: BLE001 — a barreira do canal: o e-mail roda igual
-                _erro_no_canal("whatsapp", erro, destino)
+                _erro_no_canal("whatsapp", erro, escrita)
                 falhou_whatsapp = True
             else:
-                _imprimir_envio(envio, destino)
+                _imprimir_envio(envio, escrita)
                 falhou_whatsapp = envio.houve_falha
 
             # Canal e-mail, com a própria proteção. A janela pode ter fechado entre os canais.
-            _escrever(destino, "")
+            escrita.linha("")
             try:
                 envio_email = enviar_lembretes_email(
                     engine, api, enviador_email, relogio_em_uso, empresa_id, hosts, configuracao.email_remetente
                 )
             except ForaDaJanela as fora:
-                _escrever(
-                    destino,
+                escrita.linha(
                     f"Fora da janela de envio ({INICIO:%H:%M}–{FIM:%H:%M}, {FUSO_SP.key}): "
                     f"agora são {fora.agora_sp:%H:%M}. Nenhum e-mail foi enviado.",
                 )
                 falhou_email = True
             except Exception as erro:  # noqa: BLE001 — a barreira do canal
-                _erro_no_canal("email", erro, destino)
+                _erro_no_canal("email", erro, escrita)
                 falhou_email = True
             else:
-                _imprimir_envio_email(envio_email, destino)
+                _imprimir_envio_email(envio_email, escrita)
                 falhou_email = envio_email.houve_falha
             return CODIGO_FALHA if falhou_whatsapp or falhou_email else CODIGO_OK
 
         relatorio = planejar(engine, api, relogio_em_uso, empresa_id)
     except CelularRecusado as recusa:
-        _escrever(destino, _RECUSA[recusa.motivo].format(cliente=_texto(recusa.asaas_id)))
+        escrita.linha(_RECUSA[recusa.motivo].format(cliente=_texto(recusa.asaas_id)))
         return CODIGO_USO
     except EmailRecusado as recusa:
-        _escrever(destino, _RECUSA_EMAIL[recusa.motivo].format(cliente=_texto(recusa.asaas_id)))
+        escrita.linha(_RECUSA_EMAIL[recusa.motivo].format(cliente=_texto(recusa.asaas_id)))
         return CODIGO_USO
     except ClienteNaoEncontrado as erro:
-        _escrever(
-            destino,
+        escrita.linha(
             f"Cliente {_texto(erro.asaas_id)} não encontrado no banco: rode `vesper-cobranca planejar` antes",
         )
         return CODIGO_USO
     except EmpresaNaoEncontrada as erro:
-        _escrever(destino, f"Banco não preparado: {erro}")
+        escrita.linha(f"Banco não preparado: {erro}")
         return CODIGO_USO
     except FalhaSincronizacao as falha:
-        _escrever(destino, f"Sincronização falhou (motivo={_texto(falha.motivo)}): nada foi planejado")
+        escrita.linha(f"Sincronização falhou (motivo={_texto(falha.motivo)}): nada foi planejado")
         return CODIGO_FALHA
     except OperationalError as erro:
         # Sem str(erro): não arriscar ecoar parâmetros de conexão.
         log.error("banco_indisponivel erro=%s", type(erro.orig or erro).__name__)
-        _escrever(
-            destino,
+        escrita.linha(
             "Banco de dados indisponível: confira VESPER_DATABASE_URL e se o Postgres está no ar",
         )
         return CODIGO_FALHA
     except Exception as erro:  # noqa: BLE001 — última barreira
-        # Sem traceback nem str(erro): a mensagem pode conter dados de clientes.
-        arquivo, linha, funcao = local_do_erro(erro) or ("desconhecido", 0, "desconhecido")
-        log.error(
-            "erro_inesperado tipo=%s arquivo=%s linha=%d funcao=%s",
-            type(erro).__name__,
-            arquivo,
-            linha,
-            funcao,
-        )
+        _registrar_erro_inesperado(erro)
         consequencia = (
             "o que já foi enviado está registrado na tabela envios"
             if comando == "enviar"
             else "nada foi enviado"
         )
-        _escrever(
-            destino,
+        escrita.linha(
             f"Erro inesperado ({type(erro).__name__}): execução interrompida; {consequencia}",
         )
         return CODIGO_FALHA
@@ -428,14 +535,14 @@ def main(
             api.fechar()
         engine.dispose()
 
-    _imprimir(relatorio, destino)
+    _imprimir(relatorio, escrita)
     return CODIGO_FALHA if relatorio.houve_falha else CODIGO_OK
 
 
 _NOME_DO_CANAL = {"whatsapp": "WhatsApp", "email": "e-mail"}
 
 
-def _erro_no_canal(canal: str, erro: Exception, destino: TextIO) -> None:
+def _erro_no_canal(canal: str, erro: Exception, escrita: _Saida) -> None:
     """A proteção de um canal do `enviar`: registra e mostra o erro, e o outro canal segue.
 
     Como a última barreira do `main`: sem str(erro) nem traceback (podem conter dados de clientes
@@ -444,8 +551,7 @@ def _erro_no_canal(canal: str, erro: Exception, destino: TextIO) -> None:
     nome = _NOME_DO_CANAL[canal]
     if isinstance(erro, OperationalError):
         log.error("banco_indisponivel canal=%s erro=%s", canal, type(erro.orig or erro).__name__)
-        _escrever(
-            destino,
+        escrita.linha(
             f"Banco de dados indisponível no canal {nome}: confira VESPER_DATABASE_URL e se o "
             "Postgres está no ar",
         )
@@ -459,16 +565,127 @@ def _erro_no_canal(canal: str, erro: Exception, destino: TextIO) -> None:
         linha,
         funcao,
     )
-    _escrever(
-        destino,
+    escrita.linha(
         f"Erro inesperado no canal {nome} ({type(erro).__name__}): canal interrompido; o que já foi "
         "enviado está registrado na tabela envios",
     )
 
 
-def _uso_invalido(tipo: str, analisador: argparse.ArgumentParser, destino: TextIO) -> int:
-    _escrever(destino, f"Uso inválido: {tipo}")
-    _escrever(destino, analisador.format_usage().rstrip())
+def _agendar(
+    engine: Engine,
+    empresa_id: int,
+    relogio: Relogio,
+    dormir: Callable[[int], None] | None,
+    deve_parar: Callable[[], bool] | None,
+    executar_planejar: Callable[[], int] | None,
+) -> None:
+    """O serviço agendador. Sem `deve_parar` injetado (produção), o SIGTERM pede para parar: o
+    pedido vale entre as voltas, nunca no meio do `planejar`, e acorda o sono na hora."""
+    parar = threading.Event()
+    if deve_parar is None:
+        signal.signal(signal.SIGTERM, lambda _sinal, _quadro: parar.set())
+
+    def dormir_ate_parar(segundos: int) -> None:
+        parar.wait(segundos)
+
+    rodar_o_agendador(
+        relogio,
+        dormir_ate_parar if dormir is None else dormir,
+        parar.is_set if deve_parar is None else deve_parar,
+        DiarioNoBanco(engine, empresa_id),
+        _planejar_em_outro_processo if executar_planejar is None else executar_planejar,
+    )
+
+
+def _planejar_em_outro_processo() -> int:
+    """O `planejar` num processo filho, com o ambiente e o stdout herdados: o log JSON do filho
+    segue no mesmo fluxo, e uma falha dele não derruba o agendador."""
+    return subprocess.run(["vesper-cobranca", "planejar"], check=False).returncode
+
+
+def _registrar_erro_inesperado(erro: BaseException) -> None:
+    """Sem traceback nem str(erro): a mensagem pode conter dados de clientes ou da conexão. Só o
+    tipo e o lugar (arquivo, linha, função) no código do projeto."""
+    arquivo, linha, funcao = local_do_erro(erro) or ("desconhecido", 0, "desconhecido")
+    log.error(
+        "erro_inesperado tipo=%s arquivo=%s linha=%d funcao=%s",
+        type(erro).__name__,
+        arquivo,
+        linha,
+        funcao,
+    )
+
+
+def _migrar(ambiente: Mapping[str, str], escrita: _Saida, papel_do_sistema: str) -> int:
+    """O passo das migrações: só como o dono, e só se o papel do sistema existe."""
+    try:
+        configuracao = ler_configuracao_do_banco(ambiente)
+        engine = criar_engine(configuracao.url_banco)
+    except ConfiguracaoInvalida as erro:
+        escrita.linha(f"Configuração inválida: {erro}")
+        return CODIGO_USO
+    except ArgumentError:
+        escrita.linha("Configuração inválida: VESPER_DATABASE_URL não é uma URL de banco válida")
+        return CODIGO_USO
+    try:
+        with engine.connect() as conexao:
+            papel, superusuario = conexao.execute(
+                sa.text("SELECT current_user, rolsuper FROM pg_roles WHERE rolname = current_user")
+            ).one()
+            sistema_existe = conexao.execute(
+                sa.text("SELECT count(*) FROM pg_roles WHERE rolname = :papel"), {"papel": papel_do_sistema}
+            ).scalar_one()
+        if superusuario or papel == papel_do_sistema:
+            quem = "superusuário" if superusuario else "o papel do sistema"
+            log.warning("migrar_recusado papel=%s", "superusuario" if superusuario else "sistema")
+            escrita.linha(f"migrar recusado: rode como o dono (VESPER_DONO_URL), não como {quem}. Nada foi migrado")
+            return CODIGO_USO
+        if not sistema_existe:
+            log.error("papel_do_sistema_ausente papel=%s", papel_do_sistema)
+            escrita.linha(
+                f"O papel do sistema {papel_do_sistema} não existe no banco: confira o init do Postgres. "
+                "Nada foi migrado"
+            )
+            return CODIGO_FALHA
+        alembic = Config("alembic.ini")  # o da pasta atual: /app na imagem
+        alembic.set_main_option("sqlalchemy.url", configuracao.url_banco.replace("%", "%%"))
+        command.upgrade(alembic, "head")
+        with engine.begin() as conexao:
+            revisao = conexao.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one()
+            log.info("migracao_concluida revisao=%s", revisao)
+            aplicar_permissoes(conexao, papel_do_sistema)
+        log.info("permissoes_aplicadas papel=%s tabelas=%d", papel_do_sistema, len(PERMISSOES))
+        escrita.linha(f"Migrações aplicadas até {revisao}; permissões do papel {papel_do_sistema} concedidas")
+        return CODIGO_OK
+    except OperationalError as erro:
+        log.error("banco_indisponivel erro=%s", type(erro.orig or erro).__name__)
+        # O psycopg não dá o SQLSTATE da recusa do login (medido): a mesma linha cobre os dois.
+        escrita.linha(
+            "Banco de dados indisponível ou login recusado: confira VESPER_DATABASE_URL e se o Postgres está "
+            "no ar. No primeiro deploy, confira o init do Postgres (runbook da produção, passo 9)"
+        )
+        return CODIGO_FALHA
+    except Exception as erro:  # noqa: BLE001 — última barreira do migrar
+        _registrar_erro_inesperado(erro)
+        escrita.linha(f"Erro inesperado ({type(erro).__name__}): migração interrompida")
+        return CODIGO_FALHA
+    finally:
+        engine.dispose()
+
+
+def _segredos_do_banco(escrita: _Saida, sortear: Callable[[], SegredosDoBanco]) -> int:
+    """As linhas do painel, só em texto: em JSON as senhas iriam ao log de produção."""
+    if escrita.modo is not Modo.TEXTO:
+        escrita.linha(SEGREDOS_FORA_DO_SANDBOX)
+        return CODIGO_USO
+    for linha in linhas_para_o_painel(sortear()):
+        escrita.linha(linha)
+    return CODIGO_OK
+
+
+def _uso_invalido(tipo: str, analisador: argparse.ArgumentParser, escrita: _Saida) -> int:
+    escrita.linha(f"Uso inválido: {tipo}")
+    escrita.linha(analisador.format_usage().rstrip())
     return CODIGO_USO
 
 
@@ -503,7 +720,10 @@ def _escrever(destino: TextIO, linha: str) -> None:
     destino.write(marcar_para_terminal(linha) + "\n")
 
 
-def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
+def _imprimir(relatorio: RelatorioDoDia, saida: _Saida) -> None:
+    if saida.modo is Modo.JSON:
+        _imprimir_em_json(relatorio, saida)
+        return
     linhas = [
         f"Lembretes planejados para {relatorio.hoje.isoformat()} ({FUSO_SP.key}) — nada foi enviado"
     ]
@@ -537,11 +757,43 @@ def _imprimir(relatorio: RelatorioDoDia, saida: TextIO) -> None:
         f"{relatorio.cancelados} cancelados, {len(relatorio.nao_planejadas)} não planejadas",
     ]
     for linha in linhas:
-        _escrever(saida, linha)
+        saida.linha(linha)
 
 
-def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
+def _imprimir_em_json(relatorio: RelatorioDoDia, saida: _Saida) -> None:
+    """O relatório do `planejar` em produção: ids, datas, etapa e canal. Nunca nome nem valor."""
+    for item in relatorio.lista_do_dia:
+        saida.evento(
+            "lembrete_do_dia",
+            cobranca=item.cobranca_asaas_id,
+            vencimento=item.vencimento.isoformat(),
+            etapa=item.etapa.value,
+            canal=item.canal.value,
+            novo=item.novo,
+        )
+    for nao in relatorio.nao_planejadas:
+        saida.evento("nao_planejada", cobranca=nao.cobranca_asaas_id, motivo=nao.motivo, detalhe=nao.detalhe)
+    saida.evento(
+        "resumo_do_planejar",
+        data=relatorio.hoje.isoformat(),
+        na_lista=len(relatorio.lista_do_dia),
+        novos=sum(1 for item in relatorio.lista_do_dia if item.novo),
+        cancelados=relatorio.cancelados,
+        nao_planejadas=len(relatorio.nao_planejadas),
+        falha=relatorio.houve_falha,
+    )
+
+
+def _sem_forma_json(saida: _Saida) -> None:
+    """O relatório do `enviar` tem prévia da mensagem: em JSON, recusa em vez de imprimir o texto.
+    Em produção o `enviar` recusa antes; a forma JSON do relatório fica para a parte 3."""
+    if saida.modo is not Modo.TEXTO:
+        raise RuntimeError("o relatório do enviar não tem forma JSON nesta parte")
+
+
+def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: _Saida) -> None:
     """Saída do `enviar` (o cabeçalho ENVIO FALSO já saiu). Nunca o telefone; o link só na prévia."""
+    _sem_forma_json(saida)
     linhas = [f"Lembretes de WhatsApp de {relatorio.hoje.isoformat()} ({FUSO_SP.key})", "", "Enviados"]
     for enviado in relatorio.enviados:
         linhas.append(
@@ -580,18 +832,24 @@ def _imprimir_envio(relatorio: RelatorioDeEnvio, saida: TextIO) -> None:
         f"Resumo: {len(relatorio.enviados)} enviados, {len(relatorio.nao_enviados)} não enviados",
     ]
     for linha in linhas:
-        _escrever(saida, linha)
+        saida.linha(linha)
 
 
-def configurar_log(fluxo: TextIO | None = None) -> logging.Handler:
-    """Log em `fluxo` (stderr por padrão), nível INFO, `evento chave=valor`; httpx só a partir de
-    WARNING.
+def configurar_log(fluxo: TextIO | None = None, modo: Modo = Modo.TEXTO) -> logging.Handler:
+    """Log em `fluxo`, nível INFO; httpx só a partir de WARNING.
 
-    O formatador saneia a linha inteira: cada caractere barrado vira escape (`\\u202e`) e a barra
-    invertida sai dobrada, então texto vindo de fora nunca forja nem parte uma linha de log.
+    Em `TEXTO`, `evento chave=valor`, no stderr por padrão. Em `JSON` (produção), uma linha JSON
+    por registro, sem traceback, no stdout por padrão: o mesmo fluxo da saída do comando, que o
+    painel lê. Os dois formatadores saneiam a mensagem inteira: cada caractere barrado vira escape
+    (`\\u202e`) e a barra invertida sai dobrada, então texto vindo de fora nunca forja nem parte
+    uma linha de log.
     """
-    handler = logging.StreamHandler(sys.stderr if fluxo is None else fluxo)
-    handler.setFormatter(FormatoDeLogSaneado("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    if modo is Modo.JSON:
+        handler = logging.StreamHandler(sys.stdout if fluxo is None else fluxo)
+        handler.setFormatter(FormatoDeLogJson())
+    else:
+        handler = logging.StreamHandler(sys.stderr if fluxo is None else fluxo)
+        handler.setFormatter(FormatoDeLogSaneado("%(asctime)s %(levelname)s %(name)s %(message)s"))
     raiz = logging.getLogger()
     raiz.addHandler(handler)
     raiz.setLevel(logging.INFO)
@@ -602,12 +860,13 @@ def configurar_log(fluxo: TextIO | None = None) -> logging.Handler:
 def executar() -> None:
     """Ponto de entrada do console script. Único lugar que lê o .env e configura o logging."""
     load_dotenv(find_dotenv(usecwd=True))
-    configurar_log()
+    configurar_log(modo=modo_de_saida(os.environ))
     sys.exit(main())
 
 
-def _imprimir_envio_email(relatorio: RelatorioDeEnvioEmail, saida: TextIO) -> None:
+def _imprimir_envio_email(relatorio: RelatorioDeEnvioEmail, saida: _Saida) -> None:
     """Seção do e-mail no `enviar`. Sem prévia, sem endereço, sem nome e sem remetente: só ids."""
+    _sem_forma_json(saida)
     linhas = [f"Lembretes de e-mail de {relatorio.hoje.isoformat()} ({FUSO_SP.key})", "", "Enviados"]
     for enviado in relatorio.enviados:
         linhas.append(
@@ -645,4 +904,4 @@ def _imprimir_envio_email(relatorio: RelatorioDeEnvioEmail, saida: TextIO) -> No
         f"Resumo: {len(relatorio.enviados)} enviados, {len(relatorio.nao_enviados)} não enviados",
     ]
     for linha in linhas:
-        _escrever(saida, linha)
+        saida.linha(linha)

@@ -9,9 +9,11 @@ Set-Location $raiz
 docker build -f provas/mutmut/Dockerfile -t vesper-mutmut .
 if ($LASTEXITCODE -ne 0) { throw "docker build falhou ($LASTEXITCODE)" }
 $saida = docker run --rm -e TZ=America/Sao_Paulo vesper-mutmut
-if ($LASTEXITCODE -ne 0) { throw "docker run falhou ($LASTEXITCODE)" }
+# O arquivo é gravado antes da conferência do código: a saída de uma rodada que falhou é o diagnóstico.
+$codigo = $LASTEXITCODE
 New-Item -ItemType Directory -Force (Join-Path $raiz "provas\saidas") | Out-Null
 # Quebra de linha LF, não CRLF: a guarda do repositório (tests/guarda) recusa o CR em arquivo versionado.
 $texto = ([string[]]$saida -join "`n") + "`n"
 [System.IO.File]::WriteAllText((Join-Path $raiz "provas\saidas\mutmut.txt"), $texto, (New-Object System.Text.UTF8Encoding $false))
 $saida
+if ($codigo -ne 0) { throw "mutmut falhou ($codigo): veja provas/saidas/mutmut.txt" }

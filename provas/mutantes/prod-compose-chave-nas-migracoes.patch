@@ -1,0 +1,12 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..8e75895 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -43,6 +43,7 @@ services:
+     environment:
+       VESPER_AMBIENTE: producao
+       VESPER_DATABASE_URL: ${VESPER_DONO_URL}
++      ASAAS_API_KEY: ${ASAAS_API_KEY}
+     networks: [interna]
+     depends_on:
+       postgres:

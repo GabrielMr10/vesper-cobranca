@@ -1,0 +1,13 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..a4c23a7 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -48,7 +48,7 @@ services:
+       postgres:
+         condition: service_healthy
+     restart: "no"
+-    read_only: true
++    read_only: false
+     cap_drop: [ALL]
+     security_opt: ["no-new-privileges:true"]
+ 

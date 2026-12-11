@@ -1,0 +1,59 @@
+MUTANTE prod-texto-com-ambiente-invalido: modo_de_saida só dá JSON com producao: ausente e torto saem em texto
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[ausente]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________________ test_json_em_qualquer_outro_caso[ausente] __________________
+tests\unit\test_modo_de_saida.py:30: in test_json_em_qualquer_outro_caso
+    assert modo_de_saida(ambiente) is Modo.JSON
+E   AssertionError: assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>
+E    +  where <Modo.TEXTO: 'texto'> = modo_de_saida({})
+E    +  and   <Modo.JSON: 'json'> = Modo.JSON
+=========================== short test summary info ===========================
+FAILED tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[ausente]
+1 failed in 0.07s
+
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[espaco-antes]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_json_em_qualquer_outro_caso[espaco-antes] ________________
+tests\unit\test_modo_de_saida.py:30: in test_json_em_qualquer_outro_caso
+    assert modo_de_saida(ambiente) is Modo.JSON
+E   AssertionError: assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>
+E    +  where <Modo.TEXTO: 'texto'> = modo_de_saida({'VESPER_AMBIENTE': ' sandbox'})
+E    +  and   <Modo.JSON: 'json'> = Modo.JSON
+=========================== short test summary info ===========================
+FAILED tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[espaco-antes]
+1 failed in 0.11s
+
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[maiusculas]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_json_em_qualquer_outro_caso[maiusculas] _________________
+tests\unit\test_modo_de_saida.py:30: in test_json_em_qualquer_outro_caso
+    assert modo_de_saida(ambiente) is Modo.JSON
+E   AssertionError: assert <Modo.TEXTO: 'texto'> is <Modo.JSON: 'json'>
+E    +  where <Modo.TEXTO: 'texto'> = modo_de_saida({'VESPER_AMBIENTE': 'SANDBOX'})
+E    +  and   <Modo.JSON: 'json'> = Modo.JSON
+=========================== short test summary info ===========================
+FAILED tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[maiusculas]
+1 failed in 0.11s
+
+== Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
+$ pytest tests/unit/test_modo_de_saida.py::test_json_em_qualquer_outro_caso[producao]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.02s
+
+$ pytest tests/unit/test_modo_de_saida.py::test_texto_com_sandbox_exato
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.02s
+

@@ -2,10 +2,10 @@ MUTANTE ci-o-excecao-vencida-aceita DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/ci/test_excecoes.py::test_excecao_vencida_reprova
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.03s
+1 passed in 0.02s
 
 $ pytest tests/ci/test_excecoes.py::test_excecao_boa_e_lida
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.02s
+1 passed in 0.04s
 

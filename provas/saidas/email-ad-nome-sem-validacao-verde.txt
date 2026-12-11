@@ -2,10 +2,10 @@ MUTANTE email-ad-nome-sem-validacao DESFEITO: os mesmos testes TÊM de PASSAR ==
 $ pytest tests/integracao/test_envio_email.py::test_nome_com_caractere_proibido_nao_envia_nem_reserva[rlo]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.90s
+1 passed in 0.65s
 
 $ pytest tests/integracao/test_envio.py::test_nome_com_caractere_proibido_nao_envia_nem_reserva[rlo]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.83s
+1 passed in 0.66s
 

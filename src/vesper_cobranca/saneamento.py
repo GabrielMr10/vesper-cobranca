@@ -21,15 +21,20 @@ Duas camadas:
   passa por ``escapar_para_log`` uma vez só, na linha inteira (argumento, mensagem e texto de
   exceção): dobrar a barra não é idempotente.
 
+Em produção o log sai em JSON (``FormatoDeLogJson``), uma linha por registro, com o mesmo
+saneamento na mensagem e ``ensure_ascii`` no objeto inteiro.
+
 O banco guarda o texto cru: o saneamento é na saída, e o WhatsApp recusa em vez de alterar.
 """
 
 from __future__ import annotations
 
 import copy
+import json
 import logging
 import unicodedata
 from collections.abc import Mapping
+from datetime import datetime, timezone
 
 CATEGORIAS_BARRADAS = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
 MARCADOR = "?"
@@ -79,14 +84,46 @@ def _juntar_se_texto(valor: object) -> object:
     return juntar_espacos(valor) if isinstance(valor, str) else valor
 
 
+def _copia_com_espacos_juntos(record: logging.LogRecord) -> logging.LogRecord:
+    copia = copy.copy(record)
+    if isinstance(copia.args, Mapping):
+        copia.args = {chave: _juntar_se_texto(valor) for chave, valor in copia.args.items()}
+    elif isinstance(copia.args, tuple):
+        copia.args = tuple(_juntar_se_texto(valor) for valor in copia.args)
+    return copia
+
+
 class FormatoDeLogSaneado(logging.Formatter):
     """Formata uma cópia do registro: junta os espaços dos argumentos texto e escapa a linha
     inteira uma vez só. O registro original não muda, e o caplog dos testes vê o texto cru."""
 
     def format(self, record: logging.LogRecord) -> str:
-        copia = copy.copy(record)
-        if isinstance(copia.args, Mapping):
-            copia.args = {chave: _juntar_se_texto(valor) for chave, valor in copia.args.items()}
-        elif isinstance(copia.args, tuple):
-            copia.args = tuple(_juntar_se_texto(valor) for valor in copia.args)
-        return escapar_para_log(super().format(copia))
+        return escapar_para_log(super().format(_copia_com_espacos_juntos(record)))
+
+
+def linha_json(campos: Mapping[str, object]) -> str:
+    """Um objeto JSON numa linha só de ASCII: todo caractere fora do ASCII e todo controle viram
+    escape do JSON, e nenhuma quebra de linha sai crua."""
+    return json.dumps(campos, ensure_ascii=True, separators=(",", ":"))
+
+
+class FormatoDeLogJson(logging.Formatter):
+    """Uma linha JSON por registro: ``momento`` (UTC, do próprio registro), ``nivel``, ``origem``
+    (o logger), ``evento`` (a primeira palavra da mensagem, que segue ``evento chave=valor``) e
+    ``mensagem``, com o mesmo saneamento do ``FormatoDeLogSaneado``.
+
+    Nunca leva traceback nem ``stack_info``, mesmo que o registro traga ``exc_info``: o texto de
+    uma exceção pode ter dado de cliente. O registro original não muda."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        mensagem = escapar_para_log(_copia_com_espacos_juntos(record).getMessage())
+        momento = datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec="milliseconds")
+        return linha_json(
+            {
+                "momento": momento,
+                "nivel": record.levelname,
+                "origem": record.name,
+                "evento": mensagem.split(" ", 1)[0],
+                "mensagem": mensagem,
+            }
+        )

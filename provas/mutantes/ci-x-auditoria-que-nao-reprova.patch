@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index b7f2fb2..1e314c3 100644
+index 45184d6..3bda29d 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
 @@ -81,7 +81,7 @@ jobs:
@@ -9,5 +9,5 @@ index b7f2fb2..1e314c3 100644
 -        run: uv run --frozen --group auditoria python -m ci.auditar
 +        run: uv run --frozen --group auditoria python -m ci.auditar || true
  
-   segredos:
+   imagem:
      runs-on: ubuntu-latest

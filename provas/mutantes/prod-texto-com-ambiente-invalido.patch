@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/config.py b/src/vesper_cobranca/config.py
+index 7574e5c..23baef1 100644
+--- a/src/vesper_cobranca/config.py
++++ b/src/vesper_cobranca/config.py
+@@ -47,7 +47,7 @@ def modo_de_saida(ambiente: Mapping[str, str]) -> Modo:
+ 
+     Falha fechada também no formato: o relatório de texto tem nome e valor, e um ambiente torto
+     nunca o imprime. Lê só `VESPER_AMBIENTE` e não valida: quem recusa é `ler_configuracao`."""
+-    return Modo.TEXTO if ambiente.get("VESPER_AMBIENTE") == Ambiente.SANDBOX.value else Modo.JSON
++    return Modo.JSON if ambiente.get("VESPER_AMBIENTE") == Ambiente.PRODUCAO.value else Modo.TEXTO
+ 
+ 
+ class ConfiguracaoInvalida(Exception):

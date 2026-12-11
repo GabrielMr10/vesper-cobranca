@@ -11,10 +11,22 @@ mesmo lembrete também por e-mail, também com um enviador **falso**.
 
 A branch `main` recebe código apenas por PR revisado.
 
+## Produção
+
+A parte 1 da produção põe no ar o agendador do `planejar`, sem envio real: em produção o
+`enviar` recusa com código 2. O passo a passo, com a conferência de cada passo e como desligar,
+está em [docs/producao/runbook.md](docs/producao/runbook.md).
+
 ## Configuração: a chave do Asaas vai entre aspas simples
 
 Copie `.env.exemplo` para `.env` (o `.env` nunca é versionado) e grave a chave do Asaas
 **entre aspas simples**: `ASAAS_API_KEY='$aact_...'`.
+
+`VESPER_AMBIENTE` é obrigatória e vale exatamente `sandbox` ou `producao`, sem valor padrão. Ela
+escolhe a URL do Asaas, que vem de uma constante, e o prefixo da chave: a de homologação no
+sandbox, a de produção em produção. A chave do outro ambiente e a do formato antigo são recusadas
+antes de qualquer requisição, e a mensagem nunca repete a chave. `ASAAS_BASE_URL` não existe mais:
+definida, com qualquer valor, o programa recusa. Tire a linha do seu `.env`.
 
 A chave do Asaas começa com `$`, e o Docker Compose lê o `.env` da pasta do projeto sozinho,
 em qualquer comando `docker compose`, tratando `$texto` como variável. Sem aspas simples, ele

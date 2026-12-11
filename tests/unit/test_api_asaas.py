@@ -212,11 +212,26 @@ def test_so_faz_get_com_headers_certos():
 
 
 @pytest.mark.parametrize(
-    "url", ["https://api.asaas.com/v3", "https://api-sandbox.asaas.com/v2", "http://api-sandbox.asaas.com/v3"]
+    "url",
+    [
+        "https://api-sandbox.asaas.com/v2",
+        "http://api-sandbox.asaas.com/v3",
+        "https://api.asaas.com/v2",
+        "http://api.asaas.com/v3",
+        "https://www.asaas.com/api/v3",
+        "https://api.asaas.com.evil.example/v3",
+    ],
 )
-def test_api_recusa_url_que_nao_e_sandbox(url):
+def test_api_recusa_url_que_nao_e_do_asaas(url):
     with pytest.raises(ConfiguracaoInvalida):
         ApiAsaas(url, Segredo(CANARIO), transporte=FakeAsaas().transporte())
+
+
+def test_api_aceita_a_url_de_producao_e_fala_com_o_host_dela():
+    # A URL vem da constante do ambiente (config.URL_DO_ASAAS); só as duas são aceitas.
+    fake = _fake_com_cobrancas(1)
+    ApiAsaas("https://api.asaas.com/v3", Segredo(CANARIO), transporte=fake.transporte()).listar_clientes()
+    assert [(r.url.host, r.url.path) for r in fake.requisicoes] == [("api.asaas.com", "/v3/customers")]
 
 
 @pytest.mark.parametrize("tamanho", [0, 101])
@@ -476,7 +491,15 @@ def test_url_do_sandbox_com_barra_no_fim_e_aceita(sobra):
 def test_api_recusa_url_do_sandbox_com_sobra_no_fim(sobra):
     with pytest.raises(ConfiguracaoInvalida) as erro:
         ApiAsaas(URL_SANDBOX + sobra, Segredo(CANARIO), transporte=FakeAsaas().transporte())
-    assert str(erro.value) == "só o sandbox do Asaas é permitido (https://api-sandbox.asaas.com/v3)"
+    assert str(erro.value) == "só as URLs do Asaas de sandbox e de produção são permitidas"
+
+
+@pytest.mark.parametrize(
+    "sobra", [" ", "\n", "X", "/x", "?x=1"], ids=["espaco", "quebra_de_linha", "letra", "caminho", "query"]
+)
+def test_api_recusa_url_de_producao_com_sobra_no_fim(sobra):
+    with pytest.raises(ConfiguracaoInvalida):
+        ApiAsaas("https://api.asaas.com/v3" + sobra, Segredo(CANARIO), transporte=FakeAsaas().transporte())
 
 
 @pytest.mark.parametrize("tamanho", [1, 100])

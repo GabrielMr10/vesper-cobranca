@@ -8,13 +8,13 @@ F                                                                        [100%]
 ================================== FAILURES ===================================
 _______________________ test_endereco_recusado[kelvin] ________________________
 tests\unit\test_endereco.py:34: in test_endereco_recusado
-    assert aceito is False, f"endere�o aceito no caso {caso}"  # o id do caso, nunca o valor
+    assert aceito is False, f"endereço aceito no caso {caso}"  # o id do caso, nunca o valor
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: endere�o aceito no caso kelvin
+E   AssertionError: endereço aceito no caso kelvin
 E   assert True is False
 =========================== short test summary info ===========================
 FAILED tests/unit/test_endereco.py::test_endereco_recusado[kelvin] - Assertio...
-1 failed in 0.10s
+1 failed in 0.08s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_endereco.py::test_endereco_aceito[maiusculas]

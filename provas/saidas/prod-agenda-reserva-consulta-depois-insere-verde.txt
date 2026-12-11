@@ -1,0 +1,16 @@
+MUTANTE prod-agenda-reserva-consulta-depois-insere DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[commit]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.68s
+
+$ pytest tests/integracao/test_agendar.py::test_dois_agendar_no_mesmo_dia_o_segundo_nao_chama_o_planejar
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.73s
+
+$ pytest tests/integracao/test_agendar.py::test_reserva_presa_por_outro_agendar_espera_e_nao_chama[rollback]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.70s
+

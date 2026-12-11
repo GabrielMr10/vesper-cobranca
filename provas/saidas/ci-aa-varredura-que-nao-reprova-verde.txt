@@ -2,10 +2,10 @@ MUTANTE ci-aa-varredura-que-nao-reprova DESFEITO: os mesmos testes TÊM de PASSA
 $ pytest tests/guarda/test_workflows.py::test_workflows_do_repositorio[sem_desligamento]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.09s
+1 passed in 0.07s
 
 $ pytest tests/guarda/test_workflows.py::test_o_job_que_varre_segredos_baixa_o_historico_inteiro
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.09s
+1 passed in 0.07s
 

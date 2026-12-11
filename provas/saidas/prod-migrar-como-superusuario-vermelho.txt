@@ -1,0 +1,18 @@
+MUTANTE prod-migrar-como-superusuario: o migrar aceita rodar como superusuário
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_migrar.py::test_migrar_recusa_superusuario
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['assert 0 == 2']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________________ test_migrar_recusa_superusuario _______________________
+tests\integracao\test_migrar.py:86: in test_migrar_recusa_superusuario
+    assert codigo == CODIGO_USO
+E   assert 0 == 2
+------------------------------ Captured log call ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_migrar.py::test_migrar_recusa_superusuario - ass...
+1 failed in 0.84s
+

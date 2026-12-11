@@ -1,0 +1,16 @@
+diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
+index 1c104de..4344254 100644
+--- a/src/vesper_cobranca/cli.py
++++ b/src/vesper_cobranca/cli.py
+@@ -660,10 +660,7 @@ def _migrar(ambiente: Mapping[str, str], escrita: _Saida, papel_do_sistema: str)
+     except OperationalError as erro:
+         log.error("banco_indisponivel erro=%s", type(erro.orig or erro).__name__)
+         # O psycopg não dá o SQLSTATE da recusa do login (medido): a mesma linha cobre os dois.
+-        escrita.linha(
+-            "Banco de dados indisponível ou login recusado: confira VESPER_DATABASE_URL e se o Postgres está "
+-            "no ar. No primeiro deploy, confira o init do Postgres (runbook da produção, passo 9)"
+-        )
++        escrita.linha("Banco de dados indisponível: confira VESPER_DATABASE_URL e se o Postgres está no ar")
+         return CODIGO_FALHA
+     except Exception as erro:  # noqa: BLE001 — última barreira do migrar
+         _registrar_erro_inesperado(erro)

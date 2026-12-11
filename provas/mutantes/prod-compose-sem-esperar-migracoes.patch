@@ -1,0 +1,13 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..701bafe 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -64,7 +64,7 @@ services:
+     networks: [interna, saida]
+     depends_on:
+       migracoes:
+-        condition: service_completed_successfully
++        condition: service_started
+     restart: unless-stopped
+     read_only: true
+     cap_drop: [ALL]

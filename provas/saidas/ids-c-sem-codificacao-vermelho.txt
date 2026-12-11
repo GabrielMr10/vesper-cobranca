@@ -7,7 +7,7 @@ falhas de asserção com o sintoma esperado ["At index 0 diff: b'/v3/payments/pa
 F                                                                        [100%]
 ================================== FAILURES ===================================
 __________ test_codificacao_segura_o_id_mesmo_sem_a_validacao[barra] __________
-tests\unit\test_api_asaas.py:441: in test_codificacao_segura_o_id_mesmo_sem_a_validacao
+tests\unit\test_api_asaas.py:456: in test_codificacao_segura_o_id_mesmo_sem_a_validacao
     assert [r.url.raw_path for r in vistas] == [b"/v3/payments/" + SEGMENTOS[caso].encode("ascii")]
 E   AssertionError: assert [b'/v3/paymen...y_Mq7Zx9Kd/x'] == [b'/v3/paymen...Mq7Zx9Kd%2Fx']
 E     
@@ -21,5 +21,5 @@ FAILED tests/unit/test_api_asaas.py::test_codificacao_segura_o_id_mesmo_sem_a_va
 $ pytest tests/unit/test_api_asaas.py::test_obter_cobranca_com_id_fora_do_formato_nao_faz_requisicao[barra]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.07s
 

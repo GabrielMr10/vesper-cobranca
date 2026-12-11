@@ -1,0 +1,19 @@
+MUTANTE prod-ignore-aberto: o ignore perde o * do começo e deixa entrar o contexto inteiro
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_ignore_de_producao
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['Dockerfile.dockerignore: a primeira regra não é *']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+___________________________ test_ignore_de_producao ___________________________
+tests\guarda\test_producao.py:84: in test_ignore_de_producao
+    assert problemas_do_ignore(IGNORE.read_text(encoding="utf-8")) == []
+E   AssertionError: assert ['Dockerfile....egra não é *'] == []
+E     
+E     Left contains one more item: 'Dockerfile.dockerignore: a primeira regra não é *'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_ignore_de_producao - AssertionErro...
+1 failed in 0.97s
+

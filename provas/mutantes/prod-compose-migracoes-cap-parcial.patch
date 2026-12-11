@@ -1,0 +1,13 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..c04446c 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -49,7 +49,7 @@ services:
+         condition: service_healthy
+     restart: "no"
+     read_only: true
+-    cap_drop: [ALL]
++    cap_drop: [NET_RAW]
+     security_opt: ["no-new-privileges:true"]
+ 
+   sistema:

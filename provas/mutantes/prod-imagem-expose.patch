@@ -1,0 +1,10 @@
+diff --git a/docker/producao/Dockerfile b/docker/producao/Dockerfile
+index d004596..ffec5be 100644
+--- a/docker/producao/Dockerfile
++++ b/docker/producao/Dockerfile
+@@ -41,4 +41,5 @@ COPY alembic.ini ./
+ COPY migrations/ migrations/
+ 
+ # Sem EXPOSE e sem ENTRYPOINT: o comando de cada serviço vem do compose.
++EXPOSE 8000
+ USER 10001:10001

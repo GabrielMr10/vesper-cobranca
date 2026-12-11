@@ -1,0 +1,11 @@
+diff --git a/docker/producao/Dockerfile.dockerignore b/docker/producao/Dockerfile.dockerignore
+index 3c868f4..3c791ec 100644
+--- a/docker/producao/Dockerfile.dockerignore
++++ b/docker/producao/Dockerfile.dockerignore
+@@ -1,6 +1,5 @@
+ # Contexto do build de produção: tudo fora, menos o que a imagem usa.
+ # O .env que o Easypanel grava na pasta do build fica fora pela primeira regra.
+-*
+ !pyproject.toml
+ !uv.lock
+ !.python-version

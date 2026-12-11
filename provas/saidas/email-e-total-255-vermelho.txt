@@ -8,17 +8,17 @@ F                                                                        [100%]
 ================================== FAILURES ===================================
 ______________________ test_endereco_recusado[total_255] ______________________
 tests\unit\test_endereco.py:34: in test_endereco_recusado
-    assert aceito is False, f"endere�o aceito no caso {caso}"  # o id do caso, nunca o valor
+    assert aceito is False, f"endereço aceito no caso {caso}"  # o id do caso, nunca o valor
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   AssertionError: endere�o aceito no caso total_255
+E   AssertionError: endereço aceito no caso total_255
 E   assert True is False
 =========================== short test summary info ===========================
 FAILED tests/unit/test_endereco.py::test_endereco_recusado[total_255] - Asser...
-1 failed in 0.09s
+1 failed in 0.08s
 
 == Com o mutante: estes testes continuam PASSANDO (o bug escapa deles) ==
 $ pytest tests/unit/test_endereco.py::test_endereco_aceito[total_254]
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.04s
+1 passed in 0.03s
 

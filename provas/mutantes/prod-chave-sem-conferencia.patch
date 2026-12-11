@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/config.py b/src/vesper_cobranca/config.py
+index 14cffed..7c86ef2 100644
+--- a/src/vesper_cobranca/config.py
++++ b/src/vesper_cobranca/config.py
+@@ -133,7 +133,7 @@ def ler_configuracao(ambiente: Mapping[str, str]) -> Configuracao:
+     chave = (ambiente.get("ASAAS_API_KEY") or "").strip()
+     if not chave:
+         raise ConfiguracaoInvalida("ASAAS_API_KEY não definida ou vazia (no painel, ponha o valor entre aspas simples)")
+-    _conferir_prefixo(chave, ambiente_lido)
++    # MUTANTE: não confere o prefixo da chave contra o ambiente
+     return Configuracao(
+         ambiente=ambiente_lido,
+         url_banco=url_banco,

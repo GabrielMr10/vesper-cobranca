@@ -51,8 +51,8 @@ jobs:
             exit 1
           fi
 
-      - name: Instalar dependências (lockfile congelado)
-        run: uv sync --frozen
+      - name: Instalar dependências (o uv.lock tem de bater com o pyproject.toml)
+        run: uv sync --locked
 
       - name: Testes (sem os marcados sandbox)
         run: uv run --frozen pytest
@@ -82,6 +82,30 @@ jobs:
 
       - name: Auditoria das dependências do uv.lock (todos os grupos, todas as plataformas)
         run: uv run --frozen --group auditoria python -m ci.auditar
+
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
+          python-version: "3.13"
+          enable-cache: false
+
+      - name: Guarda do Dockerfile, do ignore e do compose de produção
+        run: uv run --frozen pytest tests/guarda/test_producao.py -q -p no:cacheprovider
+
+      - name: Construir a imagem de produção
+        run: docker build --file docker/producao/Dockerfile --tag vesper-cobranca:ci .
+
+      - name: Conferir a imagem construída (usuário, .env e o enviar recusado em JSON)
+        run: uv run --frozen python -m ci.imagem conferir vesper-cobranca:ci
 
   segredos:
     runs-on: ubuntu-latest

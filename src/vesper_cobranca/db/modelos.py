@@ -1,4 +1,4 @@
-"""Tabelas. Espelham as migrações 0001 e 0002 (verificado por teste com compare_metadata).
+"""Tabelas. Espelham as migrações (verificado por teste com compare_metadata).
 
 Toda tabela de negócio tem `empresa_id`; chaves estrangeiras compostas garantem que cobrança,
 cliente e lembrete pertençam sempre à mesma empresa.
@@ -185,3 +185,26 @@ class Envio(Base):
     id_provedor: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     criado_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
     atualizado_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+
+
+class ExecucaoAgendada(Base):
+    """A linha de cada dia do agendador (migração 0005): reservada no começo, terminada no fim."""
+
+    __tablename__ = "execucoes_agendadas"
+    __table_args__ = (
+        sa.UniqueConstraint("empresa_id", "tarefa", "dia", name="uq_execucoes_agendadas_dia"),
+        sa.CheckConstraint("tarefa IN ('planejar')", name="ck_execucoes_agendadas_tarefa"),
+        sa.CheckConstraint(
+            "(terminada_em IS NULL) = (codigo IS NULL)", name="ck_execucoes_agendadas_termino"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
+    empresa_id: Mapped[int] = mapped_column(
+        sa.BigInteger, sa.ForeignKey("empresas.id", name="fk_execucoes_agendadas_empresa"), nullable=False
+    )
+    tarefa: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    dia: Mapped[date] = mapped_column(sa.Date, nullable=False)
+    iniciada_em: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    terminada_em: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    codigo: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)

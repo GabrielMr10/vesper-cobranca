@@ -1,0 +1,13 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 63f50eb..8ea6535 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -59,7 +59,7 @@ services:
+     command: ["vesper-cobranca", "agendar"]
+     environment:
+       VESPER_AMBIENTE: producao
+-      VESPER_DATABASE_URL: ${VESPER_SISTEMA_URL}
++      VESPER_DATABASE_URL: ${VESPER_DONO_URL}
+       ASAAS_API_KEY: ${ASAAS_API_KEY}
+     networks: [interna, saida]
+     depends_on:

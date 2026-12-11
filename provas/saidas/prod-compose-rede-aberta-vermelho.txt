@@ -1,0 +1,19 @@
+MUTANTE prod-compose-rede-aberta: a rede interna perde o internal: true
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/guarda/test_producao.py::test_compose_de_producao[redes]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['compose.producao.yml: a rede interna não é internal: true']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________________ test_compose_de_producao[redes] _______________________
+tests\guarda\test_producao.py:107: in test_compose_de_producao
+    assert problemas == []
+E   AssertionError: assert ['compose.pro...ternal: true'] == []
+E     
+E     Left contains one more item: 'compose.producao.yml: a rede interna não é internal: true'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED tests/guarda/test_producao.py::test_compose_de_producao[redes] - Asser...
+1 failed in 1.46s
+

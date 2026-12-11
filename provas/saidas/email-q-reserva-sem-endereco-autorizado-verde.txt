@@ -2,20 +2,20 @@ MUTANTE email-q-reserva-sem-endereco-autorizado DESFEITO: os mesmos testes TÊM 
 $ pytest tests/integracao/test_envio_email.py::test_endereco_autorizado_muda_e_o_email_volta_durante_a_execucao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 1.01s
+1 passed in 0.83s
 
 $ pytest tests/unit/test_portoes_email.py::test_portao_endereco_autorizado
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.08s
+1 passed in 0.10s
 
 $ pytest tests/integracao/test_envio_email.py::test_email_mudou_depois_da_autorizacao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.98s
+1 passed in 0.79s
 
 $ pytest tests/integracao/test_envio_email.py::test_email_muda_durante_a_execucao_nao_envia
 (código de saída 0)
 .                                                                        [100%]
-1 passed in 0.95s
+1 passed in 0.72s
 

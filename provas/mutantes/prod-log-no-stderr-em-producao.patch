@@ -1,0 +1,13 @@
+diff --git a/src/vesper_cobranca/cli.py b/src/vesper_cobranca/cli.py
+index efd8fa9..b9c67c3 100644
+--- a/src/vesper_cobranca/cli.py
++++ b/src/vesper_cobranca/cli.py
+@@ -662,7 +662,7 @@ def configurar_log(fluxo: TextIO | None = None, modo: Modo = Modo.TEXTO) -> logg
+     (`\\u202e`) e a barra invertida sai dobrada, então texto vindo de fora nunca forja nem parte
+     uma linha de log.
+     """
+-    if modo is Modo.JSON:
++    if False:
+         handler = logging.StreamHandler(sys.stdout if fluxo is None else fluxo)
+         handler.setFormatter(FormatoDeLogJson())
+     else:

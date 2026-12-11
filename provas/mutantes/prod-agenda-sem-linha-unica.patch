@@ -1,0 +1,57 @@
+diff --git a/migrations/versions/0005_execucoes_agendadas.py b/migrations/versions/0005_execucoes_agendadas.py
+index df44e0f..c87751f 100644
+--- a/migrations/versions/0005_execucoes_agendadas.py
++++ b/migrations/versions/0005_execucoes_agendadas.py
+@@ -33,7 +33,6 @@ def upgrade() -> None:
+         sa.Column("iniciada_em", sa.DateTime(timezone=True), nullable=False),
+         sa.Column("terminada_em", sa.DateTime(timezone=True), nullable=True),
+         sa.Column("codigo", sa.Integer, nullable=True),
+-        sa.UniqueConstraint("empresa_id", "tarefa", "dia", name="uq_execucoes_agendadas_dia"),
+         sa.CheckConstraint("tarefa IN ('planejar')", name="ck_execucoes_agendadas_tarefa"),
+         sa.CheckConstraint(
+             "(terminada_em IS NULL) = (codigo IS NULL)", name="ck_execucoes_agendadas_termino"
+diff --git a/src/vesper_cobranca/db/agendamento.py b/src/vesper_cobranca/db/agendamento.py
+index 575bb07..03033cb 100644
+--- a/src/vesper_cobranca/db/agendamento.py
++++ b/src/vesper_cobranca/db/agendamento.py
+@@ -26,15 +26,23 @@ class DiarioNoBanco:
+ 
+     def reservar(self, dia: date, agora: datetime) -> bool:
+         with self._engine.begin() as conexao:
+-            reservada = conexao.execute(
++            existe = conexao.execute(
++                sa.text(
++                    "SELECT count(*) FROM execucoes_agendadas "
++                    "WHERE empresa_id = :empresa_id AND tarefa = :tarefa AND dia = :dia"
++                ),
++                self._chave(dia),
++            ).scalar_one()
++            if existe:
++                return False
++            conexao.execute(
+                 sa.text(
+                     "INSERT INTO execucoes_agendadas (empresa_id, tarefa, dia, iniciada_em) "
+-                    "VALUES (:empresa_id, :tarefa, :dia, :agora) "
+-                    "ON CONFLICT (empresa_id, tarefa, dia) DO NOTHING RETURNING id"
++                    "VALUES (:empresa_id, :tarefa, :dia, :agora)"
+                 ),
+                 {**self._chave(dia), "agora": agora},
+-            ).scalar_one_or_none()
+-        return reservada is not None
++            )
++        return True
+ 
+     def terminar(self, dia: date, agora: datetime, codigo: int) -> None:
+         with self._engine.begin() as conexao:
+diff --git a/src/vesper_cobranca/db/modelos.py b/src/vesper_cobranca/db/modelos.py
+index fb58906..10d92d3 100644
+--- a/src/vesper_cobranca/db/modelos.py
++++ b/src/vesper_cobranca/db/modelos.py
+@@ -192,7 +192,6 @@ class ExecucaoAgendada(Base):
+ 
+     __tablename__ = "execucoes_agendadas"
+     __table_args__ = (
+-        sa.UniqueConstraint("empresa_id", "tarefa", "dia", name="uq_execucoes_agendadas_dia"),
+         sa.CheckConstraint("tarefa IN ('planejar')", name="ck_execucoes_agendadas_tarefa"),
+         sa.CheckConstraint(
+             "(terminada_em IS NULL) = (codigo IS NULL)", name="ck_execucoes_agendadas_termino"

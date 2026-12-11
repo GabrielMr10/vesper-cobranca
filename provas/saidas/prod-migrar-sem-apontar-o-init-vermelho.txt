@@ -1,0 +1,18 @@
+MUTANTE prod-migrar-sem-apontar-o-init: o migrar com o login recusado diz só que o banco está indisponível, sem apontar o init do Postgres (achado da revisão final)
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_migrar.py::test_migrar_com_login_recusado_aponta_o_init_do_postgres
+(código de saída 1)
+falhas de asserção com o sintoma esperado ["assert 'login recusado' in"]: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+__________ test_migrar_com_login_recusado_aponta_o_init_do_postgres ___________
+tests\integracao\test_migrar.py:127: in test_migrar_com_login_recusado_aponta_o_init_do_postgres
+    assert "login recusado" in mensagens[0]
+E   AssertionError: assert 'login recusado' in 'Banco de dados indisponível: confira VESPER_DATABASE_URL e se o Postgres está no ar'
+------------------------------ Captured log call ------------------------------
+ERROR    vesper_cobranca.cli:cli.py:661 banco_indisponivel erro=OperationalError
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_migrar.py::test_migrar_com_login_recusado_aponta_o_init_do_postgres
+1 failed in 0.66s
+

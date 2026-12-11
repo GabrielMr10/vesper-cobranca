@@ -1,0 +1,35 @@
+MUTANTE prod-chave-sem-conferencia: a chave não é conferida contra o prefixo do ambiente
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/unit/test_config.py::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE ConfiguracaoInvalida', 'assert 1 == 2']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________ test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox] ________
+tests\unit\test_config.py:118: in test_chave_do_outro_ambiente_e_recusada
+    erro = _recusa(_ambiente(VESPER_AMBIENTE=ambiente, ASAAS_API_KEY=chave_falsa(chave)))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\test_config.py:25: in _recusa
+    with pytest.raises(ConfiguracaoInvalida) as erro:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ConfiguracaoInvalida
+=========================== short test summary info ===========================
+FAILED tests/unit/test_config.py::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]
+1 failed in 0.16s
+
+$ pytest tests/integracao/test_cli.py::test_configuracao_invalida_nao_abre_rede_nem_banco[chave-de-sandbox-em-producao]
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['DID NOT RAISE ConfiguracaoInvalida', 'assert 1 == 2']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_ test_configuracao_invalida_nao_abre_rede_nem_banco[chave-de-sandbox-em-producao] _
+tests\integracao\test_cli.py:230: in test_configuracao_invalida_nao_abre_rede_nem_banco
+    assert codigo == CODIGO_USO
+E   assert 1 == 2
+------------------------------ Captured log call ------------------------------
+ERROR    vesper_cobranca.cli:cli.py:517 banco_indisponivel erro=ConnectionTimeout
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli.py::test_configuracao_invalida_nao_abre_rede_nem_banco[chave-de-sandbox-em-producao]
+1 failed in 10.63s
+

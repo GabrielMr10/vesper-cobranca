@@ -5,6 +5,7 @@ O `enviar` roda o WhatsApp e depois o e-mail, cada canal com a própria proteç�
 tem e-mail; sem `autorizar-email`, os lembretes de e-mail saem como `nao_autorizado`."""
 
 import io
+import json
 import logging
 from datetime import date, datetime, timedelta, timezone
 
@@ -23,8 +24,10 @@ from tests.integracao.id_no_banco import (
     trocar_id_da_cobranca,
 )
 from tests.textos_externos import IDS_FORA_DO_ASCII, MALICIOSOS, linhas_com_barrado
+from tests.fakes.ambiente import ambiente_de_teste, chave_falsa
 from vesper_cobranca import cli
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
+from vesper_cobranca.config import URL_DO_ASAAS, Ambiente
 from vesper_cobranca.envio.enviador import EnviadorFalso, MensagemWhatsApp
 from vesper_cobranca.envio.enviador_email import EnviadorEmailFalso, MensagemEmail
 from vesper_cobranca.envio.modelos import MODELO_POR_ETAPA, renderizar, unidades_utf16
@@ -36,15 +39,16 @@ CABECALHO = "ENVIO FALSO — nenhuma mensagem saiu"
 TELEFONE = "11911112222"
 EMAIL_ANA = "ana@example.com"
 OUTRO_TELEFONE = "11988887777"
-CANARIO = "CANARIO-chave-asaas-7f3e"
+CHAVE = chave_falsa("sandbox")
+CANARIO = chave_falsa("sandbox")  # o mesmo valor: o nome diz o papel no teste
 RODAPE = (
     "    Se já pagou, desconsidere esta mensagem. Dúvidas ou para não receber estes lembretes, "
     "fale com a Vesper pelo [contato]."
 )
 
 
-def _ambiente(url_banco: str, chave: str = "chave-de-teste", remetente: str | None = None) -> dict[str, str]:
-    ambiente = {"VESPER_DATABASE_URL": url_banco, "ASAAS_API_KEY": chave}
+def _ambiente(url_banco: str, chave: str = CHAVE, remetente: str | None = None) -> dict[str, str]:
+    ambiente = ambiente_de_teste(url_banco, ASAAS_API_KEY=chave)
     if remetente is not None:
         ambiente["VESPER_EMAIL_REMETENTE"] = remetente
     return ambiente
@@ -63,7 +67,7 @@ def _rodar_cru(
     relogio=None,
     enviador=None,
     enviador_email=None,
-    chave="chave-de-teste",
+    chave=CHAVE,
     celular=TELEFONE,
     email=EMAIL_ANA,
     remetente=None,
@@ -91,7 +95,7 @@ def _fake(*cobrancas: str) -> FakeAsaas:
     return fake
 
 
-def _preparar(url_banco, *cobrancas, autorizar=True, autorizar_email=False, chave="chave-de-teste") -> FakeAsaas:
+def _preparar(url_banco, *cobrancas, autorizar=True, autorizar_email=False, chave=CHAVE) -> FakeAsaas:
     fake = _fake(*cobrancas)
     assert _rodar(url_banco, fake, "planejar", chave=chave)[0] == CODIGO_OK
     if autorizar:
@@ -469,8 +473,8 @@ def test_chave_nao_aparece_na_saida_do_enviar(banco, url_banco, capsys, caplog):
 
     assert codigo == CODIGO_FALHA
     capturado = capsys.readouterr()
-    for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
-        assert CANARIO not in texto
+    vazou = any(CANARIO in texto for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text))
+    assert not vazou, "a chave apareceu na saída, no stderr ou no log"
 
 
 def _linha_antiga(
@@ -947,3 +951,40 @@ def test_remetente_nunca_aparece_na_saida_nem_no_log(banco, url_banco, capsys, c
     for texto in ("\n".join(linhas), capturado.out, capturado.err, caplog.text):
         for valor in (remetente, "vesper.example", MARCADOR):
             assert valor not in texto
+
+
+# ---- Produção: o enviar recusa antes de tudo enquanto os enviadores forem falsos ---------------
+
+
+def _estado_do_envio(banco) -> tuple[int, set[str]]:
+    with banco.connect() as conexao:
+        envios = conexao.execute(sa.text("SELECT count(*) FROM envios")).scalar_one()
+        status = set(conexao.execute(sa.text("SELECT status FROM lembretes_planejados")).scalars())
+    return envios, status
+
+
+def test_enviar_em_producao_recusa_sem_reservar(banco, url_banco, monkeypatch):
+    fake = _preparar(url_banco, autorizar=True, autorizar_email=True)
+    assert _estado_do_envio(banco) == (0, {"planejado"})
+    # A tabela de hosts da fatura não tem produção: é outra barreira, de propósito (o enviar real
+    # é da parte 3). Aqui ela ganha a entrada, para o teste medir só a trava do ambiente.
+    monkeypatch.setattr(cli, "HOSTS_DE_FATURA", {**cli.HOSTS_DE_FATURA, URL_DO_ASAAS[Ambiente.PRODUCAO]: frozenset({"sandbox.asaas.com"})})
+    antes = len(fake.recebidas)
+    saida = io.StringIO()
+    codigo = main(
+        ["enviar"],
+        ambiente=ambiente_de_teste(url_banco, ambiente="producao", VESPER_EMAIL_REMETENTE=REMETENTE),
+        relogio=RelogioFixo(AGORA),
+        transporte=fake.transporte(),
+        saida=saida,
+    )
+    envios, status = _estado_do_envio(banco)
+    assert envios == 0, "linhas em envios"
+    assert status == {"planejado"}
+    assert len(fake.recebidas) == antes
+    assert codigo == CODIGO_USO
+    eventos = [json.loads(linha) for linha in saida.getvalue().splitlines()]
+    assert [evento["mensagem"] for evento in eventos] == [
+        "ENVIO FALSO — nenhuma mensagem saiu",
+        "enviar recusado em producao: os enviadores deste incremento são falsos. Nada foi reservado",
+    ]

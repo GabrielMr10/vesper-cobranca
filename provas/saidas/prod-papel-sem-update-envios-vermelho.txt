@@ -1,0 +1,55 @@
+MUTANTE prod-papel-sem-update-envios: a lista do sistema perde o UPDATE em envios
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_cli_envio.py::test_saida_lista_enviados_e_nao_enviados_sem_telefone
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['assert 1 == 0', '_pode(']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+____________ test_saida_lista_enviados_e_nao_enviados_sem_telefone ____________
+tests\integracao\test_cli_envio.py:199: in test_saida_lista_enviados_e_nao_enviados_sem_telefone
+    assert codigo == CODIGO_OK
+E   assert 1 == 0
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/customers?offset=0&limit=100 "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments?dueDate%5Bge%5D=2026-03-07&dueDate%5Ble%5D=2026-03-13&offset=0&limit=100 "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_2 "HTTP/1.1 200 OK"
+INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=4 novos=4 cancelados=0 nao_planejadas=0 falha=False
+INFO     vesper_cobranca.autorizacao:autorizacao.py:126 autorizacao_whatsapp acao=autorizar cliente=cus_1 situacao=nova
+INFO     httpx:_client.py:1025 HTTP Request: GET https://api-sandbox.asaas.com/v3/payments/pay_1 "HTTP/1.1 200 OK"
+ERROR    vesper_cobranca.cli:cli.py:560 erro_inesperado canal=whatsapp tipo=ProgrammingError arquivo=vesper_cobranca/envio/orquestracao.py linha=441 funcao=_concluir
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envio_email_nao_realizado lembrete=1 cobranca=pay_1 motivo=nao_autorizado detalhe=None
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:144 envio_email_nao_realizado lembrete=3 cobranca=pay_2 motivo=nao_autorizado detalhe=None
+INFO     vesper_cobranca.envio.orquestracao_email:orquestracao_email.py:156 envio_email_concluido hoje=2026-03-10 enviados=0 nao_enviados=2 falha=False
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli_envio.py::test_saida_lista_enviados_e_nao_enviados_sem_telefone
+1 failed in 1.01s
+
+$ pytest tests/integracao/test_migrar.py::test_migrar_aplica_e_concede
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['assert 1 == 0', '_pode(']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________________ test_migrar_aplica_e_concede _________________________
+tests\integracao\test_migrar.py:80: in test_migrar_aplica_e_concede
+    assert _pode(preparado, "envios", "UPDATE")
+E   AssertionError: assert False
+E    +  where False = _pode(BancoComPapeis(banco='vesper_migrar_teste', dono='vesper_dono_migrar_teste', sistema='vesper_sistema_migrar_teste'), 'envios', 'UPDATE')
+------------------------------ Captured log call ------------------------------
+INFO     alembic.runtime.migration:migration.py:205 Context impl PostgresqlImpl.
+INFO     alembic.runtime.migration:migration.py:208 Will assume transactional DDL.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade  -> 0001, Esquema inicial: empresas (seed Vesper), clientes, cobrancas, lembretes_planejados.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0001 -> 0002, Envio por WhatsApp: autorização em clientes e a tabela envios ("no máximo uma vez").
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0002 -> 0003, Autorização de WhatsApp presa ao número: clientes.autorizado_whatsapp_telefone e os CHECKs.
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0003 -> 0004, Autorização de e-mail presa ao endereço: três colunas em clientes e dois CHECKs.
+INFO     alembic.runtime.migration:migration.py:611 Running upgrade 0004 -> 0005, A linha de cada dia do agendador: `execucoes_agendadas`.
+INFO     vesper_cobranca.cli:cli.py:655 migracao_concluida revisao=0005
+INFO     vesper_cobranca.cli:cli.py:657 permissoes_aplicadas papel=vesper_sistema_migrar_teste tabelas=6
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_migrar.py::test_migrar_aplica_e_concede - Assert...
+1 failed in 0.86s
+

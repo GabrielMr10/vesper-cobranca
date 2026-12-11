@@ -1,0 +1,11 @@
+MUTANTE prod-chave-ecoada DESFEITO: os mesmos testes TÊM de PASSAR ==
+$ pytest tests/unit/test_config.py::test_nenhuma_recusa_traz_a_chave[outro-ambiente-p]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.06s
+
+$ pytest tests/unit/test_config.py::test_chave_do_outro_ambiente_e_recusada[producao-com-sandbox]
+(código de saída 0)
+.                                                                        [100%]
+1 passed in 0.07s
+

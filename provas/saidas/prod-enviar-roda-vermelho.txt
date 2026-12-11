@@ -1,0 +1,44 @@
+MUTANTE prod-enviar-roda: sem a trava: o enviar roda em produção com os enviadores falsos
+
+== Com o mutante: estes testes TÊM de FALHAR ==
+$ pytest tests/integracao/test_cli_envio.py::test_enviar_em_producao_recusa_sem_reservar
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['linhas em envios', 'assert 1 == 2']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+_________________ test_enviar_em_producao_recusa_sem_reservar _________________
+tests\integracao\test_cli_envio.py:982: in test_enviar_em_producao_recusa_sem_reservar
+    assert envios == 0, "linhas em envios"
+E   AssertionError: linhas em envios
+E   assert 1 == 0
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+------------------------------ Captured log call ------------------------------
+ERROR    vesper_cobranca.cli:cli.py:601 erro_inesperado tipo=RuntimeError arquivo=vesper_cobranca/cli.py linha=782 funcao=_sem_forma_json
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_cli_envio.py::test_enviar_em_producao_recusa_sem_reservar
+1 failed in 1.08s
+
+$ pytest tests/integracao/test_log_json.py::test_enviar_recusado_em_json
+(código de saída 1)
+falhas de asserção com o sintoma esperado ['linhas em envios', 'assert 1 == 2']: 1 (de 1 falhas)
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________________ test_enviar_recusado_em_json _________________________
+tests\integracao\test_log_json.py:216: in test_enviar_recusado_em_json
+    assert codigo == 2
+E   assert 1 == 2
+----------------------------- Captured log setup ------------------------------
+WARNING  vesper_cobranca.migracao:0003_autorizacao_por_numero.py:56 migracao_0003 autorizacoes_whatsapp_revogadas=0
+---------------------------- Captured stdout call -----------------------------
+{"momento":"2026-03-10T15:00:00.000+00:00","nivel":"INFO","origem":"vesper_cobranca.cli","evento":"saida","mensagem":"ENVIO FALSO \u2014 nenhuma mensagem saiu"}
+{"momento":"2026-12-11T06:53:13.937+00:00","nivel":"ERROR","origem":"vesper_cobranca.cli","evento":"erro_inesperado","mensagem":"erro_inesperado tipo=KeyError arquivo=vesper_cobranca/cli.py linha=451 funcao=main"}
+{"momento":"2026-03-10T15:00:00.000+00:00","nivel":"INFO","origem":"vesper_cobranca.cli","evento":"saida","mensagem":"Erro inesperado (KeyError): execu\u00e7\u00e3o interrompida; o que j\u00e1 foi enviado est\u00e1 registrado na tabela envios"}
+------------------------------ Captured log call ------------------------------
+INFO     vesper_cobranca.planejamento:planejamento.py:150 planejamento_concluido hoje=2026-03-10 na_lista=2 novos=2 cancelados=0 nao_planejadas=0 falha=False
+INFO     vesper_cobranca.autorizacao:autorizacao.py:126 autorizacao_whatsapp acao=autorizar cliente=cus_1 situacao=nova
+ERROR    vesper_cobranca.cli:cli.py:601 erro_inesperado tipo=KeyError arquivo=vesper_cobranca/cli.py linha=451 funcao=main
+=========================== short test summary info ===========================
+FAILED tests/integracao/test_log_json.py::test_enviar_recusado_em_json - asse...
+1 failed in 0.94s
+
