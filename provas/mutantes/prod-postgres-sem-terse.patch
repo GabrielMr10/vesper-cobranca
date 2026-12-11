@@ -1,0 +1,12 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 18f0d8c..3a0d4d8 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -15,7 +15,6 @@ services:
+     image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+     # Sem DETAIL, HINT, QUERY e CONTEXT no log (M8): o "Failing row contains" de uma violação
+     # traria os valores da linha. Só o superusuário muda o parâmetro; a prova do zero confere.
+-    command: ["postgres", "-c", "log_error_verbosity=terse"]
+     environment:
+       POSTGRES_USER: vesper_super
+       POSTGRES_DB: vesper

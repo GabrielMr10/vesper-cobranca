@@ -1,0 +1,12 @@
+diff --git a/compose.producao.yml b/compose.producao.yml
+index 18f0d8c..e5ea900 100644
+--- a/compose.producao.yml
++++ b/compose.producao.yml
+@@ -35,7 +35,6 @@ services:
+       timeout: 3s
+       retries: 30
+       # As falhas durante a subida (o init do primeiro deploy) não contam nas 30 (M10).
+-      start_period: 60s
+     # Sem cap_drop: o entrypoint troca de usuário e acerta o dono da pasta de dados.
+     security_opt: ["no-new-privileges:true"]
+     restart: unless-stopped

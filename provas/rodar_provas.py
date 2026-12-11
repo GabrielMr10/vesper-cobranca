@@ -1272,6 +1272,16 @@ MUTANTES: dict[str, Mutante] = {
         ("tests/guarda/test_producao.py::test_02_rede_poe_o_reject_do_superusuario_antes_da_regra_da_imagem",),
         ("!= '    sed -i",),
     ),
+    "prod-postgres-sem-terse": Mutante(
+        "o postgres perde o command com log_error_verbosity=terse: o DETAIL volta ao log",
+        ("tests/guarda/test_producao.py::test_compose_de_producao[dependencias]",),
+        ("postgres: command diferente de ['postgres', '-c', 'log_error_verbosity=terse']",),
+    ),
+    "prod-postgres-sem-start-period": Mutante(
+        "o healthcheck do postgres perde o start_period",
+        ("tests/guarda/test_producao.py::test_compose_de_producao[saude]",),
+        ("postgres: healthcheck diferente de",),
+    ),
 }
 
 
