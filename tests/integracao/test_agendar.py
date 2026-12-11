@@ -16,6 +16,7 @@ import sqlalchemy as sa
 from tests.fakes.ambiente import ambiente_de_teste
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
+from tests.integracao.travas import esperar_alguem_bloqueado
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 from vesper_cobranca.relogio import FUSO_SP
 
@@ -152,22 +153,6 @@ def test_dois_agendar_ao_mesmo_tempo_so_um_chama(banco, url_banco):
     assert [(dia, terminou, codigo) for dia, _, terminou, codigo in _linhas(banco)] == [(DIA, True, 0)]
 
 
-def _esperar_alguem_bloqueado(banco, limite: float = 15.0) -> None:
-    fim = time.monotonic() + limite
-    while time.monotonic() < fim:
-        with banco.connect() as conexao:
-            bloqueados = conexao.execute(
-                sa.text(
-                    "SELECT count(*) FROM pg_stat_activity "
-                    "WHERE datname = current_database() AND wait_event_type = 'Lock'"
-                )
-            ).scalar_one()
-        if bloqueados:
-            return
-        time.sleep(0.05)
-    pytest.fail("o agendar não chegou a esperar a linha do dia")
-
-
 @pytest.mark.parametrize("desfecho, chamadas", [("commit", 0), ("rollback", 1)], ids=["commit", "rollback"])
 def test_reserva_presa_por_outro_agendar_espera_e_nao_chama(banco, url_banco, vesper_id, caplog, desfecho, chamadas):
     caplog.set_level(logging.INFO)
@@ -180,7 +165,7 @@ def test_reserva_presa_por_outro_agendar_espera_e_nao_chama(banco, url_banco, ve
             target=lambda: resultado.setdefault("codigo", _agendar(url_banco, Tempo(_sp(DIA, 9)), planejar))
         )
         linha.start()
-        _esperar_alguem_bloqueado(banco)
+        esperar_alguem_bloqueado(banco)
         if desfecho == "commit":
             transacao.commit()
         else:

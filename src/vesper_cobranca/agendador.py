@@ -13,6 +13,7 @@ voltas, nunca no meio do `planejar`.
 
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Protocol
 
@@ -20,8 +21,20 @@ from vesper_cobranca.relogio import FUSO_SP, Relogio, hoje_em_sao_paulo
 
 HORARIO = time(8, 5)
 MAXIMO_DE_SONO = 60  # segundos, inteiros: nenhum float no src
+CODIGO_QUE_REPETE = 1  # falha geral do `planejar`: nada ou nem tudo foi gravado
+MAXIMO_DE_TENTATIVAS = 4  # a primeira e mais 3; o CHECK da migração 0006 é o mesmo limite
+ESPACO_ENTRE_TENTATIVAS = timedelta(minutes=30)  # do fim da anterior, em tempo real
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Situacao:
+    """A linha do dia como está: a tentativa atual e, se terminou, quando e com que código."""
+
+    tentativa: int
+    terminada_em: datetime | None
+    codigo: int | None
 
 
 class Diario(Protocol):
