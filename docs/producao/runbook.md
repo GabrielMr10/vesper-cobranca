@@ -470,6 +470,10 @@ o deploy de novo. O giro das senhas do banco é o VÃO 13.
     rodada: cada um diz a cobrança e o motivo;
   - código 124 (`planejar_agendado_tempo_esgotado`): o `planejar` passou do tempo máximo e foi
     encerrado. Não é repetido (VÃO 23);
+- `banco_indisponivel` com `erro=QueryCanceled` ou `erro=LockNotAvailable`: um comando passou dos
+  limites do banco (30 s por comando, 5 s esperando uma trava). A mensagem na tela fala da URL e
+  do Postgres fora do ar, mas o banco está no ar. No `planejar` agendado é falha geral (código 1),
+  com nova tentativa; no `agendar`, o contêiner reinicia;
 - `erro_inesperado` em qualquer serviço;
 - `Read-only file system` no log: algo pediu escrita (VÃO 17);
 - nome, telefone, e-mail ou valor em qualquer linha de log;

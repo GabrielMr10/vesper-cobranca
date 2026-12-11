@@ -98,7 +98,8 @@ def test_filho_que_termina_devolve_o_codigo_dele_e_nao_encerra_nada():
         encerrados.append(nome)
         return 0
 
-    assert rodar_com_limite([sys.executable, "-c", FILHO_QUE_SAI_COM_3], 60, encerrar, ambiente=os.environ) == 3
+    codigo = rodar_com_limite([sys.executable, "-c", FILHO_QUE_SAI_COM_3], 60, encerrar, ambiente=os.environ)
+    assert codigo == 3
     assert encerrados == []
 
 
@@ -108,7 +109,8 @@ def test_cada_rodada_tem_um_nome_proprio(capfd):
 
     for _ in range(2):
         comando = [sys.executable, "-c", FILHO_QUE_MOSTRA_O_NOME]
-        assert rodar_com_limite(comando, 60, nao_encerra, ambiente=os.environ) == 0
+        codigo = rodar_com_limite(comando, 60, nao_encerra, ambiente=os.environ)
+        assert codigo == 0
     nomes = capfd.readouterr().out.split()
     assert len(nomes) == 2
     assert all(re.fullmatch(r"vesper-planejar-[0-9a-f]{32}", nome) for nome in nomes)
@@ -122,6 +124,7 @@ def test_o_filho_recebe_o_ambiente_dado(capfd, monkeypatch):
         raise AssertionError("o filho terminou: nada a encerrar")
 
     comando = [sys.executable, "-c", FILHO_QUE_MOSTRA_A_MARCA]
-    assert rodar_com_limite(comando, 60, nao_encerra, ambiente={**os.environ, "VESPER_TESTE_MARCA": "dada"}) == 0
-    assert rodar_com_limite(comando, 60, nao_encerra, ambiente=os.environ) == 0
+    com_a_marca = rodar_com_limite(comando, 60, nao_encerra, ambiente={**os.environ, "VESPER_TESTE_MARCA": "dada"})
+    sem_a_marca = rodar_com_limite(comando, 60, nao_encerra, ambiente=os.environ)
+    assert (com_a_marca, sem_a_marca) == (0, 0)
     assert capfd.readouterr().out.split() == ["dada", "-"]
