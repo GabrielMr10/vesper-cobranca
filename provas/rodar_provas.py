@@ -103,6 +103,7 @@ AGENDADOR = "tests/unit/test_agendador.py"
 AGENDAR = "tests/integracao/test_agendar.py"
 PROCESSO = "tests/integracao/test_processo.py"
 DIARIO = "tests/integracao/test_diario.py"
+LIMITES = "tests/integracao/test_limites.py"
 FILHO_PRESO = f"{PROCESSO}::test_filho_preso_e_morto_no_limite_com_124_e_a_sessao_dele_cai"
 GUARDA_DE_PRODUCAO = "tests/guarda/test_producao.py"
 NAO_LEVANTOU = "DID NOT RAISE ConfiguracaoInvalida"  # a configuração torta foi aceita
@@ -1254,6 +1255,17 @@ MUTANTES: dict[str, Mutante] = {
         ),
         ("(30, 'planejar_agendado_terminado dia=2026-03-10 tentativa=1 codigo=",),
         verdes_com_mutante=(f"{AGENDADOR}::test_termino_0_sai_em_info",),
+    ),
+    "prod-banco-sem-lock-timeout": Mutante(
+        "sai o lock_timeout dos limites: a consulta presa num lock espera sem fim",
+        (f"{LIMITES}::test_consulta_do_sistema_presa_num_lock_e_cortada",),
+        # a rede de segurança do teste solta a trava aos 20 s, e a consulta passa sem erro
+        ("assert 'nenhum erro' == 'LockNotAvailable'",),
+    ),
+    "prod-migrar-sem-limites": Mutante(
+        "o migrar não chama aplicar_limites",
+        (f"{LIMITES}::test_o_sistema_abre_a_sessao_com_os_tres_limites",),
+        ("timeout': '0'} == {",),
     ),
 }
 

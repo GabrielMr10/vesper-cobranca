@@ -1,0 +1,12 @@
+diff --git a/src/vesper_cobranca/db/limites.py b/src/vesper_cobranca/db/limites.py
+index bc65b67..6a3f8b3 100644
+--- a/src/vesper_cobranca/db/limites.py
++++ b/src/vesper_cobranca/db/limites.py
+@@ -23,7 +23,6 @@ from sqlalchemy.engine import Connection
+ LIMITES: Mapping[str, str] = MappingProxyType(
+     {
+         "statement_timeout": "30s",
+-        "lock_timeout": "5s",
+         "idle_in_transaction_session_timeout": "60s",
+     }
+ )
