@@ -240,6 +240,12 @@ def test_log_json_uma_linha_por_registro() -> None:
     assert campos["evento"] == "evento_x"
 
 
+def test_log_json_com_mensagem_vazia_sai_mesmo_assim() -> None:
+    """O evento é a primeira palavra da mensagem; sem palavra, o evento é vazio, e a linha sai."""
+    campos = json.loads(FormatoDeLogJson().format(_registro_json("")))
+    assert (campos["evento"], campos["mensagem"]) == ("", "")
+
+
 def test_log_json_sem_traceback() -> None:
     try:
         raise ValueError("dado-sensivel ana@example.com")

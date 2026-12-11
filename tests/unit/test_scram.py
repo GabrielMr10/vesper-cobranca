@@ -128,6 +128,12 @@ def test_cada_senha_e_conferida(posicao):
         SegredosDoBanco(*senhas, bytes(16), bytes(16))
 
 
+def test_mensagem_exata_da_senha_fora_do_formato():
+    with pytest.raises(ValueError) as erro:
+        SegredosDoBanco("x", "2" * 64, "3" * 64, bytes(16), bytes(16))
+    assert str(erro.value) == "cada senha do banco tem 64 dígitos hexadecimais minúsculos"
+
+
 @pytest.mark.parametrize("tamanho", [0, 15, 17], ids=["vazio", "curto", "longo"])
 def test_segredos_recusam_sal_fora_do_tamanho(tamanho):
     with pytest.raises(ValueError, match="16 bytes"):

@@ -163,6 +163,56 @@ def test_nenhuma_recusa_traz_a_chave(ambiente, forma):
     assert not vazou, "a chave apareceu na mensagem"
 
 
+# ---- Mensagens exatas: cada recusa é a frase inteira, sem nada a mais ---------------------------
+
+
+@pytest.mark.parametrize(
+    "ambiente, mensagem",
+    [
+        ({}, "VESPER_AMBIENTE não definida: use sandbox ou producao"),
+        (
+            {"VESPER_AMBIENTE": "Producao"},
+            "VESPER_AMBIENTE inválida: use exatamente sandbox ou producao, em minúsculas e sem espaços",
+        ),
+        ({"VESPER_AMBIENTE": "sandbox"}, "VESPER_DATABASE_URL não definida"),
+        (
+            {"VESPER_AMBIENTE": "sandbox", "VESPER_DATABASE_URL": BANCO},
+            "ASAAS_API_KEY não definida ou vazia (no painel, ponha o valor entre aspas simples)",
+        ),
+        (
+            {"VESPER_AMBIENTE": "sandbox", "VESPER_DATABASE_URL": BANCO, "ASAAS_API_KEY": "chave-de-teste"},
+            "ASAAS_API_KEY não é uma chave do Asaas (no painel, ponha o valor entre aspas simples)",
+        ),
+        (
+            {"VESPER_AMBIENTE": "sandbox", "VESPER_DATABASE_URL": BANCO, "ASAAS_BASE_URL": URL_SANDBOX},
+            "ASAAS_BASE_URL não é aceita: a URL do Asaas vem de VESPER_AMBIENTE; tire a variável",
+        ),
+    ],
+    ids=["ambiente-ausente", "ambiente-torto", "sem-banco", "sem-chave", "texto-qualquer", "base-url"],
+)
+def test_mensagem_exata_de_cada_recusa(ambiente, mensagem):
+    recebida = str(_recusa(ambiente))
+    assert recebida == mensagem
+
+
+@pytest.mark.parametrize("ambiente", ["sandbox", "producao"])
+def test_mensagem_exata_da_chave_no_formato_antigo(ambiente):
+    recebida = str(_recusa(_ambiente(VESPER_AMBIENTE=ambiente, ASAAS_API_KEY=chave_falsa("formato_antigo"))))
+    assert recebida == "ASAAS_API_KEY no formato antigo: gere uma chave nova no Asaas"
+
+
+@pytest.mark.parametrize("ambiente, prefixo_do_outro", [("producao", "hmlg_"), ("sandbox", "prod_")], ids=["producao", "sandbox"])
+def test_so_o_prefixo_do_outro_ambiente_nao_e_chave_do_outro_ambiente(ambiente, prefixo_do_outro):
+    """O prefixo sozinho não é chave de ambiente nenhum: a recusa é a do texto que não é chave."""
+    recebida = str(_recusa(_ambiente(VESPER_AMBIENTE=ambiente, ASAAS_API_KEY="$" + "aact_" + prefixo_do_outro)))
+    assert recebida == "ASAAS_API_KEY não é uma chave do Asaas (no painel, ponha o valor entre aspas simples)"
+
+
+def test_repr_do_segredo_e_exato():
+    texto = repr(Segredo(CANARIO))  # fora do assert: o pytest mostraria o argumento
+    assert texto == "Segredo(***)"
+
+
 # ---- Configuração só do banco (para o migrar) -----------------------------------------------------
 
 

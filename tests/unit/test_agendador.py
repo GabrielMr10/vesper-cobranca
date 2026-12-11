@@ -22,6 +22,9 @@ def _sp(ano: int, mes: int, dia: int, hora: int, minuto: int = 0, segundo: int =
 
 
 SEM_TERMINO = object()  # a linha existe, sem término
+# O teste mais longo dá umas 4.400 voltas (três dias, com sono de até 60 s). Um laço que não dorme
+# ou não para estoura o limite e falha na hora, em vez de travar a rodada.
+LIMITE_DE_VOLTAS = 10_000
 
 
 class Mundo:
@@ -32,6 +35,9 @@ class Mundo:
         self.linhas: dict[date, object] = dict(linhas or {})
         self.chamadas: list[tuple] = []
         self.dormidas: list[int] = []
+        self.reservas_em: list[datetime] = []  # o `agora` de cada reserva, que vira iniciada_em
+        self.terminos_em: list[datetime] = []  # o `agora` de cada término, que vira terminada_em
+        self.voltas = 0
         self.parar_ja = False
         self.depois_de_executar = None  # um gancho: muda o relógio ou pede para parar
 
@@ -41,15 +47,21 @@ class Mundo:
 
     # dormir e deve_parar
     def dormir(self, segundos: int) -> None:
+        if segundos < 1:
+            raise AssertionError(f"o agendador dormiu {segundos} s: sem sono, o laço gira sem parar")
         self.dormidas.append(segundos)
         self.instante += timedelta(seconds=segundos)
 
     def deve_parar(self) -> bool:
+        self.voltas += 1
+        if self.voltas > LIMITE_DE_VOLTAS:
+            raise AssertionError(f"o agendador não parou em {LIMITE_DE_VOLTAS} voltas")
         return self.parar_ja or self.instante >= self.ate
 
     # Diario
     def reservar(self, dia: date, agora: datetime) -> bool:
         self.chamadas.append(("reservar", dia))
+        self.reservas_em.append(agora)
         if dia in self.linhas:
             return False
         self.linhas[dia] = SEM_TERMINO
@@ -57,6 +69,7 @@ class Mundo:
 
     def terminar(self, dia: date, agora: datetime, codigo: int) -> None:
         self.chamadas.append(("terminar", dia, codigo))
+        self.terminos_em.append(agora)
         self.linhas[dia] = codigo
 
     def terminou(self, dia: date) -> bool:
@@ -169,6 +182,19 @@ def test_dia_reservado_sem_termino_nao_chama_e_emite_o_aviso(caplog):
     assert mundo.chamadas == [("reservar", DIA), ("terminou", DIA)]
     avisos = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert avisos == ["planejar_agendado_sem_termino dia=2026-03-10"]
+
+
+def test_reserva_grava_o_instante_de_agora_e_o_termino_o_de_depois_do_planejar():
+    mundo = Mundo(_sp(2026, 3, 10, 10, 0), _sp(2026, 3, 10, 12, 0))
+
+    def planejar_leva_sete_minutos(m: Mundo) -> None:
+        m.instante += timedelta(minutes=7)
+        m.depois_de_executar = None
+
+    mundo.depois_de_executar = planejar_leva_sete_minutos
+    mundo.rodar()
+    assert mundo.reservas_em == [_sp(2026, 3, 10, 10, 0)]
+    assert mundo.terminos_em == [_sp(2026, 3, 10, 10, 7)]
 
 
 def test_reserva_vem_antes_do_planejar_e_o_termino_depois():
