@@ -35,7 +35,6 @@ import logging
 import os
 import re
 import signal
-import subprocess
 import sys
 import threading
 import traceback
@@ -53,6 +52,7 @@ from dotenv import find_dotenv, load_dotenv
 from sqlalchemy import Engine
 from sqlalchemy.exc import ArgumentError, OperationalError
 
+from vesper_cobranca.agendador import TEMPO_MAXIMO_DO_PLANEJAR_S
 from vesper_cobranca.agendador import rodar as rodar_o_agendador
 from vesper_cobranca.asaas.api import ApiAsaas
 from vesper_cobranca.autorizacao import (
@@ -80,7 +80,7 @@ from vesper_cobranca.config import (
     ler_configuracao_do_banco,
     modo_de_saida,
 )
-from vesper_cobranca.db.agendamento import DiarioNoBanco
+from vesper_cobranca.db.agendamento import DiarioNoBanco, encerrar_sessoes
 from vesper_cobranca.db.empresa import EmpresaNaoEncontrada, obter_empresa_id
 from vesper_cobranca.db.permissoes import PAPEL_DO_SISTEMA, PERMISSOES, aplicar_permissoes
 from vesper_cobranca.db.scram import SegredosDoBanco, linhas_para_o_painel, sortear_segredos
@@ -93,6 +93,7 @@ from vesper_cobranca.envio.link import HOSTS_DE_FATURA
 from vesper_cobranca.envio.orquestracao import ForaDaJanela, RelatorioDeEnvio, enviar_lembretes
 from vesper_cobranca.envio.orquestracao_email import RelatorioDeEnvioEmail, enviar_lembretes_email
 from vesper_cobranca.planejamento import RelatorioDoDia, planejar
+from vesper_cobranca.processo import rodar_com_limite
 from vesper_cobranca.relogio import FUSO_SP, Relogio, RelogioDoSistema
 from vesper_cobranca.saneamento import (
     FormatoDeLogJson,
@@ -378,7 +379,7 @@ def main(
         with engine.connect() as conexao:
             empresa_id = obter_empresa_id(conexao)
         if comando == "agendar":
-            _agendar(engine, empresa_id, relogio_em_uso, dormir, deve_parar, executar_planejar)
+            _agendar(engine, empresa_id, lido, relogio_em_uso, dormir, deve_parar, executar_planejar)
             return CODIGO_OK
         if comando == "autorizar-whatsapp":
             # Antes de perguntar: ninguém digita o número de um cliente inexistente ou sem celular.
@@ -574,13 +575,19 @@ def _erro_no_canal(canal: str, erro: Exception, escrita: _Saida) -> None:
 def _agendar(
     engine: Engine,
     empresa_id: int,
+    ambiente: Mapping[str, str],
     relogio: Relogio,
     dormir: Callable[[int], None] | None,
     deve_parar: Callable[[], bool] | None,
     executar_planejar: Callable[[], int] | None,
 ) -> None:
     """O serviço agendador. Sem `deve_parar` injetado (produção), o SIGTERM pede para parar: o
-    pedido vale entre as voltas, nunca no meio do `planejar`, e acorda o sono na hora."""
+    pedido vale entre as voltas, nunca no meio do `planejar`, e acorda o sono na hora.
+
+    Sem `executar_planejar` injetado, o `planejar` roda num processo filho, com o ambiente e o
+    stdout herdados (o log JSON do filho segue no mesmo fluxo, e uma falha dele não derruba o
+    agendador), e com tempo máximo: passado `TEMPO_MAXIMO_DO_PLANEJAR_S`, o filho morre, as
+    sessões dele no banco caem e o código é 124."""
     parar = threading.Event()
     if deve_parar is None:
         signal.signal(signal.SIGTERM, lambda _sinal, _quadro: parar.set())
@@ -593,14 +600,15 @@ def _agendar(
         dormir_ate_parar if dormir is None else dormir,
         parar.is_set if deve_parar is None else deve_parar,
         DiarioNoBanco(engine, empresa_id),
-        _planejar_em_outro_processo if executar_planejar is None else executar_planejar,
+        executar_planejar
+        if executar_planejar is not None
+        else lambda: rodar_com_limite(
+            ["vesper-cobranca", "planejar"],
+            TEMPO_MAXIMO_DO_PLANEJAR_S,
+            lambda nome: encerrar_sessoes(engine, nome),
+            ambiente=ambiente,
+        ),
     )
-
-
-def _planejar_em_outro_processo() -> int:
-    """O `planejar` num processo filho, com o ambiente e o stdout herdados: o log JSON do filho
-    segue no mesmo fluxo, e uma falha dele não derruba o agendador."""
-    return subprocess.run(["vesper-cobranca", "planejar"], check=False).returncode
 
 
 def _registrar_erro_inesperado(erro: BaseException) -> None:

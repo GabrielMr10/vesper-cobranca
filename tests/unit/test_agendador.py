@@ -5,12 +5,16 @@ de cada dia: sem linha, reservada sem término, ou terminada com o código) e o 
 de cada chamada.
 """
 
+import inspect
 import logging
+import math
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from vesper_cobranca.agendador import HORARIO, proxima_execucao, rodar
+from vesper_cobranca.agendador import HORARIO, TEMPO_MAXIMO_DO_PLANEJAR_S, proxima_execucao, rodar
+from vesper_cobranca.asaas.api import LIMITE_DE_PAGINA_DO_ASAAS, ApiAsaas
+from vesper_cobranca.db.sessao import criar_engine
 from vesper_cobranca.relogio import FUSO_SP
 
 UTC = timezone.utc
@@ -280,3 +284,15 @@ def test_ja_parado_nao_faz_nada(caplog):
     mundo.rodar()
     assert mundo.chamadas == [] and mundo.dormidas == []
     assert _mensagens(caplog) == ["agendador_iniciado horario=08:05 fuso=America/Sao_Paulo", "agendador_parado"]
+
+
+def test_tempo_maximo_e_3_vezes_o_pior_caso_de_50_clientes_e_50_cobrancas():
+    """A conta da spec da parte 2a, seção 1, refeita com as constantes do código."""
+    timeout = inspect.signature(ApiAsaas.__init__).parameters["timeout_s"].default
+    conexao = inspect.signature(criar_engine).parameters["timeout_conexao_s"].default
+    paginas = math.ceil(50 / LIMITE_DE_PAGINA_DO_ASAAS)
+    requisicoes = paginas + paginas + 50  # clientes, cobranças da janela, uma reconsulta cada
+    medido = 1 + 2  # banco e processamento (0,47 s), subida do processo (2 s): 2026-12-11
+    pior = requisicoes * 3 * timeout + conexao + medido  # conectar, enviar, ler: 10 s cada
+    assert (requisicoes, pior) == (52, 1573)
+    assert TEMPO_MAXIMO_DO_PLANEJAR_S == max(300, math.ceil(3 * pior / 60) * 60) == 4740

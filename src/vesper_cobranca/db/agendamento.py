@@ -11,6 +11,10 @@ própria, que só toma a linha terminada com falha geral (código 1), abaixo da 
 fim há 30 minutos ou mais. A mesma garantia vale: se outro está no meio de um `retomar`, este
 espera; quando o outro confirma, o Postgres reavalia o WHERE na linha nova (código nulo) e este
 não toma; quando o outro desfaz, este toma. Não há consulta antes do UPDATE.
+
+`encerrar_sessoes` derruba as sessões de um filho morto pelo tempo máximo, pelo nome da rodada
+(`application_name`), só do próprio papel e fora a sessão que pergunta. Um papel encerra as
+próprias sessões sem permissão extra.
 """
 
 from datetime import date, datetime, timezone
@@ -108,3 +112,18 @@ class DiarioNoBanco:
                     self._chave(dia),
                 ).scalar_one()
             )
+
+
+def encerrar_sessoes(engine: Engine, nome: str) -> int:
+    """Encerra as sessões com o `application_name` da rodada e devolve quantas caíram. Espera até
+    5 s por sessão."""
+    with engine.begin() as conexao:
+        return conexao.execute(
+            sa.text(
+                "SELECT count(*) FILTER (WHERE encerrada) FROM ("
+                "SELECT pg_terminate_backend(pid, 5000) AS encerrada FROM pg_stat_activity "
+                "WHERE application_name = :nome AND usename = current_user AND pid <> pg_backend_pid()"
+                ") AS s"
+            ),
+            {"nome": nome},
+        ).scalar_one()

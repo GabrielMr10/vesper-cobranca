@@ -17,6 +17,7 @@ from tests.fakes.ambiente import ambiente_de_teste
 from tests.fakes.asaas_fake import FakeAsaas
 from tests.fakes.relogio import RelogioFixo
 from tests.integracao.travas import esperar_alguem_bloqueado
+from vesper_cobranca.agendador import TEMPO_MAXIMO_DO_PLANEJAR_S
 from vesper_cobranca.cli import CODIGO_FALHA, CODIGO_OK, CODIGO_USO, main
 from vesper_cobranca.relogio import FUSO_SP
 
@@ -224,3 +225,28 @@ def test_agendar_sem_banco_falha_com_1_sem_chamar():
     codigo = _agendar(BANCO_INEXISTENTE, tempo, planejar)
     assert codigo == CODIGO_FALHA
     assert (tempo.dormidas, planejar.chamadas) == (0, 0)
+
+
+def test_agendar_sem_planejar_injetado_usa_o_filho_com_o_tempo_maximo(banco, url_banco, monkeypatch):
+    chamadas: list[tuple] = []
+
+    def registrar(comando, limite_s, encerrar, *, ambiente) -> int:
+        # O ambiente leva a URL com a senha: só o booleano entra no registro.
+        chamadas.append((list(comando), limite_s, encerrar("vesper-planejar-ninguem"), ambiente is dado))
+        return 0
+
+    monkeypatch.setattr("vesper_cobranca.cli.rodar_com_limite", registrar)
+    tempo = Tempo(_sp(DIA, 9))
+    dado = ambiente_de_teste(url_banco)
+    codigo = main(
+        ["agendar"],
+        ambiente=dado,
+        relogio=tempo,
+        transporte=FakeAsaas().transporte(),
+        saida=io.StringIO(),
+        dormir=tempo.dormir,
+        deve_parar=tempo.deve_parar,
+    )
+    assert codigo == CODIGO_OK
+    assert chamadas == [(["vesper-cobranca", "planejar"], TEMPO_MAXIMO_DO_PLANEJAR_S, 0, True)]
+    assert _linhas(banco) == [(DIA, _sp(DIA, 9), True, 0)]

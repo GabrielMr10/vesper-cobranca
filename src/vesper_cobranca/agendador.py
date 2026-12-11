@@ -24,6 +24,9 @@ MAXIMO_DE_SONO = 60  # segundos, inteiros: nenhum float no src
 CODIGO_QUE_REPETE = 1  # falha geral do `planejar`: nada ou nem tudo foi gravado
 MAXIMO_DE_TENTATIVAS = 4  # a primeira e mais 3; o CHECK da migração 0006 é o mesmo limite
 ESPACO_ENTRE_TENTATIVAS = timedelta(minutes=30)  # do fim da anterior, em tempo real
+# 3 vezes o pior caso pelo código com 50 clientes e 50 cobranças (1573 s), arredondado para cima
+# ao minuto. A conta está na spec da parte 2a, seção 1, e um teste a refaz com as constantes.
+TEMPO_MAXIMO_DO_PLANEJAR_S = 4_740
 
 log = logging.getLogger(__name__)
 
