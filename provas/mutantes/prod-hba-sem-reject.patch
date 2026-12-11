@@ -1,0 +1,10 @@
+diff --git a/docker/producao/postgres-init/02-rede.sh b/docker/producao/postgres-init/02-rede.sh
+index da80b3f..9262de1 100755
+--- a/docker/producao/postgres-init/02-rede.sh
++++ b/docker/producao/postgres-init/02-rede.sh
+@@ -18,5 +18,4 @@ recusa="host all $POSTGRES_USER all reject"
+ hba="$PGDATA/pg_hba.conf"
+ 
+ [ "$(grep -cxF "$regra" "$hba")" = 1 ] &&
+-    sed -i "/^$regra\$/i $recusa" "$hba" &&
+     [ "$(grep -cxF "$recusa" "$hba")" = 1 ]

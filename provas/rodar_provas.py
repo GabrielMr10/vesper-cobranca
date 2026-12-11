@@ -1267,6 +1267,11 @@ MUTANTES: dict[str, Mutante] = {
         (f"{LIMITES}::test_o_sistema_abre_a_sessao_com_os_tres_limites",),
         ("timeout': '0'} == {",),
     ),
+    "prod-hba-sem-reject": Mutante(
+        "o 02-rede.sh perde o sed: o superusuário entra pela rede interna",
+        ("tests/guarda/test_producao.py::test_02_rede_poe_o_reject_do_superusuario_antes_da_regra_da_imagem",),
+        ("!= '    sed -i",),
+    ),
 }
 
 
