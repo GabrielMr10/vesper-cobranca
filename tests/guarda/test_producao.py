@@ -74,6 +74,37 @@ def test_o_sh_tem_o_bit_de_execucao():
     assert saida.split(" ", 1)[0] == "100755"
 
 
+def test_02_rede_e_executavel():
+    # O mesmo motivo do 01-papeis.sh: executado, o código de saída é o do script.
+    saida = subprocess.run(
+        ["git", "ls-files", "-s", "docker/producao/postgres-init/02-rede.sh"],
+        cwd=RAIZ,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert saida.split(" ", 1)[0] == "100755"
+
+
+# O 02-rede.sh, sem comentários nem linhas em branco: confere a regra da imagem uma vez, põe o
+# reject do superusuário logo antes dela (o `i` do sed insere antes) e confere a linha nova uma
+# vez. Cada passo só roda se o anterior deu certo, e o último dá o código do script.
+LINHAS_DO_02_REDE = [
+    "regra='host all all all scram-sha-256'",
+    'recusa="host all $POSTGRES_USER all reject"',
+    'hba="$PGDATA/pg_hba.conf"',
+    '[ "$(grep -cxF "$regra" "$hba")" = 1 ] &&',
+    '    sed -i "/^$regra\\$/i $recusa" "$hba" &&',
+    '    [ "$(grep -cxF "$recusa" "$hba")" = 1 ]',
+]
+
+
+def test_02_rede_poe_o_reject_do_superusuario_antes_da_regra_da_imagem():
+    texto = (INIT / "02-rede.sh").read_text(encoding="utf-8")
+    linhas = [linha for linha in texto.split("\n") if linha.strip() and not linha.lstrip().startswith("#")]
+    assert linhas == LINHAS_DO_02_REDE
+
+
 @pytest.mark.parametrize("regra", sorted(REGRAS_DO_DOCKERFILE))
 def test_dockerfile_de_producao(regra):
     problemas = REGRAS_DO_DOCKERFILE[regra](DOCKERFILE.read_text(encoding="utf-8"))

@@ -58,6 +58,33 @@ with psycopg.connect(url, autocommit=True, connect_timeout=10) as conexao:
         print("create-recusado")
     print("empresas", conexao.execute("SELECT count(*) FROM empresas").fetchone()[0])
 """
+# O superusuário pela rede interna, com a senha só no ambiente: a linha reject do pg_hba recusa.
+# Só o tipo do erro sai, nunca a mensagem inteira.
+COMO_SUPER = """
+import os, psycopg
+try:
+    psycopg.connect(
+        host="postgres", user="vesper_super", dbname="vesper",
+        password=os.environ["VESPER_SUPER_SENHA"], connect_timeout=10,
+    ).close()
+    print("super-aceito")
+except psycopg.OperationalError as erro:
+    print("super-recusado-pelo-pg_hba" if "pg_hba.conf rejects connection" in str(erro) else "outro-erro")
+"""
+# As linhas não comentadas do pg_hba.conf, lidas de dentro do contêiner do postgres.
+LER_O_HBA = 'grep -v "^#" "$PGDATA/pg_hba.conf" | grep -v "^[[:space:]]*$"'
+# Medidas em 2026-12-11 (postgres:17.12), com os espaços normalizados: as seis do initdb, o
+# reject do 02-rede.sh e a regra da imagem.
+MEDIDAS_DO_HBA = [
+    "local all all trust",
+    "host all all 127.0.0.1/32 trust",
+    "host all all ::1/128 trust",
+    "local replication all trust",
+    "host replication all 127.0.0.1/32 trust",
+    "host replication all ::1/128 trust",
+    "host all vesper_super all reject",
+    "host all all all scram-sha-256",
+]
 
 
 class Prova:
@@ -81,11 +108,18 @@ class Prova:
             texto = texto.replace(segredo, "<segredo>")
         return texto
 
-    def docker(self, *argumentos: str, ambiente: dict[str, str] | None = None, limite: int = 900) -> tuple[int, str]:
+    def docker(
+        self,
+        *argumentos: str,
+        ambiente: dict[str, str] | None = None,
+        limite: int = 900,
+        entrada: str | None = None,
+    ) -> tuple[int, str]:
         resultado = subprocess.run(
             ["docker", *argumentos],
             cwd=RAIZ,
             env=self.ambiente if ambiente is None else ambiente,
+            input=entrada,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -176,6 +210,10 @@ def rodar(prova: Prova) -> None:
     _, saida = prova.compose("exec", "-T", "postgres", "sh", "-c", 'grep -E "^NoNewPrivs:" /proc/1/status')
     prova.conferir(_sonda(saida).get("NoNewPrivs") == "1", "postgres: NoNewPrivs 1", saida)
 
+    _, saida = prova.compose("exec", "-T", "postgres", "sh", "-c", LER_O_HBA)
+    hba = [" ".join(linha.split()) for linha in saida.strip().splitlines()]
+    prova.conferir(hba == MEDIDAS_DO_HBA, "pg_hba: o reject do superusuário logo antes da regra da imagem", saida)
+
     for servico, rota in (("migracoes", "sem-rota-padrao"), ("sistema", "rota-padrao")):
         codigo, saida = prova.compose("run", "--rm", "--no-deps", "--build", "-T", "--entrypoint", "sh", servico, "-c", SONDA)
         lido = _sonda(saida)
@@ -210,6 +248,29 @@ def rodar(prova: Prova) -> None:
         codigo == 0 and linhas == ["usuario vesper_sistema", "create-recusado", "empresas 1"],
         "como vesper_sistema pela rede interna: CREATE TABLE recusado, SELECT em empresas aceito",
         saida,
+    )
+
+    codigo, saida = prova.docker(
+        "run", "--rm", "--network", REDE_INTERNA, "--read-only", "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges:true", "-e", "VESPER_SUPER_SENHA",
+        "--entrypoint", "python", IMAGEM_DO_SISTEMA, "-c", COMO_SUPER,
+    )
+    prova.conferir(
+        codigo == 0 and saida.strip().splitlines() == ["super-recusado-pelo-pg_hba"],
+        "como vesper_super pela rede interna: recusado pelo pg_hba",
+        saida,
+    )
+    _, log_do_postgres = prova.compose("logs", "--no-color", "--no-log-prefix", "postgres")
+    recusas = [linha for linha in log_do_postgres.splitlines() if "rejects connection" in linha]
+    prova.conferir(
+        not [linha for linha in recusas if 'host "127.0.0.1"' in linha or 'host "::1"' in linha],
+        "o healthcheck pelo loopback nunca é recusado",
+        "\n".join(recusas),
+    )
+    prova.conferir(
+        any('user "vesper_super"' in linha for linha in recusas),
+        "o log do postgres registra a recusa do vesper_super",
+        "\n".join(recusas) or log_do_postgres,
     )
 
     fora = _so_no_postgres((RAIZ / ARQUIVO).read_text(encoding="utf-8"))
