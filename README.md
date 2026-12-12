@@ -1,5 +1,7 @@
 # Vesper Cobrança
 
+English version, for portfolio: [README.en.md](README.en.md).
+
 Sistema de cobrança próprio da Vesper: lembretes de pagamento (WhatsApp e e-mail, com a
 marca Vesper) para as cobranças emitidas no Asaas, no lugar das notificações pagas do Asaas.
 
