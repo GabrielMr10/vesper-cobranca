@@ -11,8 +11,17 @@ tests, ADRs and commit history are in Portuguese.
 
 Vesper, my own automation business, bills its customers through
 [Asaas](https://www.asaas.com/), a Brazilian payment platform. Asaas can notify customers about
-their charges, but those notifications are paid and carry the Asaas brand. Vesper Cobrança was
-built to replace them with Vesper's own reminders, sent by WhatsApp and e-mail.
+their charges, and each notification has a price. Its
+[collection rules page](https://asaas.com/regua-de-cobranca), checked on 2026-12-12, lists these
+standard (list) prices, which may differ by contract:
+
+- R$ 0.55 per WhatsApp notification sent;
+- R$ 0.99 per e-mail/SMS notification package, used on each charge;
+- custom e-mail and SMS content requires the Advanced plan, at R$ 99.90 a month, for business
+  accounts only.
+
+Vesper Cobrança was built to replace these notifications with Vesper's own reminders, sent by
+WhatsApp and e-mail.
 
 There are three reminders: 3 days before the due date, on the due date and 3 days after it. The
 system must never remind someone who has already paid. That is the worst error it can make,
@@ -159,6 +168,8 @@ with `provas/mutmut/rodar.sh`.
 
 - **Paused** in December 2026. The project never ran in production, no real reminder was ever
   sent, and no real Asaas key is in the repository.
+- **Why it was paused:** at Vesper's size (a handful of customers), Asaas's built-in reminders
+  cost a few reais a month, so running a separate system did not pay off.
 - **Never built:** real sending through the WhatsApp Business API and through an e-mail
   provider.
 - **Unfinished:** the second part of the production work (scheduler retries, database timeouts
