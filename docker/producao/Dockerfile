@@ -6,7 +6,7 @@
 # Guardas: tests/guarda/test_producao.py (regras deste arquivo) e, com a imagem construída,
 #   uv run --frozen python -m ci.imagem conferir vesper-cobranca:local
 
-FROM python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS construcao
+FROM python:3.13.18-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS construcao
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /usr/local/bin/uv
 
@@ -24,7 +24,7 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY src/ src/
 RUN uv sync --locked --no-dev --no-editable
 
-FROM python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS final
+FROM python:3.13.18-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS final
 
 RUN groupadd --system --gid 10001 vesper \
     && useradd --system --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent \
